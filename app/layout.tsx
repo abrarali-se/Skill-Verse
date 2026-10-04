@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Sans, Manrope } from "next/font/google";
+import { ThemeInitializer } from "@/components/shared/theme-toggle";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -26,9 +27,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${dmSans.variable} ${manrope.variable} font-body antialiased`}
-      >
+      <body className={`${dmSans.variable} ${manrope.variable} font-body antialiased`}>
+        <ThemeInitializer />
         {children}
       </body>
     </html>

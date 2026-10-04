@@ -13,6 +13,58 @@ export interface AuthScreenMeta {
     description: string;
 }
 
+export interface AuthStoryMeta {
+    eyebrow: string;
+    title: string;
+    highlight: string;
+    description: string;
+}
+
+export const AUTH_STORY_META: Record<AuthScreen, AuthStoryMeta> = {
+    login: {
+        eyebrow: "Your learning community",
+        title: "Welcome",
+        highlight: "back.",
+        description: "Sign in to reconnect with your community and keep your learning momentum going.",
+    },
+    signup: {
+        eyebrow: "Start something good",
+        title: "Grow your skills.",
+        highlight: "Together.",
+        description: "Meet your people, share what you know, and build confidence one step at a time.",
+    },
+    forgot: {
+        eyebrow: "Account recovery",
+        title: "Your next step",
+        highlight: "starts here.",
+        description: "A secure reset link will help you get back to learning with the Skill-Verse community.",
+    },
+    "verify-method": {
+        eyebrow: "One quick step",
+        title: "Make it",
+        highlight: "official.",
+        description: "Choose a verification option to keep your account safe and continue setting up your profile.",
+    },
+    "verify-otp": {
+        eyebrow: "Email verification",
+        title: "Check your",
+        highlight: "inbox.",
+        description: "Enter the six-digit code we sent you to confirm your email and continue.",
+    },
+    "verify-link": {
+        eyebrow: "Email verification",
+        title: "You're almost",
+        highlight: "there.",
+        description: "Open the message from Skill-Verse and follow its secure link to verify your email.",
+    },
+    reset: {
+        eyebrow: "A fresh start",
+        title: "Set a password",
+        highlight: "that feels right.",
+        description: "Choose a strong new password to secure your account and get back to what matters.",
+    },
+};
+
 export const AUTH_SCREEN_META: Record<AuthScreen, AuthScreenMeta> = {
     login: {
         eyebrow: "Sign in",

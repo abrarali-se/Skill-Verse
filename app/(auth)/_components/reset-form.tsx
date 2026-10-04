@@ -15,31 +15,18 @@ export function ResetForm({ goTo }: ResetFormProps) {
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         goTo("login");
-        // TODO: Backend will implement password reset here
+        // TODO: Backend — supabase.auth.updateUser({ password })
     }
 
     return (
         <>
             <BackButton onClick={() => goTo("login")} />
             <form className="flex flex-col gap-[18px]" onSubmit={handleSubmit}>
-                <TextField
-                    icon="lock"
-                    label="New password"
-                    placeholder="Enter new password"
-                    type="password"
-                    name="newPassword"
-                />
-                <TextField
-                    icon="lock"
-                    label="Confirm new password"
-                    placeholder="Re-enter new password"
-                    type="password"
-                    name="confirmPassword"
-                />
+                <TextField icon="lock" label="New password" placeholder="Enter new password" type="password" name="newPassword" />
+                <TextField icon="lock" label="Confirm new password" placeholder="Re-enter new password" type="password" name="confirmPassword" />
                 <PasswordRules />
                 <AuthButton type="submit">
-                    Reset password
-                    <Icon name="arrow" size={18} />
+                    Reset password <Icon name="arrow" size={18} />
                 </AuthButton>
             </form>
         </>

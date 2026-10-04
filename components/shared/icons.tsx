@@ -1,11 +1,5 @@
 import { cn } from "@/lib/utils/cn";
 
-interface IconProps {
-    name: IconName;
-    size?: number;
-    className?: string;
-}
-
 export type IconName =
     | "arrow"
     | "book"
@@ -19,6 +13,12 @@ export type IconName =
     | "user"
     | "sun"
     | "moon";
+
+interface IconProps {
+    name: IconName;
+    size?: number;
+    className?: string;
+}
 
 const iconPaths: Record<IconName, React.ReactNode> = {
     arrow: <path d="m9 18 6-6-6-6" />,
@@ -73,9 +73,7 @@ const iconPaths: Record<IconName, React.ReactNode> = {
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
         </>
     ),
-    moon: (
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
-    ),
+    moon: <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />,
 };
 
 export function Icon({ name, size = 20, className }: IconProps) {

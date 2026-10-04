@@ -14,7 +14,7 @@ export function SignupForm({ goTo }: SignupFormProps) {
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         goTo("verify-method");
-        // TODO: Backend will implement signup logic here
+        // TODO: Backend — supabase.auth.signUp()
     }
 
     return (
@@ -23,54 +23,28 @@ export function SignupForm({ goTo }: SignupFormProps) {
                 <TextField icon="user" label="First name" placeholder="Abrar" name="firstName" />
                 <TextField icon="user" label="Last name" placeholder="Ali" name="lastName" />
             </div>
-
-            <TextField
-                icon="mail"
-                label="Email address"
-                placeholder="you@university.edu.pk"
-                type="email"
-                name="email"
-            />
-
-            <TextField
-                icon="lock"
-                label="Password"
-                placeholder="Create a strong password"
-                type="password"
-                name="password"
-            />
-
+            <TextField icon="mail" label="Email address" placeholder="you@university.edu.pk" type="email" name="email" />
+            <TextField icon="lock" label="Password" placeholder="Create a strong password" type="password" name="password" />
             <PasswordRules />
 
-            {/* Agreement checkbox */}
-            <label className="flex cursor-pointer items-start gap-2 text-xs text-[#63726a] dark:text-[#8a9e93]">
-                <input type="checkbox" required className="sr-only peer" />
+            <label className="flex cursor-pointer items-start gap-[9px] text-[12px] leading-[1.5] text-[#63726a] dark:text-[#8a9e93]">
+                <input type="checkbox" required className="peer absolute h-px w-px opacity-0" />
                 <span className="mt-0.5 grid h-[17px] w-[17px] flex-shrink-0 place-items-center rounded-[5px] border border-[#cad5cf] bg-white peer-checked:border-[#2c8a5c] peer-checked:bg-[#2c8a5c] peer-checked:shadow-[inset_0_0_0_4px_white] dark:border-[#2a3a32] dark:bg-[#0f1f18]" />
                 <span>
                     I agree to the{" "}
-                    <button type="button" className="border-0 bg-transparent font-bold text-[#24754d] dark:text-[#8ed3ac]">
-                        Terms of Service
-                    </button>{" "}
+                    <button type="button" className="border-0 bg-transparent font-bold text-[#24754d] dark:text-[#8ed3ac]">Terms of Service</button>{" "}
                     and{" "}
-                    <button type="button" className="border-0 bg-transparent font-bold text-[#24754d] dark:text-[#8ed3ac]">
-                        Privacy Policy
-                    </button>
-                    .
+                    <button type="button" className="border-0 bg-transparent font-bold text-[#24754d] dark:text-[#8ed3ac]">Privacy Policy</button>.
                 </span>
             </label>
 
             <AuthButton type="submit">
-                Create account
-                <Icon name="arrow" size={18} />
+                Create account <Icon name="arrow" size={18} />
             </AuthButton>
 
-            <p className="mt-px text-center text-xs text-[#75837c] dark:text-[#6b8475]">
+            <p className="mt-px text-center text-[12px] text-[#75837c] dark:text-[#6b8475]">
                 Already have an account?{" "}
-                <button
-                    type="button"
-                    onClick={() => goTo("login")}
-                    className="border-0 bg-transparent font-bold text-[#24754d] dark:text-[#8ed3ac]"
-                >
+                <button type="button" onClick={() => goTo("login")} className="border-0 bg-transparent font-bold text-[#24754d] dark:text-[#8ed3ac]">
                     Sign in
                 </button>
             </p>

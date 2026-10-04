@@ -15,25 +15,18 @@ export function ForgotForm({ goTo, onSendReset }: ForgotFormProps) {
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         onSendReset();
-        // TODO: Backend will implement reset email sending here
+        // TODO: Backend — supabase.auth.resetPasswordForEmail()
     }
 
     return (
         <>
             <BackButton onClick={() => goTo("login")} />
             <form className="flex flex-col gap-[18px]" onSubmit={handleSubmit}>
-                <TextField
-                    icon="mail"
-                    label="Email address"
-                    placeholder="you@university.edu.pk"
-                    type="email"
-                    name="email"
-                />
+                <TextField icon="mail" label="Email address" placeholder="you@university.edu.pk" type="email" name="email" />
                 <AuthButton type="submit">
-                    Send reset link
-                    <Icon name="arrow" size={18} />
+                    Send reset link <Icon name="arrow" size={18} />
                 </AuthButton>
-                <div className="flex items-center gap-[11px] rounded-[10px] bg-[#f0f6f2] p-[12px_14px] text-[11px] leading-relaxed text-[#68776f] dark:bg-[#122a20] dark:text-[#8a9e93]">
+                <div className="flex items-center gap-[11px] rounded-[10px] bg-[#f0f6f2] p-[12px_14px] text-[11px] leading-[1.5] text-[#68776f] dark:bg-[#122a20] dark:text-[#8a9e93]">
                     <span className="text-[#39815b] dark:text-[#8ed3ac]">
                         <Icon name="lock" size={17} />
                     </span>
