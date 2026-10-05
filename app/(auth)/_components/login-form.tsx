@@ -17,14 +17,14 @@ export function LoginForm({ goTo }: LoginFormProps) {
     }
 
     return (
-        <form className="flex flex-col gap-[18px]" onSubmit={handleSubmit}>
+        <form className="flex flex-col gap-4.5" onSubmit={handleSubmit}>
             <TextField icon="mail" label="Email address" placeholder="you@university.edu.pk" type="email" name="email" />
             <TextField icon="lock" label="Password" placeholder="Enter your password" type="password" name="password" />
 
             <div className="flex items-center justify-between">
-                <label className="flex cursor-pointer items-center gap-[9px] text-[12px] leading-[1.5] text-[#63726a] dark:text-[#8a9e93]">
+                <label className="flex cursor-pointer items-center gap-2.25 text-[12px] leading-normal text-[#63726a] dark:text-[#8a9e93]">
                     <input type="checkbox" className="peer absolute h-px w-px opacity-0" />
-                    <span className="grid h-[17px] w-[17px] flex-shrink-0 place-items-center rounded-[5px] border border-[#cad5cf] bg-white peer-checked:border-[#2c8a5c] peer-checked:bg-[#2c8a5c] peer-checked:shadow-[inset_0_0_0_4px_white] dark:border-[#2a3a32] dark:bg-[#0f1f18]" />
+                    <span className="grid h-4.25 w-4.25 shrink-0 place-items-center rounded-[5px] border border-[#cad5cf] bg-white peer-checked:border-[#2c8a5c] peer-checked:bg-[#2c8a5c] peer-checked:shadow-[inset_0_0_0_4px_white] dark:border-[#2a3a32] dark:bg-[#0f1f18]" />
                     Remember me
                 </label>
                 <button
@@ -43,7 +43,7 @@ export function LoginForm({ goTo }: LoginFormProps) {
             <Divider />
 
             <AuthButton variant="secondary">
-                <span className="bg-gradient-to-br from-[#4285f4] via-[#ea4335] via-65% to-[#34a853] bg-clip-text font-sans text-[17px] font-bold text-transparent">
+                <span className="bg-linear-to-br from-[#4285f4] via-[#ea4335] via-65% to-[#34a853] bg-clip-text font-sans text-[17px] font-bold text-transparent">
                     G
                 </span>
                 Continue with Google
