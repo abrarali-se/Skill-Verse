@@ -31,7 +31,7 @@ export function ForgotForm() {
 
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
-        redirectTo: `${window.location.origin}/auth/reset-password`,
+        redirectTo: `${window.location.origin}/reset-password`,
       });
       if (error) throw error;
       toast.success("password reset link sent successfully!");
@@ -79,8 +79,8 @@ export function ForgotForm() {
             )}
           </AuthButton>
         </Field>
-        <div className="flex items-center gap-2.75 rounded-[10px] bg-[#f0f6f2] p-[12px_14px] text-[11px] leading-normal text-[#68776f] dark:bg-[#122a20] dark:text-[#8a9e93]">
-          <span className="text-[#39815b] dark:text-[#8ed3ac]">
+        <div className="flex items-center gap-2.75 rounded-[10px] bg-auth-info-background p-[12px_14px] text-[11px] leading-normal text-auth-info-foreground">
+          <span className="text-auth-info-icon">
             <Icon name="lock" size={17} />
           </span>
           For your security, the reset link will expire in 15 minutes.

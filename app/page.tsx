@@ -22,6 +22,12 @@ export default function Home() {
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between">
         <Brand />
         <div className="flex items-center gap-3">
+          <Link
+            href="/admin"
+            className="rounded-lg border border-[#d7e7dc] bg-white/70 px-3 py-2 text-xs font-semibold text-[#247b50] transition hover:border-[#8bb99c] hover:bg-white dark:border-[#244532] dark:bg-[#10251b]/70 dark:text-[#8ed3ac] dark:hover:bg-[#163225]"
+          >
+            Admin panel
+          </Link>
           <span className="hidden text-xs font-semibold text-[#718078] dark:text-[#8a9e93] sm:inline">
             Preview theme
           </span>

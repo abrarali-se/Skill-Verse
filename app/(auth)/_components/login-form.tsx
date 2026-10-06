@@ -4,6 +4,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { AuthButton } from "@/components/shared/auth-button";
+import { AuthCheckbox } from "@/components/shared/auth-checkbox";
 import { Divider } from "@/components/shared/divider";
 import { Icon } from "@/components/shared/icons";
 import { TextField } from "@/components/shared/text-field";
@@ -101,17 +102,10 @@ export default function LoginForm() {
         />
       </FieldGroup>
       <div className="flex items-center justify-between">
-        <label className="flex cursor-pointer items-center gap-2.25 text-[12px] leading-normal text-[#63726a] dark:text-[#8a9e93]">
-          <input
-            type="checkbox"
-            className="peer absolute h-px w-px opacity-0"
-          />
-          <span className="grid h-4.25 w-4.25 shrink-0 place-items-center rounded-[5px] border border-[#cad5cf] bg-white peer-checked:border-[#2c8a5c] peer-checked:bg-[#2c8a5c] peer-checked:shadow-[inset_0_0_0_4px_white] dark:border-[#2a3a32] dark:bg-[#0f1f18]" />
-          Remember me
-        </label>
+        <AuthCheckbox id="remember-me">Remember me</AuthCheckbox>
         <Link
           href="/auth/forgot-password"
-          className="border-0 bg-transparent text-[12px] font-bold text-[#24754d] dark:text-[#8ed3ac]"
+          className="border-0 bg-transparent text-[12px] font-bold text-auth-link"
         >
           Forgot password?
         </Link>
@@ -140,11 +134,11 @@ export default function LoginForm() {
         Continue with Google
       </AuthButton>
 
-      <p className="mt-px text-center text-[12px] text-[#75837c] dark:text-[#6b8475]">
+      <p className="mt-px text-center text-[12px] text-auth-muted">
         New to Skill-Verse?{" "}
         <Link
           href="/auth/signup"
-          className="border-0 bg-transparent font-bold text-[#24754d] dark:text-[#8ed3ac]"
+          className="border-0 bg-transparent font-bold text-auth-link"
         >
           Create account
         </Link>

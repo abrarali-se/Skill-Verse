@@ -9,7 +9,7 @@ export function BackButton({ onClick }: BackButtonProps) {
         <button
             type="button"
             onClick={onClick}
-            className="mb-6 flex items-center gap-[5px] border-0 bg-transparent text-[12px] font-bold text-[#738179] dark:text-[#8a9e93]"
+            className="mb-6 flex items-center gap-[5px] border-0 bg-transparent text-[12px] font-bold text-auth-muted"
         >
             <Icon name="chevron" size={18} />
             Back

@@ -2,6 +2,12 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function updateSession(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith('/auth/')) {
+    const url = request.nextUrl.clone()
+    url.pathname = url.pathname.slice('/auth'.length)
+    return NextResponse.redirect(url)
+  }
+
   let supabaseResponse = NextResponse.next({
     request,
   })
@@ -38,27 +44,32 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims()
   const user = data?.claims
   const pathname = request.nextUrl.pathname
-  const isAuthEntryPage =
-    pathname === '/login' ||
-    pathname === '/auth/login' ||
-    pathname === '/auth/signup' ||
-    pathname === '/auth/signup-success'
+  const publicPaths = new Set([
+    '/',
+    '/admin',
+    '/login',
+    '/signup',
+    '/forgot-password',
+    '/reset-password',
+    '/signup-success',
+    '/callback',
+    '/confirm',
+    '/error',
+  ])
 
   if (
     !user &&
-    pathname !== '/login' &&
-    !pathname.startsWith('/auth') &&
+    !publicPaths.has(pathname) &&
     // the OAuth consent route sends unauthenticated visitors to the login page
     // itself, so that it can preserve the authorization in the `next` parameter
-    request.nextUrl.pathname !== '/oauth/consent'
+    pathname !== '/oauth/consent'
   ) {
-    // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone()
-    url.pathname = '/auth/login'
+    url.pathname = '/login'
     return NextResponse.redirect(url)
   }
 
-  if (user && isAuthEntryPage) {
+  if (user && pathname === '/login') {
     const url = request.nextUrl.clone()
     url.pathname = '/protected'
     url.search = ''

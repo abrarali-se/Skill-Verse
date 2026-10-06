@@ -39,11 +39,21 @@ export function ResetForm() {
 
     try {
       const { error } = await supabase.auth.updateUser({
-        data: { password: data.password },
+        password: data.password,
       });
       if (error) throw error;
-      toast.success("password reset successfully!");
-      router.push("/auth/login");
+
+      const { error: signOutError } = await supabase.auth.signOut({
+        scope: "local",
+      });
+      if (signOutError) {
+        throw new Error(
+          `Password was updated, but signing out failed: ${signOutError.message}`,
+        );
+      }
+
+      toast.success("Password reset successfully. Sign in with your new password.");
+      router.replace("/login");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "An error occurred");
     }

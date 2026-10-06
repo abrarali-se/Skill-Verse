@@ -2,6 +2,7 @@
 
 import { TextField } from "@/components/shared/text-field";
 import { AuthButton } from "@/components/shared/auth-button";
+import { AuthCheckbox } from "@/components/shared/auth-checkbox";
 import { PasswordRules } from "@/components/shared/password-rules";
 import { Icon } from "@/components/shared/icons";
 import Link from "next/link";
@@ -136,31 +137,23 @@ export function SignupForm() {
         <PasswordRules password={password} />
       </FieldGroup>
 
-      <label className="flex cursor-pointer items-start gap-2.25 text-[12px] leading-normal text-[#63726a] dark:text-[#8a9e93]">
-        <input
-          type="checkbox"
-          required
-          className="peer absolute h-px w-px opacity-0"
-        />
-        <span className="mt-0.5 grid h-4.25 w-4.25 shrink-0 place-items-center rounded-[5px] border border-[#cad5cf] bg-white peer-checked:border-[#2c8a5c] peer-checked:bg-[#2c8a5c] peer-checked:shadow-[inset_0_0_0_4px_white] dark:border-[#2a3a32] dark:bg-[#0f1f18]" />
-        <span>
+      <AuthCheckbox id="accept-terms" required alignTop>
           I agree to the{" "}
           <button
             type="button"
-            className="border-0 bg-transparent font-bold text-[#24754d] dark:text-[#8ed3ac]"
+            className="border-0 bg-transparent font-bold text-auth-link"
           >
             Terms of Service
           </button>{" "}
           and{" "}
           <button
             type="button"
-            className="border-0 bg-transparent font-bold text-[#24754d] dark:text-[#8ed3ac]"
+            className="border-0 bg-transparent font-bold text-auth-link"
           >
             Privacy Policy
           </button>
           .
-        </span>
-      </label>
+      </AuthCheckbox>
 
       <Field>
         <AuthButton type="submit">
@@ -176,12 +169,12 @@ export function SignupForm() {
         </AuthButton>
       </Field>
 
-      <p className="mt-px text-center text-[12px] text-[#75837c] dark:text-[#6b8475]">
+      <p className="mt-px text-center text-[12px] text-auth-muted">
         Already have an account?{" "}
         <Link
           href="/auth/login"
           type="button"
-          className="border-0 bg-transparent font-bold text-[#24754d] dark:text-[#8ed3ac]"
+          className="border-0 bg-transparent font-bold text-auth-link"
         >
           Sign in
         </Link>

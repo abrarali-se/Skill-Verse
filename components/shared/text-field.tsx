@@ -34,14 +34,14 @@ export function TextField({
     <div className="flex flex-col gap-2">
       <label
         htmlFor={inputId}
-        className="text-[12px] font-bold text-[#273c32] dark:text-[#b9e4cc]"
+        className="text-[12px] font-bold text-auth-label"
       >
         {label}
       </label>
 
       <div className="relative flex items-center">
         {/* Left icon */}
-        <span className="pointer-events-none absolute left-3.75 z-1 grid place-items-center text-[#809087] dark:text-[#5e7a6c]">
+        <span className="pointer-events-none absolute left-3.75 z-1 grid place-items-center text-auth-subtle">
           <Icon name={icon} size={18} />
         </span>
 
@@ -52,29 +52,23 @@ export function TextField({
           type={isPassword && visible ? "text" : type}
           className={cn(
             "h-12.5 w-full rounded-[11px]",
-            "border border-[#dce4df]",
-            "bg-white",
+            "border border-auth-border",
+            "bg-auth-surface",
             "py-0 pr-11.25 pl-11",
-            "text-[13px] text-[#1d2d25]",
+            "text-[13px] text-auth-input-foreground",
             "outline-none",
             "transition-all duration-160 ease-linear",
-            "placeholder:text-[#a9b4ae]",
+            "placeholder:text-auth-placeholder",
 
-            "focus:border-[#50a97a]",
-            "focus:shadow-[0_0_0_4px_rgba(80,169,122,0.1)]",
+            "focus:border-auth-focus",
+            "focus:shadow-[0_0_0_4px_var(--auth-focus-ring)]",
 
             "disabled:cursor-not-allowed",
             "disabled:opacity-50",
 
             "aria-invalid:border-red-500",
-            "aria-invalid:focus:shadow-[0_0_0_4px_rgba(239,68,68,0.1)]",
+            "aria-invalid:focus:shadow-[0_0_0_4px_var(--auth-invalid-ring)]",
 
-            "dark:border-[#2a3a32]",
-            "dark:bg-[#0f1f18]",
-            "dark:text-[#e2f0e8]",
-            "dark:placeholder:text-[#4a6355]",
-            "dark:focus:border-[#50a97a]",
-            "dark:focus:shadow-[0_0_0_4px_rgba(80,169,122,0.15)]",
 
             className,
           )}
@@ -86,7 +80,7 @@ export function TextField({
           <button
             type="button"
             aria-label={visible ? "Hide password" : "Show password"}
-            className="absolute right-2.75 grid border-0 bg-transparent p-1.75 text-[#809087] dark:text-[#5e7a6c]"
+            className="absolute right-2.75 grid border-0 bg-transparent p-1.75 text-auth-subtle"
             onClick={() => setVisible((v) => !v)}
           >
             <Icon name={visible ? "eyeOff" : "eye"} size={18} />
@@ -95,7 +89,7 @@ export function TextField({
       </div>
 
       {hint && (
-        <span className="text-[11px] text-[#89958e] dark:text-[#5e7a6c]">
+        <span className="text-[11px] text-auth-subtle">
           {hint}
         </span>
       )}

@@ -31,15 +31,15 @@ export function PasswordRules({ password }: PasswordRulesProps) {
           key={rule.text}
           className={`flex items-center gap-1.5 text-[10px] ${
             rule.valid
-              ? "text-[#34825a] dark:text-[#8ed3ac]"
-              : "text-[#929e98] dark:text-[#5e7a6c]"
+              ? "text-auth-success"
+              : "text-auth-rule-muted"
           }`}
         >
           <i
             className={`grid h-3.5 w-3.5 place-items-center rounded-full not-italic ${
               rule.valid
-                ? "border border-[#c0e2cf] bg-[#eaf7ef] dark:border-[#2a5a40] dark:bg-[#1a3a2a]"
-                : "border border-[#d5ddd9] dark:border-[#2a3a32]"
+                ? "border border-auth-primary-soft-border bg-auth-primary-soft"
+                : "border border-auth-rule-border"
             }`}
           >
             <Icon name="check" size={11} />
