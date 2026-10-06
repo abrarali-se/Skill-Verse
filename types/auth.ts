@@ -1,11 +1,12 @@
 export type AuthScreen =
     | "login"
     | "signup"
-    | "forgot"
+    | "forgot-password"
     | "verify-method"
     | "verify-otp"
     | "verify-link"
-    | "reset";
+    | "signup-success"
+    | "reset-password";
 
 export interface AuthScreenMeta {
     eyebrow: string;
@@ -33,7 +34,7 @@ export const AUTH_STORY_META: Record<AuthScreen, AuthStoryMeta> = {
         highlight: "Together.",
         description: "Meet your people, share what you know, and build confidence one step at a time.",
     },
-    forgot: {
+    "forgot-password": {
         eyebrow: "Account recovery",
         title: "Your next step",
         highlight: "starts here.",
@@ -57,7 +58,13 @@ export const AUTH_STORY_META: Record<AuthScreen, AuthStoryMeta> = {
         highlight: "there.",
         description: "Open the message from Skill-Verse and follow its secure link to verify your email.",
     },
-    reset: {
+    "signup-success": {
+        eyebrow: "Email verification",
+        title: "Check your inbox",
+        highlight: "and get started.",
+        description: "We sent a verification link to your email address.",
+    },
+    "reset-password": {
         eyebrow: "A fresh start",
         title: "Set a password",
         highlight: "that feels right.",
@@ -76,7 +83,7 @@ export const AUTH_SCREEN_META: Record<AuthScreen, AuthScreenMeta> = {
         title: "Create your account",
         description: "Set up your account and start learning with others.",
     },
-    forgot: {
+    "forgot-password": {
         eyebrow: "Account recovery",
         title: "Reset your password",
         description: "Enter your email and we'll send you a secure reset code.",
@@ -96,7 +103,12 @@ export const AUTH_SCREEN_META: Record<AuthScreen, AuthScreenMeta> = {
         title: "Check your inbox",
         description: "We sent a verification link to your email address.",
     },
-    reset: {
+    "signup-success": {
+        eyebrow: "Email verification",
+        title: "Check your inbox",
+        description: "We sent a verification link to your email address.",
+    },
+    "reset-password": {
         eyebrow: "New password",
         title: "Set a new password",
         description: "Use at least 8 characters and a mix of letters and symbols.",

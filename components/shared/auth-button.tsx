@@ -18,7 +18,7 @@ export function AuthButton({
             type={type}
             onClick={onClick}
             className={cn(
-                "flex min-h-[50px] items-center justify-center gap-[10px] rounded-[11px] px-[18px] text-[13px] font-bold transition-all duration-150 hover:-translate-y-px",
+                "flex min-h-12.5 items-center justify-center gap-2.5 rounded-[11px] px-4.5 text-[13px] font-bold transition-all duration-150 hover:-translate-y-px",
                 variant === "primary" &&
                 "border border-[#226f49] bg-[#247b50] text-[#ffffff] shadow-[0_8px_20px_rgba(26,102,65,0.17)] hover:bg-[#1d6b44] hover:shadow-[0_10px_24px_rgba(26,102,65,0.22)]",
                 variant === "secondary" &&
