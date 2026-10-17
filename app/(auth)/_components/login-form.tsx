@@ -15,6 +15,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { createClient } from "@/lib/client";
 import { safeNextPath } from "@/lib/safe-next-path";
 import { useRouter } from "next/navigation";
+import { GoogleIcon } from "@/components/shared/google-icon";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -44,8 +45,7 @@ export default function LoginForm() {
       const next = new URLSearchParams(window.location.search).get("next");
       router.push(safeNextPath(next, "/skill-swap"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'An error occurred')
-      
+      toast.error(error instanceof Error ? error.message : "An error occurred");
     }
   }
 
@@ -63,21 +63,23 @@ export default function LoginForm() {
   return (
     <form
       className="flex flex-col gap-4.5"
-      onSubmit={handleSubmit(onSubmit)} // Updated from form.handleSubmit
+      onSubmit={handleSubmit(onSubmit)} 
     >
       <FieldGroup>
         {/* Email */}
         <Controller
           name="email"
-          control={control} // Updated from form.control
+          control={control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <TextField
                 {...field}
-                icon="mail"
                 label="Email address"
-                placeholder="you@university.edu.pk"
+                icon="mail"
+                iconPosition="left"
                 type="email"
+                placeholder="you@university.edu.pk"
+                aria-invalid={fieldState.invalid}
               />
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>
@@ -86,13 +88,14 @@ export default function LoginForm() {
         {/* Password */}
         <Controller
           name="password"
-          control={control} // Updated from form.control
+          control={control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <TextField
                 {...field}
-                icon="lock"
                 label="Password"
+                icon="lock"
+                iconPosition="left"
                 placeholder="Enter your password"
                 type="password"
               />
@@ -100,6 +103,7 @@ export default function LoginForm() {
             </Field>
           )}
         />
+        
       </FieldGroup>
       <div className="flex items-center justify-between">
         <AuthCheckbox id="remember-me">Remember me</AuthCheckbox>
@@ -128,9 +132,7 @@ export default function LoginForm() {
       <Divider />
 
       <AuthButton variant="secondary" type="button" onClick={handleWithGoogle}>
-        <span className="bg-linear-to-br from-[#4285f4] via-[#ea4335] via-65% to-[#34a853] bg-clip-text font-sans text-[17px] font-bold text-transparent">
-          G
-        </span>
+        <GoogleIcon/> 
         Continue with Google
       </AuthButton>
 

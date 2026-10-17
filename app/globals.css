@@ -1,9 +1,10 @@
+@config "../tailwind.config.ts";
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
-@config "../tailwind.config.ts";
 
 html,
 body {
@@ -163,14 +164,18 @@ button {
   --auth-focus-ring: rgba(80, 169, 122, 0.1);
   --auth-invalid-ring: rgba(239, 68, 68, 0.1);
   --auth-story-background: radial-gradient(circle at 16% 84%, rgba(142, 211, 172, 0.19), transparent 28%), linear-gradient(145deg, #102d24 0%, #174534 57%, #1e5941 100%);
+  
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
+  
+  /* Mapped to your green primary */
+  --primary: #247b50;
+  --primary-foreground: #ffffff;
+  
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
@@ -242,14 +247,18 @@ button {
   --auth-glow: rgba(30, 89, 65, 0.22);
   --auth-focus-ring: rgba(80, 169, 122, 0.15);
   --auth-invalid-ring: rgba(239, 68, 68, 0.1);
+  
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  
+  /* Mapped to your green primary */
+  --primary: #247b50;
+  --primary-foreground: #ffffff;
+  
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);

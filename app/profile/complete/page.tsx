@@ -23,6 +23,7 @@ import {
 import { AuthButton } from "@/components/shared/auth-button";
 import { TextField } from "@/components/shared/text-field";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { LogoutButton } from "@/components/logout-button";
 
 function initialsFor(name: string) {
   return name
@@ -179,6 +180,7 @@ export default function CompleteProfilePage() {
           <span className="text-[10px] font-bold uppercase tracking-[0.8px] text-auth-muted sm:text-xs">
             Profile setup
           </span>
+          <LogoutButton/>
           <ThemeToggle />
         </div>
       </header>
