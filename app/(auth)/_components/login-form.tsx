@@ -42,7 +42,7 @@ export default function LoginForm() {
       if (error) throw error;
       toast.success("login in successfully!");
       const next = new URLSearchParams(window.location.search).get("next");
-      router.push(safeNextPath(next, "/protected"));
+      router.push(safeNextPath(next, "/skill-swap"));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'An error occurred')
       
@@ -54,7 +54,7 @@ export default function LoginForm() {
     await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/protected`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/skill-swap`,
         skipBrowserRedirect: false,
       },
     });

@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
   const requestedNext = searchParams.get('next')
   const next = requestedNext?.startsWith('/') && !requestedNext.startsWith('//')
     ? requestedNext
-    : '/protected'
+    : '/skill-swap'
 
   if (!code) {
     return NextResponse.redirect(`${origin}/auth/login?error=missing_code`)
