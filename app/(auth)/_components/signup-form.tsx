@@ -42,10 +42,11 @@ export function SignupForm() {
     const supabase = createClient();
     const fullName = `${data.firstName} ${data.lastName}`.trim();
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data: authData, error } = await supabase.auth.signUp({
         email: data.email,
         password: data.password,
         options: {
+          emailRedirectTo: `${window.location.origin}/auth/confirm?next=${encodeURIComponent("/profile/complete")}`,
           data: {
             full_name: fullName,
           },
@@ -53,7 +54,7 @@ export function SignupForm() {
       });
       if (error) throw error;
       toast.success("Account created successfully!");
-      router.push("/auth/signup-success");
+      router.push(authData.session ? "/profile/complete" : "/signup-success");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "An error occurred");
     }
