@@ -16,12 +16,12 @@ export function AuthCheckbox({
   return (
     <label
       htmlFor={id}
-      className={`flex cursor-pointer ${alignTop ? "items-start" : "items-center"} gap-[9px] text-[12px] leading-[1.5] text-auth-checkbox-label`}
+      className={`flex cursor-pointer ${alignTop ? "items-start" : "items-center"} gap-2.25 text-[12px] leading-normal text-auth-checkbox-label`}
     >
       <Checkbox
         id={id}
         required={required}
-        className={`size-[17px] flex-shrink-0 rounded-[5px] border-auth-checkbox bg-auth-surface data-checked:border-auth-checkbox-checked data-checked:bg-auth-checkbox-checked data-checked:shadow-[inset_0_0_0_4px_var(--auth-checkbox-check)] [&_svg]:hidden ${alignTop ? "mt-0.5" : ""}`}
+        className={`size-4.25 shrink-0 rounded-[5px] border-auth-checkbox bg-auth-surface data-checked:border-auth-checkbox-checked data-checked:bg-auth-checkbox-checked data-checked:shadow-[inset_0_0_0_4px_var(--auth-checkbox-check)] [&_svg]:hidden ${alignTop ? "mt-0.5" : ""}`}
       />
       <span>{children}</span>
     </label>

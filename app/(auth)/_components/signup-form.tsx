@@ -69,13 +69,14 @@ export function SignupForm() {
         <div className="grid grid-cols-1 gap-3.25 sm:grid-cols-2">
           <Controller
             name="firstName"
-            control={control} // Updated from form.control
+            control={control} 
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <TextField
                   {...field}
-                  icon="user"
                   label="First name"
+                  icon="user"
+                  iconPosition="left"
                   placeholder="Abrar"
                 />
                 {fieldState.invalid && (
@@ -86,13 +87,14 @@ export function SignupForm() {
           />
           <Controller
             name="lastName"
-            control={control} // Updated from form.control
+            control={control} 
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <TextField
                   {...field}
-                  icon="user"
                   label="Last name"
+                  icon="user"
+                  iconPosition="left"
                   placeholder="Ali"
                 />
                 {fieldState.invalid && (
@@ -104,13 +106,14 @@ export function SignupForm() {
         </div>
         <Controller
           name="email"
-          control={control} // Updated from form.control
+          control={control} 
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <TextField
                 {...field}
-                icon="mail"
                 label="Email address"
+                icon="mail"
+                iconPosition="left"
                 placeholder="you@university.edu.pk"
                 type="email"
               />
@@ -121,13 +124,14 @@ export function SignupForm() {
         {/* Password */}
         <Controller
           name="password"
-          control={control} // Updated from form.control
+          control={control} 
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <TextField
                 {...field}
-                icon="lock"
                 label="Password"
+                icon="lock"
+                iconPosition="left"
                 placeholder="Enter your password"
                 type="password"
               />
