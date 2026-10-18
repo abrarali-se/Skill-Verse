@@ -24,6 +24,7 @@ import { AuthButton } from "@/components/shared/auth-button";
 import { TextField } from "@/components/shared/text-field";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { LogoutButton } from "@/components/logout-button";
+import { createClient } from "@/lib/client";
 
 function initialsFor(name: string) {
   return name
@@ -162,7 +163,24 @@ export default function CompleteProfilePage() {
     }
 
     setSkillsError("");
-    router.push("/skill-swap");
+    void createClient()
+      .auth.updateUser({
+        data: {
+          profile_completed: true,
+          display_name: displayName.trim(),
+          username: username.trim(),
+          bio: bio.trim(),
+          sharing_skills: sharingSkills,
+          learning_skills: learningSkills,
+        },
+      })
+      .then(({ error }) => {
+        if (error) {
+          setSkillsError("Unable to save your profile. Please try again.");
+          return;
+        }
+        router.push("/skill-swap");
+      });
   }
 
   return (

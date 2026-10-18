@@ -56,10 +56,12 @@ export async function updateSession(request: NextRequest) {
     '/confirm',
     '/error',
   ])
+  const isPublicApiRoute = pathname === '/api/auth/account-status'
 
   if (
     !user &&
     !publicPaths.has(pathname) &&
+    !isPublicApiRoute &&
     // the OAuth consent route sends unauthenticated visitors to the login page
     // itself, so that it can preserve the authorization in the `next` parameter
     pathname !== '/oauth/consent'
