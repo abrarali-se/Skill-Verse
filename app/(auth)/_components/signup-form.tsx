@@ -14,6 +14,8 @@ import { Field, FieldError, FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { createClient } from "@/lib/client";
 import { useRouter } from "next/navigation";
+import { Divider } from "@/components/shared/divider";
+import { GoogleIcon } from "@/components/shared/google-icon";
 
 export function SignupForm() {
   const router = useRouter();
@@ -42,11 +44,32 @@ export function SignupForm() {
     const supabase = createClient();
     const fullName = `${data.firstName} ${data.lastName}`.trim();
     try {
+      const statusResponse = await fetch(
+        `/api/auth/account-status?email=${encodeURIComponent(data.email)}`,
+      );
+      const status = (await statusResponse.json()) as {
+        exists?: boolean;
+        confirmed?: boolean;
+        providers?: string[];
+        error?: string;
+      };
+
+      if (!statusResponse.ok) {
+        throw new Error(status.error ?? "Unable to check account status");
+      }
+
+      if (status.exists && status.confirmed) {
+        if (status.providers?.includes("google") && !status.providers.includes("email")) {
+          throw new Error("This email already has a Google account. Continue with Google or sign in.");
+        }
+        throw new Error("An account with this email already exists. Please sign in.");
+      }
+
       const { data: authData, error } = await supabase.auth.signUp({
         email: data.email,
         password: data.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/confirm?next=${encodeURIComponent("/profile/complete")}`,
+          emailRedirectTo: `${window.location.origin}/confirm?next=${encodeURIComponent("/profile/complete")}`,
           data: {
             full_name: fullName,
           },
@@ -57,6 +80,20 @@ export function SignupForm() {
       router.push(authData.session ? "/profile/complete" : "/signup-success");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "An error occurred");
+    }
+  }
+
+  async function handleWithGoogle() {
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/callback?next=/profile/complete`,
+      },
+    });
+
+    if (error) {
+      toast.error(error.message);
     }
   }
 
@@ -173,6 +210,13 @@ export function SignupForm() {
           )}
         </AuthButton>
       </Field>
+
+      <Divider />
+
+      <AuthButton variant="secondary" type="button" onClick={handleWithGoogle}>
+        <GoogleIcon />
+        Continue with Google
+      </AuthButton>
 
       <p className="mt-px text-center text-[12px] text-auth-muted">
         Already have an account?{" "}

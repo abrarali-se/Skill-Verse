@@ -21,5 +21,26 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/auth/login?error=oauth_callback_failed`)
   }
 
-  return NextResponse.redirect(`${origin}${next}`)
+  const { data: userData, error: userError } = await supabase.auth.getUser()
+
+  if (userError || !userData.user) {
+    return NextResponse.redirect(`${origin}/auth/login?error=oauth_user_failed`)
+  }
+
+  const user = userData.user
+  const hasGoogleIdentity = user.identities?.some(
+    (identity) => identity.provider === 'google',
+  )
+
+  if (!hasGoogleIdentity) {
+    await supabase.auth.signOut()
+    return NextResponse.redirect(
+      `${origin}/login?error=google_requires_email_password`,
+    )
+  }
+
+  const profileIsComplete = user.user_metadata?.profile_completed === true
+  const destination = profileIsComplete ? next : '/profile/complete'
+
+  return NextResponse.redirect(`${origin}${destination}`)
 }

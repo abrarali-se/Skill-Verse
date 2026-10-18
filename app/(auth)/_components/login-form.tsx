@@ -14,11 +14,28 @@ import { LoginInput, loginSchema } from "@/schemas/auth";
 import { Spinner } from "@/components/ui/spinner";
 import { createClient } from "@/lib/client";
 import { safeNextPath } from "@/lib/safe-next-path";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 import { GoogleIcon } from "@/components/shared/google-icon";
 
 export default function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    const error = searchParams.get("error");
+    const messages: Record<string, string> = {
+      google_requires_email_password:
+        "This account uses email and password. Enter your password to sign in, or use Forgot password.",
+      oauth_callback_failed: "Google sign-in could not be completed. Please try again.",
+      oauth_user_failed: "Google sign-in could not identify your account. Please try again.",
+      missing_code: "Google sign-in was cancelled or expired. Please try again.",
+    };
+
+    if (error && messages[error]) {
+      toast.error(messages[error]);
+    }
+  }, [searchParams]);
 
   const {
     control,
@@ -40,7 +57,15 @@ export default function LoginForm() {
         email: data.email,
         password: data.password,
       });
-      if (error) throw error;
+      if (error) {
+        if (error.message.toLowerCase().includes("email not confirmed")) {
+          throw new Error("Email not confirmed. Please verify your email before signing in.");
+        }
+        if (error.message.toLowerCase().includes("invalid login credentials")) {
+          throw new Error("Invalid email or password. If you do not have an account, please sign up.");
+        }
+        throw error;
+      }
       toast.success("login in successfully!");
       const next = new URLSearchParams(window.location.search).get("next");
       router.push(safeNextPath(next, "/skill-swap"));
@@ -51,13 +76,17 @@ export default function LoginForm() {
 
   async function handleWithGoogle() {
     const supabase = createClient();
-    await supabase.auth.signInWithOAuth({
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/skill-swap`,
+        redirectTo: `${window.location.origin}/callback?next=/skill-swap`,
         skipBrowserRedirect: false,
       },
     });
+
+    if (error) {
+      toast.error(error.message);
+    }
   }
 
   return (
