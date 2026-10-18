@@ -40,7 +40,7 @@ export default function RootLayout({
           >
         {children}
         </ThemeProvider>
-        <Toaster position="top-center"/>
+        <Toaster position="top-center" closeButton/>
       </body>
     </html>
   );
