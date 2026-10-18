@@ -1,10 +1,15 @@
+
+"use client";
+
 import { Icon } from "@/components/shared/icons";
 
 interface PasswordRulesProps {
   password: string;
 }
 
-export function PasswordRules({ password }: PasswordRulesProps) {
+export function PasswordRules({
+  password = "",
+}: PasswordRulesProps) {
   const rules = [
     {
       text: "8+ characters",
@@ -36,13 +41,15 @@ export function PasswordRules({ password }: PasswordRulesProps) {
           }`}
         >
           <i
-            className={`grid h-3.5 w-3.5 place-items-center rounded-full not-italic ${
+            className={`grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full not-italic ${
               rule.valid
                 ? "border border-auth-primary-soft-border bg-auth-primary-soft"
                 : "border border-auth-rule-border"
             }`}
           >
-            <Icon name="check" size={11} />
+            {rule.valid && (
+              <Icon name="check" size={11} />
+            )}
           </i>
 
           {rule.text}

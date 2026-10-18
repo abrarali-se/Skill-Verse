@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Sans, Manrope, Inter } from "next/font/google";
-import { ThemeInitializer } from "@/components/shared/theme-toggle";
+import { ThemeProvider } from "@/providers/theme-provider";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/sonner"
@@ -32,9 +32,15 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className={cn("font-sans", inter.variable)}>
       <body className={`${dmSans.variable} ${manrope.variable} font-body antialiased `}>
-        <ThemeInitializer />
+        <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+          >
         {children}
-        <Toaster richColors/>
+        </ThemeProvider>
+        <Toaster position="top-center"/>
       </body>
     </html>
   );

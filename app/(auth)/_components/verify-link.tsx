@@ -1,51 +1,67 @@
 "use client";
 
 import { BackButton } from "@/components/shared/back-button";
-import { AuthButton } from "@/components/shared/auth-button";
-import { Icon } from "@/components/shared/icons";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Mail, Check, ArrowRight } from "lucide-react";
 
 export function VerifyLinkForm() {
-    const router = useRouter();
-    return (
-        <>
-            <BackButton onClick={() => { router.push("/auth/signup"); }} />
-            <div className="flex flex-col gap-4.5">
-                <div className="relative mx-auto grid h-19 w-19 place-items-center rounded-[22px] bg-auth-verified-background text-auth-verified-foreground">
-                    <Icon name="mail" size={30} />
-                    <i className="absolute -bottom-0.75 -right-0.75 grid h-6.25 w-6.25 place-items-center rounded-full border-[3px] border-auth-background bg-auth-verification-check not-italic text-white">
-                        <Icon name="check" size={13} />
-                    </i>
-                </div>
+  const router = useRouter();
 
-                <div className="grid gap-2.25 rounded-xl bg-auth-surface-muted p-[14px_16px]">
-                    {[
-                        "Open the email from Skill-Verse",
-                        'Select "Verify email address"',
-                        "Return here to complete your profile",
-                    ].map((step, i) => (
-                        <span key={step} className="flex items-center gap-2.25 text-[11px] text-auth-muted">
-                            <b className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-auth-step-background text-[9px] font-bold not-italic text-auth-success">
-                                {i + 1}
-                            </b>
-                            {step}
-                        </span>
-                    ))}
-                </div>
+  const steps = [
+    "Open the email from Skill-Verse",
+    'Select "Verify email address"',
+    "Return here to complete your profile",
+  ];
 
-                <AuthButton onClick={() => {router.push('/login') }}>
-                    I&apos;ve verified my email <Icon name="arrow" size={18} />
-                </AuthButton>
+  return (
+    <div className="flex flex-col gap-6 w-full max-w-md mx-auto">
+      <BackButton onClick={() => router.push("/auth/signup")} />
+      <div className="relative mx-auto grid h-20 w-20 place-items-center rounded-[22px] bg-primary/10 text-primary">
+        <Mail size={32} />
+        <i className="absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full border-[3px] border-background bg-emerald-500 text-white not-italic">
+          <Check size={14} strokeWidth={3} />
+        </i>
+      </div>
+      <div className="text-center">
+        <h2 className="text-xl font-bold tracking-tight">Check your email</h2>
+        <p className="text-sm text-muted-foreground mt-1">
+          We sent a verification link to your inbox.
+        </p>
+      </div>
+      <div className="grid gap-3 rounded-xl bg-muted/50 p-4 border border-border/50">
+        {steps.map((step, i) => (
+          <div
+            key={step}
+            className="flex items-center gap-3 text-xs text-muted-foreground"
+          >
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/15 text-[10px] font-bold text-primary">
+              {i + 1}
+            </span>
+            {step}
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-col gap-4 mt-2">
+        <Button 
+          onClick={() => router.push('/login')} 
+          className="w-full gap-2"
+        >
+          I've verified my email
+          <ArrowRight size={16} />
+        </Button>
 
-                {/* <AuthButton variant="secondary">Resend verification email</AuthButton> */}
-
-                <p className="text-center text-[12px] text-auth-muted">
-                    Wrong email?{" "}
-                    <button type="button" onClick={() => { router.push("/auth/signup"); }} className="border-0 bg-transparent font-bold text-auth-link">
-                        Change it
-                    </button>
-                </p>
-            </div>
-        </>
-    );
+        <p className="text-center text-xs text-muted-foreground">
+          Wrong email?{" "}
+          <button
+            type="button"
+            onClick={() => router.push("/auth/signup")}
+            className="font-bold text-primary hover:underline"
+          >
+            Change it
+          </button>
+        </p>
+      </div>
+    </div>
+  );
 }
