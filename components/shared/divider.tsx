@@ -1,9 +1,15 @@
-export function Divider() {
-    return (
-        <div className="flex items-center gap-3 text-[11px] text-[#9ba7a0] dark:text-[#5e7a6c]">
-            <span className="h-px flex-1 bg-[#e8edea] dark:bg-[#1e3028]" />
-            or
-            <span className="h-px flex-1 bg-[#e8edea] dark:bg-[#1e3028]" />
-        </div>
-    );
+interface DividerProps {
+  text?: string;
+  className?: string;
+}
+
+export function Divider({ text = "or continue with", className }: DividerProps) {
+  return (
+    <div className={`relative text-center text-sm ${className}`}>
+      <span className="bg-background text-muted-foreground px-2">
+        {text }
+      </span>
+      <div className="absolute inset-0 top-1/2 -z-10 border-t" />
+    </div>
+  );
 }
