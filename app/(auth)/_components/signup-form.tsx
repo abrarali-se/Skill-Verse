@@ -15,7 +15,7 @@ import { Divider } from "@/components/shared/divider";
 import { GoogleIcon } from "@/components/shared/google-icon";
 import { Button } from "@/components/ui/button";
 import { FormInput, FormPassword } from "@/components/shared";
-import { Lock, Mail, User } from "lucide-react";
+import { Mail, User } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
@@ -43,34 +43,6 @@ export function SignupForm() {
   async function onSubmit(data: SignUpInput) {
     const supabase = createClient();
     try {
-      const statusResponse = await fetch(
-        `/api/auth/account-status?email=${encodeURIComponent(data.email)}`,
-      );
-      const status = (await statusResponse.json()) as {
-        exists?: boolean;
-        confirmed?: boolean;
-        providers?: string[];
-        error?: string;
-      };
-
-      if (!statusResponse.ok) {
-        throw new Error(status.error ?? "Unable to check account status");
-      }
-
-      if (status.exists && status.confirmed) {
-        if (
-          status.providers?.includes("google") &&
-          !status.providers.includes("email")
-        ) {
-          throw new Error(
-            "This email already has a Google account. Continue with Google or sign in.",
-          );
-        }
-        throw new Error(
-          "An account with this email already exists. Please sign in.",
-        );
-      }
-
       const { data: authData, error } = await supabase.auth.signUp({
         email: data.email,
         password: data.password,

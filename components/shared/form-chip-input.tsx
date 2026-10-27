@@ -5,6 +5,8 @@ import { useState, type KeyboardEvent } from "react";
 import {
   useController,
   type Control,
+  type FieldValues,
+  type Path,
 } from "react-hook-form";
 import { X } from "lucide-react";
 
@@ -16,26 +18,26 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 
-type FormChipInputProps = {
-  control: Control<any>;
-  name: string;
+type FormChipInputProps<TFieldValues extends FieldValues> = {
+  control: Control<TFieldValues>;
+  name: Path<TFieldValues>;
   label?: string;
   placeholder?: string;
   disabled?: boolean;
   className?: string;
 };
 
-export function FormChipInput({
+export function FormChipInput<TFieldValues extends FieldValues>({
   control,
   name,
   label,
   placeholder = "Type and press Enter...",
   disabled,
   className,
-}: FormChipInputProps) {
+}: FormChipInputProps<TFieldValues>) {
   const [draft, setDraft] = useState("");
 
-  const { field, fieldState } = useController({
+  const { field, fieldState } = useController<TFieldValues>({
     control,
     name,
   });

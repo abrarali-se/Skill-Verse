@@ -47,7 +47,7 @@ export function VerifyLinkForm() {
           onClick={() => router.push('/login')} 
           className="w-full gap-2"
         >
-          I've verified my email
+          I&apos;ve verified my email
           <ArrowRight size={16} />
         </Button>
 

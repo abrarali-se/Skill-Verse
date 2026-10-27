@@ -16,7 +16,7 @@ import { useEffect } from "react";
 import { GoogleIcon } from "@/components/shared/google-icon";
 import { Button } from "@/components/ui/button";
 import { FormInput, FormPassword } from "@/components/shared";
-import { Lock, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 

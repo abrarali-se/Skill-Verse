@@ -31,30 +31,11 @@ export function ForgotForm() {
     const supabase = createClient();
 
     try {
-      const statusResponse = await fetch(
-        `/api/auth/account-status?email=${encodeURIComponent(data.email)}`,
-      );
-      const status = (await statusResponse.json()) as {
-        exists?: boolean;
-        confirmed?: boolean;
-        error?: string;
-      };
-
-      if (!statusResponse.ok) {
-        throw new Error(status.error ?? "Unable to check account status");
-      }
-      if (!status.exists) {
-        throw new Error("No account exists with this email. Please sign up first.");
-      }
-      if (!status.confirmed) {
-        throw new Error("Please verify your email before resetting your password.");
-      }
-
       const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
       if (error) throw error;
-      toast.success("password reset link sent successfully!");
+      toast.success("If an account exists, a password reset link has been sent.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "An error occurred");
     }
