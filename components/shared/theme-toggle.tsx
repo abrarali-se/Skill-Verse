@@ -1,57 +1,66 @@
-"use client";
+"use client"
 
-import { useEffect, useSyncExternalStore } from "react";
-import { Icon } from "@/components/shared/icons";
-
-const THEME_CHANGE_EVENT = "sv-theme-change";
-
-function subscribeToTheme(callback: () => void) {
-    window.addEventListener(THEME_CHANGE_EVENT, callback);
-    return () => window.removeEventListener(THEME_CHANGE_EVENT, callback);
-}
-
-function getThemeSnapshot() {
-    return document.documentElement.classList.contains("dark");
-}
-
-function getServerThemeSnapshot() {
-    return false;
-}
+import { Laptop, Moon, Sun } from "lucide-react"
+import { useTheme } from "next-themes"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { cn } from "@/lib/utils"
+import { useEffect, useState } from "react"
 
 export function ThemeToggle() {
-    const dark = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getServerThemeSnapshot);
+  const { theme, setTheme } = useTheme()
+  const [mounted, setMounted] = useState(false)
 
+  // Prevent hydration mismatch
+useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  if (!mounted) {
     return (
-        <button
-            onClick={toggle}
-            aria-label={`Switch to ${dark ? "light" : "dark"} theme`}
-            aria-pressed={dark}
-            title={`Switch to ${dark ? "light" : "dark"} theme`}
-            className="grid h-10 w-10 place-items-center rounded-full border border-[#d5e1da] bg-white text-[#35664e] shadow-sm transition-colors hover:border-[#50a97a] hover:text-[#247b50] dark:border-[#2a3a32] dark:bg-[#10251b] dark:text-[#8ed3ac] dark:hover:border-[#50a97a]"
+      <div className="h-9 w-26 rounded-full border border-border/50 bg-background" />
+    )
+  }
+
+  return (
+    <Tabs 
+      value={theme} 
+      onValueChange={setTheme} 
+      className="w-auto"
+    >
+      <TabsList className="flex h-9 items-center gap-1 rounded-full border border-border/50 bg-background/50 p-1 backdrop-blur-sm">
+        <TabsTrigger
+          value="light"
+          className={cn(
+            "flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 data-[state=active]:bg-muted data-[state=active]:shadow-sm",
+            "hover:bg-muted/50 hover:text-foreground"
+          )}
+          aria-label="Light theme"
         >
-            <Icon name={dark ? "sun" : "moon"} size={18} />
-        </button>
-    );
-}
+          <Sun className="h-4 w-4" />
+        </TabsTrigger>
+        
+        <TabsTrigger
+          value="dark"
+          className={cn(
+            "flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 data-[state=active]:bg-muted data-[state=active]:shadow-sm",
+            "hover:bg-muted/50 hover:text-foreground"
+          )}
+          aria-label="Dark theme"
+        >
+          <Moon className="h-4 w-4" />
+        </TabsTrigger>
 
-export function ThemeInitializer() {
-    useEffect(() => {
-        const saved = localStorage.getItem("sv-theme");
-        const useDarkTheme = saved
-            ? saved === "dark"
-            : window.matchMedia("(prefers-color-scheme: dark)").matches;
-        document.documentElement.classList.toggle("dark", useDarkTheme);
-        window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
-    }, []);
-
-    return (
-        null
-    );
-}
-
-function toggle() {
-    const next = !document.documentElement.classList.contains("dark");
-    document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("sv-theme", next ? "dark" : "light");
-    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+        <TabsTrigger
+          value="system"
+          className={cn(
+            "flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 data-[state=active]:bg-muted data-[state=active]:shadow-sm",
+            "hover:bg-muted/50 hover:text-foreground"
+          )}
+          aria-label="System theme"
+        >
+          <Laptop className="h-4 w-4" />
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
+  )
 }
