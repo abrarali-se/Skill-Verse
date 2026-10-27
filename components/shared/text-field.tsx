@@ -4,7 +4,7 @@ import { forwardRef, useId, useState } from "react";
 import type { ComponentProps } from "react";
 import { Input } from "@/components/ui/input";
 import { Icon, type IconName } from "@/components/shared/icons";
-import { cn } from "@/lib/utils/cn";
+import { cn } from "@/lib/utils";
 
 export interface TextFieldProps extends ComponentProps<typeof Input> {
   label?: string;

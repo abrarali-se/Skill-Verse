@@ -55,6 +55,7 @@ export async function updateSession(request: NextRequest) {
     '/callback',
     '/confirm',
     '/error',
+    '/api/admin/users',
   ])
   const isPublicApiRoute = pathname === '/api/auth/account-status'
 

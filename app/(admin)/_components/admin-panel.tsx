@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AdminLogin } from "./admin-login";
 import { Sidebar } from "./sidebar";
 import { FilterBar } from "./user-directory/filter-bar";
@@ -12,7 +12,8 @@ import { ModerationView } from "./moderation-view";
 import { AuditView } from "./audit-view";
 import { NotificationPanel } from "./notification-panel";
 import { AdminIcon } from "./admin-icon";
-import { users, type User, type View } from "./data-store";
+import { type User, type View } from "./data-store";
+import { createClient } from "@/lib/client";
 
 export default function AdminPanel({ initialView = "directory" }: { initialView?: View }) {
     const [authenticated, setAuthenticated] = useState(false);
@@ -24,6 +25,43 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
     const [selected, setSelected] = useState<User | null>(null);
     const [menuOpen, setMenuOpen] = useState(false);
     const [notificationsOpen, setNotificationsOpen] = useState(false);
+    const [users, setUsers] = useState<User[]>([]);
+    const [usersError, setUsersError] = useState("");
+
+    useEffect(() => {
+        if (!authenticated) return;
+
+        const supabase = createClient();
+        let active = true;
+
+        async function loadUsers() {
+            const response = await fetch("/api/admin/users");
+            if (!response.ok) {
+                const body = await response.json().catch(() => null);
+                throw new Error(body?.error ?? "Unable to load users.");
+            }
+            const data = await response.json() as User[];
+            if (active) setUsers(data);
+        }
+
+        loadUsers().catch((error: unknown) => {
+            if (active) setUsersError(error instanceof Error ? error.message : "Unable to load users.");
+        });
+
+        const channel = supabase
+            .channel("admin-user-directory")
+            .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => {
+                loadUsers().catch((error: unknown) => {
+                    if (active) setUsersError(error instanceof Error ? error.message : "Unable to refresh users.");
+                });
+            })
+            .subscribe();
+
+        return () => {
+            active = false;
+            void supabase.removeChannel(channel);
+        };
+    }, [authenticated]);
 
     function signIn() {
         setAuthenticated(true);
@@ -49,8 +87,10 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
                     (verification === "Not verified" && !user.verified);
                 return matchesSearch && matchesRole && matchesStatus && matchesVerification;
             }),
-        [role, search, status, verification]
+        [role, search, status, users, verification]
     );
+    const activeUsers = users.filter((user) => user.status === "Active").length;
+    const pendingVerification = users.filter((user) => !user.verified).length;
 
     const titles: Record<View, { title: string; description: string }> = {
         directory: {
@@ -128,6 +168,11 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
                 </header>
 
                 {/* Workspace Content */}
+                {usersError && (
+                    <p className="mx-6 mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 lg:mx-9">
+                        {usersError}
+                    </p>
+                )}
                 <div className="mx-auto max-w-[1450px] px-6 py-8 lg:px-9 lg:py-10">
                     {/* Page Heading Banner */}
                     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8">
@@ -153,9 +198,9 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
                     {view === "directory" && (
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                             {[
-                                { label: "Total users", value: "12,482", sub: "+8.2%", bold: true },
-                                { label: "Active users", value: "10,908", sub: "87.4%", desc: "of total" },
-                                { label: "Pending verification", value: "124", sub: "12 new", bold: true, desc: "today" },
+                                { label: "Total users", value: users.length.toLocaleString(), sub: "live", bold: true },
+                                { label: "Active users", value: activeUsers.toLocaleString(), sub: users.length ? `${Math.round((activeUsers / users.length) * 100)}%` : "0%", desc: "of total" },
+                                { label: "Pending verification", value: pendingVerification.toLocaleString(), sub: "live", bold: true, desc: "unverified" },
                                 { label: "Restricted accounts", value: "38", sub: "4 need review", alert: true },
                             ].map((metric) => (
                                 <article
@@ -235,7 +280,7 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
                             {/* Dynamic Table Pagination Info */}
                             <div className="flex items-center justify-between border-t border-auth-border px-5 py-3.5 text-[11px] text-auth-muted font-medium">
                                 <span className="hidden sm:inline">
-                                    Showing 1–{filteredUsers.length} of 12,482
+                                    Showing 1–{filteredUsers.length} of {users.length}
                                 </span>
                                 <div className="flex gap-1 mx-auto sm:mx-0">
                                     <button
