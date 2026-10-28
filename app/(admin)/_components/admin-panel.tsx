@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminLogin } from "./admin-login";
 import { Sidebar } from "./sidebar";
 import { FilterBar } from "./user-directory/filter-bar";
@@ -15,8 +15,14 @@ import { AdminIcon } from "./admin-icon";
 import { type User, type View } from "./data-store";
 import { createClient } from "@/lib/client";
 
-export default function AdminPanel({ initialView = "directory" }: { initialView?: View }) {
-    const [authenticated, setAuthenticated] = useState(false);
+export default function AdminPanel({
+    initialView = "directory",
+    initialAuthenticated = false,
+}: {
+    initialView?: View;
+    initialAuthenticated?: boolean;
+}) {
+    const [authenticated, setAuthenticated] = useState(initialAuthenticated);
     const [view, setView] = useState<View>(initialView);
     const [search, setSearch] = useState("");
     const [role, setRole] = useState("All roles");
@@ -67,9 +73,38 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
         setAuthenticated(true);
     }
 
-    function signOut() {
+    const signOut = useCallback(async () => {
+        const supabase = createClient();
+        const { error } = await supabase.auth.signOut();
+        if (error) {
+            setUsersError("Unable to sign out. Please try again.");
+            return;
+        }
         setAuthenticated(false);
-    }
+    }, []);
+
+    useEffect(() => {
+        if (!authenticated) return;
+
+        let timeoutId = window.setTimeout(() => {
+            void signOut();
+        }, 15 * 60 * 1000);
+
+        const resetTimeout = () => {
+            window.clearTimeout(timeoutId);
+            timeoutId = window.setTimeout(() => {
+                void signOut();
+            }, 15 * 60 * 1000);
+        };
+        const activityEvents = ["click", "keydown", "pointerdown", "touchstart"];
+
+        activityEvents.forEach((event) => window.addEventListener(event, resetTimeout));
+
+        return () => {
+            window.clearTimeout(timeoutId);
+            activityEvents.forEach((event) => window.removeEventListener(event, resetTimeout));
+        };
+    }, [authenticated, signOut]);
 
     const filteredUsers = useMemo(
         () =>

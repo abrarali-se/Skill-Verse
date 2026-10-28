@@ -34,13 +34,13 @@ export default function RootLayout({
       <body className={`${dmSans.variable} ${manrope.variable} font-body antialiased `}>
         <ThemeProvider
             attribute="class"
-            defaultTheme="system"
-            enableSystem
+            defaultTheme="light"
+            enableSystem={false}
             disableTransitionOnChange
           >
         {children}
         </ThemeProvider>
-        <Toaster position="top-center" closeButton/>
+        <Toaster position="bottom-right" closeButton richColors expand visibleToasts={5} />
       </body>
     </html>
   );

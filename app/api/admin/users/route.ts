@@ -1,35 +1,14 @@
 import { NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { createClient } from "@/lib/server";
 
-const serviceClient = createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-);
+import { getAdminUser } from "@/lib/admin-auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET() {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
+    if (!(await getAdminUser())) {
         return NextResponse.json({ error: "Authentication required." }, { status: 401 });
     }
 
-    const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", user.id)
-        .single();
-
-    if (profileError) {
-        console.error("Failed to verify admin profile.", profileError);
-        return NextResponse.json({ error: "Unable to verify administrator access." }, { status: 500 });
-    }
-
-    if (profile.role !== "admin") {
-        return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
-    }
+    const serviceClient = createAdminClient();
 
     const [{ data: profiles, error }, { data: users, error: usersError }] = await Promise.all([
         serviceClient
@@ -73,5 +52,7 @@ export async function GET() {
         color: "sage",
     }));
 
-    return NextResponse.json(result);
+    return NextResponse.json(result, {
+        headers: { "Cache-Control": "no-store" },
+    });
 }

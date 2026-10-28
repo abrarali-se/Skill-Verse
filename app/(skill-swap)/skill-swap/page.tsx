@@ -9,12 +9,10 @@ import {
   Search,
   UserRound,
   Users,
-  X,
 } from "lucide-react";
 import { Brand } from "@/components/shared/brand";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Card,
   CardContent,
@@ -28,7 +26,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { SearchInput } from "@/components/shared";
@@ -281,7 +278,7 @@ export default function PeerLearningPage() {
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed p-12 text-center">
                 <Search className="text-muted-foreground mb-4" size={32} />
                 <h3 className="text-lg font-semibold mb-1">
-                  No peers found for "{search.trim()}"
+                  No peers found for &quot;{search.trim()}&quot;
                 </h3>
                 <p className="text-sm text-muted-foreground mb-4">
                   Try a different name or skill, such as Python or design.
@@ -356,7 +353,7 @@ export default function PeerLearningPage() {
       {/* Shadcn Dialog (Modal) */}
       <Dialog
         open={!!selectedPeer}
-        onOpenChange={(open: any) => !open && setSelectedPeer(null)}
+        onOpenChange={(open) => !open && setSelectedPeer(null)}
       >
         <DialogContent className="sm:max-w-106.25">
           {selectedPeer && (
