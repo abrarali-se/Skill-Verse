@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Brand } from "@/components/shared/brand";
 import { createClient } from "@/lib/client";
 
@@ -9,6 +10,7 @@ interface AdminLoginProps {
 }
 
 export function AdminLogin({ onAuthenticate }: AdminLoginProps) {
+    const router = useRouter();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
@@ -26,8 +28,18 @@ export function AdminLogin({ onAuthenticate }: AdminLoginProps) {
             return;
         }
 
+        const sessionResponse = await fetch("/api/admin/session", {
+            cache: "no-store",
+        });
+        if (!sessionResponse.ok) {
+            await supabase.auth.signOut();
+            setError("Administrator access is required.");
+            return;
+        }
+
         setError("");
         onAuthenticate();
+        router.refresh();
     }
 
     return (

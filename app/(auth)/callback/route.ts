@@ -6,7 +6,9 @@ export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
   const requestedNext = searchParams.get('next')
-  const next = requestedNext?.startsWith('/') && !requestedNext.startsWith('//')
+  const next = requestedNext?.startsWith('/') &&
+    !requestedNext.startsWith('//') &&
+    requestedNext !== '/'
     ? requestedNext
     : '/skill-swap'
 
