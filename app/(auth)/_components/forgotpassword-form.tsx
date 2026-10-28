@@ -31,6 +31,21 @@ export function ForgotForm() {
     const supabase = createClient();
 
     try {
+      const checkResponse = await fetch(
+        `/api/auth/account-check?purpose=password-reset&email=${encodeURIComponent(data.email)}`,
+        { cache: "no-store" },
+      );
+      const check = (await checkResponse.json()) as {
+        canReset?: boolean;
+        message?: string;
+      };
+
+      if (!checkResponse.ok || !check.canReset) {
+        throw new Error(
+          check.message ?? "This account cannot use password reset.",
+        );
+      }
+
       const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
         redirectTo: `${window.location.origin}/reset-password`,
       });

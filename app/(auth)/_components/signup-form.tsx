@@ -4,6 +4,7 @@ import { AuthButton } from "@/components/shared/auth-button";
 import { PasswordRules } from "@/components/shared/password-rules";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
+import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SignUpInput, signUpSchema } from "@/schemas/auth";
 import { toast } from "sonner";
@@ -15,12 +16,18 @@ import { Divider } from "@/components/shared/divider";
 import { GoogleIcon } from "@/components/shared/google-icon";
 import { Button } from "@/components/ui/button";
 import { FormInput, FormPassword } from "@/components/shared";
-import { Mail, User } from "lucide-react";
+import { CheckCircle2, CircleAlert, LoaderCircle, Mail, User } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
 export function SignupForm() {
   const router = useRouter();
+  const [emailCheck, setEmailCheck] = useState<{
+    status: string;
+    message: string;
+  } | null>(null);
+  const [checkedEmail, setCheckedEmail] = useState("");
+  const [isCheckingEmail, setIsCheckingEmail] = useState(false);
 
   const {
     control,
@@ -39,8 +46,60 @@ export function SignupForm() {
     control,
     name: "password",
   });
+  const email = useWatch({
+    control,
+    name: "email",
+  });
+
+  useEffect(() => {
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedEmail || !normalizedEmail.includes("@")) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(async () => {
+      setIsCheckingEmail(true);
+
+      try {
+        const response = await fetch(
+          `/api/auth/account-check?email=${encodeURIComponent(normalizedEmail)}`,
+          { signal: controller.signal, cache: "no-store" },
+        );
+        const result = (await response.json()) as {
+          status: string;
+          message: string;
+        };
+        setCheckedEmail(normalizedEmail);
+        setEmailCheck(result);
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "AbortError")) {
+          setEmailCheck({
+            status: "unavailable",
+            message: "We could not check this email. Please try again.",
+          });
+        }
+      } finally {
+        setIsCheckingEmail(false);
+      }
+    }, 500);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [email]);
+
+  const currentEmailCheck =
+    checkedEmail === email.trim().toLowerCase() ? emailCheck : null;
 
   async function onSubmit(data: SignUpInput) {
+    if (currentEmailCheck?.status !== "available") {
+      toast.error(currentEmailCheck?.message ?? "Check your email address first.");
+      return;
+    }
+
     const supabase = createClient();
     try {
       const { data: authData, error } = await supabase.auth.signUp({
@@ -94,8 +153,34 @@ export function SignupForm() {
           placeholder="you@university.edu.pk"
           type="email"
           leftIcon={<Mail />}
+          rightIcon={
+            isCheckingEmail ? (
+              <LoaderCircle className="animate-spin" />
+            ) : currentEmailCheck?.status === "available" ? (
+              <CheckCircle2 className="text-emerald-600" />
+            ) : currentEmailCheck && currentEmailCheck.status !== "available" ? (
+              <CircleAlert className="text-destructive" />
+            ) : undefined
+          }
           autoComplete="email"
         />
+        {currentEmailCheck && (
+          <p
+            className={`-mt-5 text-xs ${
+              currentEmailCheck.status === "available"
+                ? "text-emerald-600"
+                : "text-destructive"
+            }`}
+            role={currentEmailCheck.status === "available" ? undefined : "alert"}
+          >
+            {currentEmailCheck.message}{" "}
+            {currentEmailCheck.status !== "available" && (
+              <Link className="font-semibold underline" href="/auth/login">
+                Sign in
+              </Link>
+            )}
+          </p>
+        )}
         <FormPassword
           control={control}
           name="password"
@@ -136,7 +221,10 @@ export function SignupForm() {
       </Field>
 
       <Field>
-        <Button type="submit" disabled={isPending}>
+        <Button
+          type="submit"
+          disabled={isPending || isCheckingEmail || currentEmailCheck?.status !== "available"}
+        >
           {isPending ? (
             <>
               <Spinner /> Creating...
