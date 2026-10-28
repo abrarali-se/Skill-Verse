@@ -1,16 +1,14 @@
 "use client";
 
-import { TextField } from "@/components/shared/text-field";
-import { AuthButton } from "@/components/shared/auth-button";
 import { BackButton } from "@/components/shared/back-button";
 import { PasswordRules } from "@/components/shared/password-rules";
 import { Icon } from "@/components/shared/icons";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ResetPasswordInput, resetPasswordSchema } from "@/schemas/auth";
 import { createClient } from "@/lib/client";
 import { toast } from "sonner";
-import { Field, FieldError, FieldGroup } from "@/components/ui/field";
+import { Field, FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { useRouter } from "next/navigation";
 import { FormPassword } from "@/components/shared";

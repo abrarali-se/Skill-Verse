@@ -1,32 +1,45 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Brand } from "@/components/shared/brand";
+import { createClient } from "@/lib/client";
 
 interface AdminLoginProps {
     onAuthenticate: () => void;
 }
 
-// UI preview only. Replace this client-side check with server-side authorization before deployment.
-const DEMO_ADMIN_EMAIL = "abrarali.se@gmail.com";
-const DEMO_ADMIN_PASSWORD = "12345678";
-
 export function AdminLogin({ onAuthenticate }: AdminLoginProps) {
+    const router = useRouter();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
 
-    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const validEmail = email.trim().toLowerCase() === DEMO_ADMIN_EMAIL;
+        const supabase = createClient();
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+            email: email.trim(),
+            password,
+        });
 
-        if (!validEmail || password !== DEMO_ADMIN_PASSWORD) {
-            setError("The email or password is incorrect.");
+        if (signInError) {
+            setError(signInError.message);
+            return;
+        }
+
+        const sessionResponse = await fetch("/api/admin/session", {
+            cache: "no-store",
+        });
+        if (!sessionResponse.ok) {
+            await supabase.auth.signOut();
+            setError("Administrator access is required.");
             return;
         }
 
         setError("");
         onAuthenticate();
+        router.refresh();
     }
 
     return (
@@ -88,7 +101,7 @@ export function AdminLogin({ onAuthenticate }: AdminLoginProps) {
                 </form>
 
                 <p className="mt-6 text-center text-xs leading-relaxed text-auth-muted">
-                    This is a temporary UI preview login. It does not use Supabase.
+                    Administrator access is verified with Supabase.
                 </p>
             </section>
         </main>
