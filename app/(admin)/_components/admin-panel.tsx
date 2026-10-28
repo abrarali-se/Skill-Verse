@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { AdminLogin } from "./admin-login";
 import { Sidebar } from "./sidebar";
 import { FilterBar } from "./user-directory/filter-bar";
@@ -25,6 +25,7 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
     const [selected, setSelected] = useState<User | null>(null);
     const [menuOpen, setMenuOpen] = useState(false);
     const [notificationsOpen, setNotificationsOpen] = useState(false);
+    const [exportOpen, setExportOpen] = useState(false);
     const [users, setUsers] = useState<User[]>([]);
     const [usersError, setUsersError] = useState("");
 
@@ -71,26 +72,79 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
         setAuthenticated(false);
     }
 
-    const filteredUsers = useMemo(
-        () =>
-            users.filter((user) => {
-                const query = search.toLowerCase();
-                const matchesSearch = [user.name, user.email, user.id].some((value) =>
-                    value.toLowerCase().includes(query)
-                );
-                const matchesRole = role === "All roles" || user.role === role;
-                const matchesStatus = status === "All statuses" || user.status === status;
-                const matchesVerification =
-                    verification === "All users" ||
-                    (verification === "Email verified" && user.verified) ||
-                    (verification === "University verified" && user.university) ||
-                    (verification === "Not verified" && !user.verified);
-                return matchesSearch && matchesRole && matchesStatus && matchesVerification;
-            }),
-        [role, search, status, users, verification]
-    );
+    function exportCsv() {
+        const header = ["Full Name", "Email", "User ID", "Verification", "Profile", "Role", "Status"];
+        const rows = filteredUsers.map((user) => [user.name, user.email, user.id, user.verified ? "Email Verified" : "Email Unverified", `${user.profileCompletion}%`, user.role, user.status]);
+        const csv = [header, ...rows].map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\n");
+        const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "skill-verse-users.csv";
+        link.click();
+        URL.revokeObjectURL(url);
+        setExportOpen(false);
+    }
+
+    function exportPdf() {
+        setExportOpen(false);
+        window.print();
+    }
+
+    async function updateUserStatus(user: User) {
+        const nextStatus = user.status === "Suspended" ? "Active" : "Suspended";
+        const response = await fetch("/api/admin/users/status", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userId: user.id, status: nextStatus }),
+        });
+        if (!response.ok) {
+            const body = await response.json().catch(() => null);
+            setUsersError(body?.error ?? "Unable to update user status.");
+            return;
+        }
+        await refreshUsers();
+    }
+
+    async function refreshUsers() {
+        const response = await fetch("/api/admin/users");
+        if (!response.ok) {
+            const body = await response.json().catch(() => null);
+            throw new Error(body?.error ?? "Unable to refresh users.");
+        }
+        const data = await response.json() as User[];
+        setUsers(data);
+        setSelected((current) => current ? data.find((user) => user.id === current.id) ?? null : null);
+    }
+
+    async function resetUserSessions(user: User) {
+        const response = await fetch("/api/admin/users/reset-sessions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userId: user.id }),
+        });
+        if (!response.ok) {
+            const body = await response.json().catch(() => null);
+            setUsersError(body?.error ?? "Unable to reset user sessions.");
+        }
+    }
+
+    const query = search.toLowerCase();
+    const filteredUsers = users.filter((user) => {
+        const matchesSearch = [user.name, user.email, user.id].some((value) =>
+            value.toLowerCase().includes(query)
+        );
+        const matchesRole = role === "All roles" || user.role === role;
+        const matchesStatus = status === "All statuses" || user.status === status;
+        const matchesVerification =
+            verification === "All users" ||
+            (verification === "Email verified" && user.verified) ||
+            (verification === "University verified" && user.university) ||
+            (verification === "Not verified" && !user.verified);
+        return matchesSearch && matchesRole && matchesStatus && matchesVerification;
+    });
     const activeUsers = users.filter((user) => user.status === "Active").length;
     const pendingVerification = users.filter((user) => !user.verified).length;
+    const suspendedUsers = users.filter((user) => user.status === "Suspended").length;
 
     const titles: Record<View, { title: string; description: string }> = {
         directory: {
@@ -188,9 +242,30 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
                             </p>
                         </div>
                         {view === "directory" && (
-                            <button className="h-[38px] px-4 rounded-lg bg-auth-primary hover:bg-auth-primary-hover border border-auth-action-border text-white text-[11px] font-bold shadow-[0_6px_16px_rgba(36,123,80,0.14)] transition-all duration-150 hover:-translate-y-0.5">
-                                Invite user
-                            </button>
+                            <div className="flex flex-col items-stretch gap-2 sm:items-end">
+                                <button className="h-[38px] rounded-lg border border-auth-action-border bg-auth-primary px-4 text-[11px] font-bold text-white shadow-[0_6px_16px_rgba(36,123,80,0.14)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-auth-primary-hover">
+                                    Invite user
+                                </button>
+                                <div className="relative">
+                                    <button
+                                        aria-expanded={exportOpen}
+                                        className="flex h-[34px] w-full items-center justify-center gap-2 rounded-lg border border-auth-border bg-auth-surface px-4 text-[10px] font-bold text-auth-secondary-foreground transition-colors hover:bg-auth-surface-muted sm:w-auto"
+                                        onClick={() => setExportOpen((open) => !open)}
+                                    >
+                                        Export <AdminIcon name="chevron" size={11} className={exportOpen ? "-rotate-90" : "rotate-90"} />
+                                    </button>
+                                    {exportOpen && (
+                                        <div className="absolute right-0 z-30 mt-1.5 w-40 rounded-lg border border-auth-border bg-auth-surface p-1 shadow-xl">
+                                            <button className="block w-full rounded-md px-3 py-2 text-left text-[10px] font-semibold text-auth-secondary-foreground hover:bg-auth-primary-soft" onClick={exportCsv}>
+                                                Export as CSV
+                                            </button>
+                                            <button className="block w-full rounded-md px-3 py-2 text-left text-[10px] font-semibold text-auth-secondary-foreground hover:bg-auth-primary-soft" onClick={exportPdf}>
+                                                Export as PDF
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
                         )}
                     </div>
 
@@ -201,7 +276,7 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
                                 { label: "Total users", value: users.length.toLocaleString(), sub: "live", bold: true },
                                 { label: "Active users", value: activeUsers.toLocaleString(), sub: users.length ? `${Math.round((activeUsers / users.length) * 100)}%` : "0%", desc: "of total" },
                                 { label: "Pending verification", value: pendingVerification.toLocaleString(), sub: "live", bold: true, desc: "unverified" },
-                                { label: "Restricted accounts", value: "38", sub: "4 need review", alert: true },
+                                { label: "Restricted accounts", value: suspendedUsers.toLocaleString(), sub: "live", alert: true },
                             ].map((metric) => (
                                 <article
                                     key={metric.label}
@@ -305,7 +380,6 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
                             </div>
                         </section>
                     )}
-
                     {/* Core Feature Layout Triggers */}
                     {view === "admins" && <AdminManagement />}
                     {view === "verification" && <VerificationView onSelect={setSelected} />}
@@ -327,7 +401,12 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
                         className="fixed inset-0 z-40 bg-black/30 dark:bg-black/50 backdrop-blur-sm transition-opacity"
                         onClick={() => setSelected(null)}
                     />
-                    <UserDrawer user={selected} onClose={() => setSelected(null)} />
+                    <UserDrawer
+                        user={selected}
+                        onClose={() => setSelected(null)}
+                        onStatusChange={updateUserStatus}
+                        onResetSessions={resetUserSessions}
+                    />
                 </>
             )}
         </div>

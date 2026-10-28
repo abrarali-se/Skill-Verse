@@ -7,6 +7,7 @@ export type AdminIconName =
     | "bell"
     | "check"
     | "chevron"
+    | "copy"
     | "filter"
     | "logout"
     | "menu"
@@ -14,7 +15,8 @@ export type AdminIconName =
     | "search"
     | "shield"
     | "users"
-    | "verification";
+    | "verification"
+    | "warning";
 
 interface AdminIconProps extends SVGProps<SVGSVGElement> {
     name: AdminIconName;
@@ -37,6 +39,12 @@ export function AdminIcon({ name, size = 19, className, ...props }: AdminIconPro
         ),
         check: <path d="m5 12 4 4L19 6" />,
         chevron: <path d="m9 18 6-6-6-6" />,
+        copy: (
+            <>
+                <rect x="9" y="9" width="11" height="11" rx="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </>
+        ),
         filter: <path d="M4 5h16M7 12h10M10 19h4" />,
         logout: (
             <>
@@ -75,6 +83,12 @@ export function AdminIcon({ name, size = 19, className, ...props }: AdminIconPro
             <>
                 <circle cx="12" cy="12" r="9" />
                 <path d="m8.5 12 2.2 2.2 4.8-4.8" />
+            </>
+        ),
+        warning: (
+            <>
+                <path d="m12 3 9 17H3L12 3Z" />
+                <path d="M12 9v4M12 16h.01" />
             </>
         ),
     };
