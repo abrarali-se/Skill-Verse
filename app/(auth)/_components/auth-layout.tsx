@@ -1,21 +1,17 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-
 import { Brand } from "@/components/shared/brand";
 import { AuthHeading } from "@/components/shared/auth-heading";
-import { cn } from "@/lib/utils/cn";
+import { cn } from "@/lib/utils";
 import { AUTH_SCREEN_META } from "@/types/auth";
 import type { AuthScreen } from "@/types/auth";
-
 import { StoryPanel } from "./story-panel";
 
 const AUTH_SCREENS: AuthScreen[] = [
   "login",
   "signup",
   "forgot-password",
-  "verify-method",
-  "verify-otp",
   "verify-link",
   "reset-password",
   "signup-success",
@@ -31,11 +27,7 @@ function getAuthScreen(pathname: string): AuthScreen {
   return "login";
 }
 
-export function AuthLayoutClient({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export function AuthLayoutClient({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const screen = getAuthScreen(pathname);
 

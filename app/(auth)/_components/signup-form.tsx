@@ -1,22 +1,33 @@
 "use client";
 
-import { TextField } from "@/components/shared/text-field";
 import { AuthButton } from "@/components/shared/auth-button";
-import { AuthCheckbox } from "@/components/shared/auth-checkbox";
 import { PasswordRules } from "@/components/shared/password-rules";
-import { Icon } from "@/components/shared/icons";
 import Link from "next/link";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
+import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SignUpInput, signUpSchema } from "@/schemas/auth";
 import { toast } from "sonner";
-import { Field, FieldError, FieldGroup } from "@/components/ui/field";
+import { Field, FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { createClient } from "@/lib/client";
 import { useRouter } from "next/navigation";
+import { Divider } from "@/components/shared/divider";
+import { GoogleIcon } from "@/components/shared/google-icon";
+import { Button } from "@/components/ui/button";
+import { FormInput, FormPassword } from "@/components/shared";
+import { CheckCircle2, CircleAlert, LoaderCircle, Mail, User } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 export function SignupForm() {
   const router = useRouter();
+  const [emailCheck, setEmailCheck] = useState<{
+    status: string;
+    message: string;
+  } | null>(null);
+  const [checkedEmail, setCheckedEmail] = useState("");
+  const [isCheckingEmail, setIsCheckingEmail] = useState(false);
 
   const {
     control,
@@ -25,8 +36,7 @@ export function SignupForm() {
   } = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
     defaultValues: {
-      firstName: "",
-      lastName: "",
+      fullName: "",
       email: "",
       password: "",
     },
@@ -35,20 +45,70 @@ export function SignupForm() {
   const password = useWatch({
     control,
     name: "password",
-    defaultValue: "",
+  });
+  const email = useWatch({
+    control,
+    name: "email",
   });
 
+  useEffect(() => {
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedEmail || !normalizedEmail.includes("@")) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(async () => {
+      setIsCheckingEmail(true);
+
+      try {
+        const response = await fetch(
+          `/api/auth/account-check?email=${encodeURIComponent(normalizedEmail)}`,
+          { signal: controller.signal, cache: "no-store" },
+        );
+        const result = (await response.json()) as {
+          status: string;
+          message: string;
+        };
+        setCheckedEmail(normalizedEmail);
+        setEmailCheck(result);
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "AbortError")) {
+          setEmailCheck({
+            status: "unavailable",
+            message: "We could not check this email. Please try again.",
+          });
+        }
+      } finally {
+        setIsCheckingEmail(false);
+      }
+    }, 500);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [email]);
+
+  const currentEmailCheck =
+    checkedEmail === email.trim().toLowerCase() ? emailCheck : null;
+
   async function onSubmit(data: SignUpInput) {
+    if (currentEmailCheck?.status !== "available") {
+      toast.error(currentEmailCheck?.message ?? "Check your email address first.");
+      return;
+    }
+
     const supabase = createClient();
-    const fullName = `${data.firstName} ${data.lastName}`.trim();
     try {
       const { data: authData, error } = await supabase.auth.signUp({
         email: data.email,
         password: data.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/confirm?next=${encodeURIComponent("/profile/complete")}`,
+          emailRedirectTo: `${window.location.origin}/confirm?next=${encodeURIComponent("/profile/complete")}`,
           data: {
-            full_name: fullName,
+            full_name: data.fullName,
           },
         },
       });
@@ -60,126 +120,136 @@ export function SignupForm() {
     }
   }
 
+  async function handleWithGoogle() {
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/callback?next=/profile/complete`,
+      },
+    });
+
+    if (error) {
+      toast.error(error.message);
+    }
+  }
+
   return (
-    <form
-      className="flex flex-col gap-4.5"
-      onSubmit={handleSubmit(onSubmit)}
-    >
+    <form className="flex flex-col gap-4.5" onSubmit={handleSubmit(onSubmit)}>
       <FieldGroup>
-        <div className="grid grid-cols-1 gap-3.25 sm:grid-cols-2">
-          <Controller
-            name="firstName"
-            control={control} 
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <TextField
-                  {...field}
-                  label="First name"
-                  icon="user"
-                  iconPosition="left"
-                  placeholder="Abrar"
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-          <Controller
-            name="lastName"
-            control={control} 
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <TextField
-                  {...field}
-                  label="Last name"
-                  icon="user"
-                  iconPosition="left"
-                  placeholder="Ali"
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-        </div>
-        <Controller
+        <FormInput
+          control={control}
+          name="fullName"
+          label="Full Name"
+          placeholder="Abrar Ali"
+          type="text"
+          leftIcon={<User />}
+          autoComplete="name"
+        />
+        <FormInput
+          control={control}
           name="email"
-          control={control} 
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <TextField
-                {...field}
-                label="Email address"
-                icon="mail"
-                iconPosition="left"
-                placeholder="you@university.edu.pk"
-                type="email"
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
+          label="Email"
+          placeholder="you@university.edu.pk"
+          type="email"
+          leftIcon={<Mail />}
+          rightIcon={
+            isCheckingEmail ? (
+              <LoaderCircle className="animate-spin" />
+            ) : currentEmailCheck?.status === "available" ? (
+              <CheckCircle2 className="text-emerald-600" />
+            ) : currentEmailCheck && currentEmailCheck.status !== "available" ? (
+              <CircleAlert className="text-destructive" />
+            ) : undefined
+          }
+          autoComplete="email"
         />
-        {/* Password */}
-        <Controller
+        {currentEmailCheck && (
+          <p
+            className={`-mt-5 text-xs ${
+              currentEmailCheck.status === "available"
+                ? "text-emerald-600"
+                : "text-destructive"
+            }`}
+            role={currentEmailCheck.status === "available" ? undefined : "alert"}
+          >
+            {currentEmailCheck.message}{" "}
+            {currentEmailCheck.status !== "available" && (
+              <Link className="font-semibold underline" href="/auth/login">
+                Sign in
+              </Link>
+            )}
+          </p>
+        )}
+        <FormPassword
+          control={control}
           name="password"
-          control={control} 
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <TextField
-                {...field}
-                label="Password"
-                icon="lock"
-                iconPosition="left"
-                placeholder="Enter your password"
-                type="password"
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
+          label="Password"
+          autoComplete="new-password"
         />
+
         <PasswordRules password={password} />
       </FieldGroup>
 
-      <AuthCheckbox id="accept-terms" required alignTop>
-          I agree to the{" "}
-          <button
-            type="button"
-            className="border-0 bg-transparent font-bold text-auth-link"
+      <Field>
+        <div className="flex items-start space-x-2">
+          <Checkbox id="accept-terms" required className="mt-0.5" />
+          <Label
+            htmlFor="accept-terms"
+            className="text-sm font-normal leading-relaxed peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
           >
-            Terms of Service
-          </button>{" "}
-          and{" "}
-          <button
-            type="button"
-            className="border-0 bg-transparent font-bold text-auth-link"
-          >
-            Privacy Policy
-          </button>
-          .
-      </AuthCheckbox>
+            I agree to the{" "}
+            <Link
+              href="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-primary hover:underline"
+            >
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link
+              href="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-primary hover:underline"
+            >
+              Privacy Policy.
+            </Link>
+          </Label>
+        </div>
+      </Field>
 
       <Field>
-        <AuthButton type="submit">
+        <Button
+          type="submit"
+          disabled={isPending || isCheckingEmail || currentEmailCheck?.status !== "available"}
+        >
           {isPending ? (
             <>
               <Spinner /> Creating...
             </>
           ) : (
-            <>
-              Create Account <Icon name="arrow" size={18} />
-            </>
+            "Create Account"
           )}
-        </AuthButton>
+        </Button>
       </Field>
 
+      <Divider text="or continue with" />
+
+      <AuthButton
+        onClick={handleWithGoogle}
+        isPending={isPending}
+        loadingText="Redirecting..."
+      >
+        <GoogleIcon />
+        Continue with Google
+      </AuthButton>
       <p className="mt-px text-center text-[12px] text-auth-muted">
         Already have an account?{" "}
         <Link
           href="/auth/login"
-          type="button"
-          className="border-0 bg-transparent font-bold text-auth-link"
+          className="border-0 bg-transparent text-[12px] font-bold text-auth-link hover:underline"
         >
           Sign in
         </Link>
