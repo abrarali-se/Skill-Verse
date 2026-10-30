@@ -71,9 +71,9 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (user && pathname === '/login') {
+  if (user && (pathname === '/' || pathname === '/login' || pathname === '/signup')) {
     const url = request.nextUrl.clone()
-    url.pathname = '/protected'
+    url.pathname = '/skill-swap'
     url.search = ''
     return NextResponse.redirect(url)
   }
