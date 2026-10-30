@@ -65,7 +65,7 @@ export async function GET() {
             Boolean(profile?.university_email || profile?.is_university_verified),
             (skillCounts.get(authUser.id) ?? 0) > 0,
         ].filter(Boolean).length;
-        const profileCompletion = Math.round((filledFields / 6) * 10) * 10;
+        const profileCompletion = Math.round((filledFields / 6) * 100);
 
         return {
         id: authUser.id,
