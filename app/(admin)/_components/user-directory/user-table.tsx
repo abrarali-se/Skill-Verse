@@ -20,9 +20,8 @@ export function UserTable({ rows, selected, onSelect }: UserTableProps) {
     };
 
     const roleColors: Record<string, string> = {
-        student: "text-[#4c6759] bg-[#edf2ef]",
-        instructor: "text-[#6a5427] bg-[#fbf2dc]",
-        mentor: "text-[#445f78] bg-[#e9f1f7]",
+        user: "text-[#4c6759] bg-[#edf2ef]",
+        admin: "text-[#6a5427] bg-[#fbf2dc]",
     };
 
     const statusColors: Record<string, { bg: string; text: string }> = {
@@ -32,144 +31,97 @@ export function UserTable({ rows, selected, onSelect }: UserTableProps) {
     };
 
     return (
-        <div className="overflow-x-auto w-full">
-            <table className="w-full min-w-[840px] text-left border-collapse">
+        <div className="w-full overflow-x-auto">
+            <table className="w-full min-w-[1120px] border-collapse text-left">
                 <thead>
-                    <tr className="bg-auth-surface-muted/50 dark:bg-auth-surface-muted/5 border-b border-auth-border">
-                        <th className="py-3 px-5 text-[9px] font-extrabold tracking-wider text-auth-muted uppercase">
-                            User profile
-                        </th>
-                        <th className="py-3 px-3 text-[9px] font-extrabold tracking-wider text-auth-muted uppercase">
-                            Assigned role
-                        </th>
-                        <th className="py-3 px-3 text-[9px] font-extrabold tracking-wider text-auth-muted uppercase">
-                            Account status
-                        </th>
-                        <th className="py-3 px-3 text-[9px] font-extrabold tracking-wider text-auth-muted uppercase">
-                            Trust score
-                        </th>
-                        <th className="py-3 px-3 text-[9px] font-extrabold tracking-wider text-auth-muted uppercase">
-                            Last online
-                        </th>
-                        <th aria-label="Action triggers" className="py-3 pr-5 text-right" />
+                    <tr className="border-b border-auth-border bg-auth-surface-muted/50 dark:bg-auth-surface-muted/5">
+                        {["User profile", "Verification", "Profile", "Assigned role", "Account status", "Trust score", "Last online", "Actions"].map((heading) => (
+                            <th key={heading} className="px-3 py-3 text-[9px] font-extrabold uppercase tracking-wider text-auth-muted first:pl-5 last:pr-5">
+                                {heading}
+                            </th>
+                        ))}
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-auth-border/70">
                     {rows.map((user) => {
                         const isSelected = selected?.id === user.id;
                         const statusStyle = statusColors[user.status.toLowerCase()];
-
                         return (
                             <tr
                                 key={user.id}
                                 onClick={() => onSelect(user)}
-                                className={`group cursor-pointer transition-colors duration-100 hover:bg-auth-primary-soft/30 dark:hover:bg-auth-surface-muted/10 ${isSelected ? "bg-auth-primary-soft/50 dark:bg-auth-surface-muted/20" : ""
-                                    }`}
+                                className={`group cursor-pointer transition-colors duration-100 hover:bg-auth-primary-soft/30 dark:hover:bg-auth-surface-muted/10 ${isSelected ? "bg-auth-primary-soft/50 dark:bg-auth-surface-muted/20" : ""}`}
                             >
-                                {/* User Info Column */}
-                                <td className="py-3.5 px-5">
-                                    <div className="flex items-center gap-3.5 max-w-[280px]">
-                                        <span
-                                            className={`grid size-[35px] select-none place-items-center rounded-xl text-[11px] font-extrabold ${avatarColors[user.color] || avatarColors.sage
-                                                }`}
-                                        >
+                                <td className="px-5 py-3.5">
+                                    <div className="flex max-w-[280px] items-center gap-3.5">
+                                        <span className={`grid size-[35px] shrink-0 place-items-center rounded-xl text-[11px] font-extrabold ${avatarColors[user.color] || avatarColors.sage}`}>
                                             {user.initials}
                                         </span>
-                                        <div className="flex flex-col min-w-0">
-                                            <strong className="flex items-center gap-1.5 text-[12px] font-extrabold text-auth-foreground group-hover:text-auth-primary transition-colors">
+                                        <div className="flex min-w-0 flex-col">
+                                            <strong className="flex items-center gap-1.5 text-[12px] font-extrabold text-auth-foreground transition-colors group-hover:text-auth-primary">
                                                 {user.name}
-                                                {user.verified && (
-                                                    <i
-                                                        title="Identity Verified"
-                                                        className="grid size-4 place-items-center rounded-full bg-auth-primary text-white"
-                                                    >
-                                                        <AdminIcon name="check" size={9} />
-                                                    </i>
-                                                )}
                                             </strong>
-                                            <span className="text-[10px] text-auth-muted truncate mt-0.5">
+                                            <span className="mt-0.5 truncate text-[10px] text-auth-muted">
                                                 {user.email}
                                             </span>
                                         </div>
                                     </div>
                                 </td>
 
-                                {/* Role Column */}
-                                <td className="py-3.5 px-3">
-                                    <span
-                                        className={`inline-block rounded-md px-2.5 py-1 text-[9px] font-extrabold tracking-wide uppercase ${roleColors[user.role.toLowerCase()] || ""
-                                            }`}
-                                    >
+                                <td className="px-3 py-3.5">
+                                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-bold ${user.verified ? "border-[#b9dfc8] bg-[#eaf7ef] text-[#337b55]" : "border-[#f0d99c] bg-[#fff8e6] text-[#9b702e]"}`}>
+                                        <AdminIcon name={user.verified ? "check" : "warning"} size={11} />
+                                        {user.verified ? "Email Verified" : "Email Unverified"}
+                                    </span>
+                                </td>
+
+                                <td className="px-3 py-3.5">
+                                    <div className="w-[125px]">
+                                        <div className="mb-1 flex items-center justify-between gap-2 text-[9px] font-bold">
+                                            <span className={user.profileCompletion === 100 ? "text-[#337b55]" : "text-[#9b702e]"}>
+                                                {user.profileCompletion}% Complete
+                                            </span>
+                                        </div>
+                                        <div className="h-1.5 overflow-hidden rounded-full bg-auth-border">
+                                            <div className={`h-full rounded-full ${user.profileCompletion === 100 ? "bg-[#46a36f]" : "bg-[#e1a843]"}`} style={{ width: `${user.profileCompletion}%` }} />
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td className="px-3 py-3.5">
+                                    <span className={`inline-block rounded-md px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wide ${roleColors[user.role.toLowerCase()] || ""}`}>
                                         {user.role}
                                     </span>
                                 </td>
 
-                                {/* Status Column */}
-                                <td className="py-3.5 px-3">
+                                <td className="px-3 py-3.5">
                                     <span className={`inline-flex items-center gap-1.5 text-[10px] font-semibold ${statusStyle?.text}`}>
                                         <span className={`size-1.5 rounded-full ${statusStyle?.bg}`} />
                                         {user.status}
                                     </span>
                                 </td>
 
-                                {/* Trust Score Column */}
-                                <td className="py-3.5 px-3">
-                                    <div className="flex items-center gap-2.5 max-w-[90px]">
-                                        <progress
-                                            max="100"
-                                            value={user.trust}
-                                            className={`h-1.5 w-12 rounded-full overflow-hidden bg-auth-border [&::-webkit-progress-bar]:bg-auth-border [&::-webkit-progress-value]:rounded-full [&::-moz-progress-bar]:rounded-full ${user.trust >= 80
-                                                    ? "[&::-webkit-progress-value]:bg-[#4a9d6d] [&::-moz-progress-bar]:bg-[#4a9d6d]"
-                                                    : user.trust >= 60
-                                                        ? "[&::-webkit-progress-value]:bg-[#d39a41] [&::-moz-progress-bar]:bg-[#d39a41]"
-                                                        : "[&::-webkit-progress-value]:bg-[#cc655d] [&::-moz-progress-bar]:bg-[#cc655d]"
-                                                }`}
-                                        />
-                                        <b
-                                            className={`text-[10px] font-bold ${user.trust >= 80
-                                                    ? "text-[#357b54]"
-                                                    : user.trust >= 60
-                                                        ? "text-[#9b702e]"
-                                                        : "text-[#a14b45]"
-                                                }`}
-                                        >
-                                            {user.trust}
-                                        </b>
+                                <td className="px-3 py-3.5">
+                                    <div className="flex max-w-[90px] items-center gap-2.5">
+                                        <progress max="100" value={user.trust} className={`h-1.5 w-12 overflow-hidden rounded-full bg-auth-border [&::-webkit-progress-bar]:bg-auth-border [&::-webkit-progress-value]:rounded-full [&::-moz-progress-bar]:rounded-full ${user.trust >= 80 ? "[&::-webkit-progress-value]:bg-[#4a9d6d] [&::-moz-progress-bar]:bg-[#4a9d6d]" : user.trust >= 60 ? "[&::-webkit-progress-value]:bg-[#d39a41] [&::-moz-progress-bar]:bg-[#d39a41]" : "[&::-webkit-progress-value]:bg-[#cc655d] [&::-moz-progress-bar]:bg-[#cc655d]"}`} />
+                                        <b className="text-[10px] font-bold text-auth-muted">{user.trust}</b>
                                     </div>
                                 </td>
 
-                                {/* Last Active Column */}
-                                <td className="py-3.5 px-3">
-                                    <span className="text-[10px] text-auth-muted font-medium">
-                                        {user.activity}
-                                    </span>
-                                </td>
+                                <td className="px-3 py-3.5 text-[10px] text-auth-muted">{user.activity}</td>
 
-                                {/* Action Column */}
-                                <td className="py-3.5 pr-5 text-right" onClick={(e) => e.stopPropagation()}>
-                                    <button
-                                        onClick={() => onSelect(user)}
-                                        className="inline-flex h-[28px] items-center gap-1 px-3.5 rounded-md border border-auth-border bg-auth-surface hover:bg-auth-primary hover:text-white hover:border-auth-action-border text-[9px] font-bold text-auth-secondary-foreground shadow-xs transition-all duration-150"
-                                    >
-                                        View <AdminIcon name="chevron" size={10} className="group-hover:translate-x-0.5 transition-transform" />
-                                    </button>
+                                <td className="px-3 py-3.5 pr-5">
+                                    <div className="flex items-center justify-end gap-1.5">
+                                        <button type="button" className="rounded-md border border-auth-border px-2.5 py-1.5 text-[9px] font-bold text-auth-secondary-foreground transition-colors hover:bg-auth-surface-muted" onClick={(event) => { event.stopPropagation(); onSelect(user); }}>
+                                            View
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         );
                     })}
                 </tbody>
             </table>
-
-            {rows.length === 0 && (
-                <div className="flex flex-col items-center justify-center p-14 text-center">
-                    <div className="size-11 rounded-full bg-auth-surface-muted flex items-center justify-center text-auth-subtle mb-3">
-                        <AdminIcon name="search" size={20} />
-                    </div>
-                    <p className="text-[12px] text-auth-muted font-medium">
-                        No matching users match the active filter criteria.
-                    </p>
-                </div>
-            )}
         </div>
     );
 }

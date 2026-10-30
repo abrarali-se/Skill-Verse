@@ -1,13 +1,19 @@
 "use client";
 
+import { useState } from "react";
+import { AdminIcon } from "../admin-icon";
 import { type User } from "../data-store";
 
 interface UserDrawerProps {
     user: User;
     onClose: () => void;
+    onStatusChange: (user: User) => Promise<void>;
+    onResetSessions: (user: User) => Promise<void>;
 }
 
-export function UserDrawer({ user, onClose }: UserDrawerProps) {
+export function UserDrawer({ user, onClose, onStatusChange, onResetSessions }: UserDrawerProps) {
+    const [copied, setCopied] = useState(false);
+    const [working, setWorking] = useState(false);
     const avatarColors: Record<string, string> = {
         sage: "bg-[#dcefe4] text-[#286849]",
         sand: "bg-[#f4e8cf] text-[#735b2e]",
@@ -72,7 +78,6 @@ export function UserDrawer({ user, onClose }: UserDrawerProps) {
                 {/* Info Grid */}
                 <div className="py-6 border-b border-auth-border space-y-3.5">
                     {[
-                        { label: "Unique ID Key", value: user.id },
                         { label: "Platform Joined", value: user.joined },
                         { label: "Email Status", value: user.verified ? "Verified" : "Unverified" },
                         { label: "RIU Edu Domain", value: user.university ? "Linked (.edu.pk)" : "Non-Campus Provider" },
@@ -82,9 +87,28 @@ export function UserDrawer({ user, onClose }: UserDrawerProps) {
                             <span className="text-auth-foreground font-bold">{fact.value}</span>
                         </div>
                     ))}
+                    <div className="flex items-center justify-between gap-3 text-[11px]">
+                        <span className="shrink-0 text-auth-muted font-medium">Supabase User ID</span>
+                        <div className="flex min-w-0 items-center gap-1.5">
+                            <code className="truncate font-mono text-[10px] text-auth-foreground" title={user.id}>
+                                {user.id}
+                            </code>
+                            <button
+                                type="button"
+                                aria-label="Copy Supabase user ID"
+                                className="grid size-6 shrink-0 place-items-center rounded-md text-auth-subtle hover:bg-auth-primary-soft hover:text-auth-primary"
+                                onClick={() => void navigator.clipboard.writeText(user.id).then(() => {
+                                    setCopied(true);
+                                    window.setTimeout(() => setCopied(false), 1500);
+                                })}
+                            >
+                                <AdminIcon name="copy" size={13} />
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
-                {/* Quality trust rating */}
+                {/* Unified trust score */}
                 <div className="my-6 rounded-xl bg-auth-surface-muted/60 border border-auth-border p-5">
                     <div className="flex items-center justify-between mb-3.5">
                         <span className="text-[10px] font-bold text-auth-secondary-foreground uppercase tracking-wider">
@@ -109,23 +133,47 @@ export function UserDrawer({ user, onClose }: UserDrawerProps) {
                     <p className="mt-3 text-[9px] text-auth-muted leading-relaxed">
                         Metric compiled from collaborative peer reviews, swap interactions, mentoring session feedback, and project contribution flags.
                     </p>
+                    <div className="mt-4 grid grid-cols-2 gap-2 text-[10px]">
+                        {[
+                            ["Skill swaps", user.trustBreakdown.skillSwaps],
+                            ["Mentoring", user.trustBreakdown.mentoring],
+                            ["Projects", user.trustBreakdown.projects],
+                            ["AI learning", user.trustBreakdown.aiLearning],
+                        ].map(([label, value]) => (
+                            <div key={label} className="rounded-lg border border-auth-border bg-auth-surface px-2.5 py-2">
+                                <span className="block text-auth-muted">{label}</span>
+                                <strong className="text-auth-foreground">
+                                    {value === null ? "Not tracked" : value}
+                                </strong>
+                            </div>
+                        ))}
+                    </div>
                 </div>
             </div>
 
             {/* Drawer Interaction Footer */}
             <div className="p-6 bg-auth-surface border-t border-auth-border flex flex-col gap-2.5">
-                <button className="w-full h-10 rounded-lg bg-auth-primary hover:bg-auth-primary-hover text-white text-[11px] font-bold transition-colors">
-                    View full platform profile
+                <button
+                    disabled={working}
+                    className="w-full h-10 rounded-lg border border-auth-border text-auth-secondary-foreground hover:bg-auth-surface-muted text-[11px] font-bold transition-colors disabled:opacity-50"
+                    onClick={() => {
+                        setWorking(true);
+                        void onResetSessions(user).finally(() => setWorking(false));
+                    }}
+                >
+                    Reset Password Sessions
                 </button>
-                {user.status === "Suspended" ? (
-                    <button className="w-full h-10 rounded-lg border border-auth-border text-auth-secondary-foreground hover:bg-auth-surface-muted text-[11px] font-bold transition-colors">
-                        Reinstate accounts
-                    </button>
-                ) : (
-                    <button className="w-full h-10 rounded-lg bg-[#fff7f6] hover:bg-[#ffebeb] border border-[#efccc8] text-[#aa4e45] text-[11px] font-bold transition-colors">
-                        Suspend access
-                    </button>
-                )}
+                <button
+                    disabled={working}
+                    className={`w-full h-10 rounded-lg border text-[11px] font-bold transition-colors disabled:opacity-50 ${user.status === "Suspended" ? "border-auth-border text-auth-secondary-foreground hover:bg-auth-surface-muted" : "border-[#efccc8] bg-[#fff7f6] text-[#aa4e45] hover:bg-[#ffebeb]"}`}
+                    onClick={() => {
+                        setWorking(true);
+                        void onStatusChange(user).finally(() => setWorking(false));
+                    }}
+                >
+                    {user.status === "Suspended" ? "Activate Account" : "Suspend Account"}
+                </button>
+                {copied && <span className="text-center text-[10px] text-auth-primary">User ID copied</span>}
             </div>
         </aside>
     );
