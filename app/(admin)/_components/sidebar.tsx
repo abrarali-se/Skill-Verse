@@ -9,9 +9,12 @@ interface SidebarProps {
     open: boolean;
     onClose: () => void;
     onSignOut: () => void;
+    adminName: string;
+    adminEmail: string;
+    adminInitials: string;
 }
 
-export function Sidebar({ view, onView, open, onClose, onSignOut }: SidebarProps) {
+export function Sidebar({ view, onView, open, onClose, onSignOut, adminName, adminEmail, adminInitials }: SidebarProps) {
     const links: { id: View; label: string; icon: AdminIconName }[] = [
         { id: "directory", label: "User directory", icon: "users" },
         { id: "admins", label: "Admin management", icon: "shield" },
@@ -93,11 +96,11 @@ export function Sidebar({ view, onView, open, onClose, onSignOut }: SidebarProps
                 <div className="flex items-center border-t border-white/10 pt-4 mt-auto">
                     <div className="flex flex-1 items-center gap-2.5">
                         <span className="grid size-8 place-items-center rounded-full bg-[#cce8d8] text-[#174431] text-[10px] font-extrabold">
-                            AB
+                            {adminInitials}
                         </span>
                         <div className="flex flex-col">
-                            <strong className="text-[11px] font-bold leading-tight">Abrar Ali</strong>
-                            <small className="text-[9px] text-white/50 leading-none">Administrator</small>
+                            <strong className="truncate text-[11px] font-bold leading-tight">{adminName}</strong>
+                            <small className="max-w-[135px] truncate text-[9px] text-white/50 leading-none">{adminEmail}</small>
                         </div>
                     </div>
                     <button

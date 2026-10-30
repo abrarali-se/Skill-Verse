@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AdminLogin } from "./admin-login";
 import { Sidebar } from "./sidebar";
 import { FilterBar } from "./user-directory/filter-bar";
@@ -28,6 +28,19 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
     const [exportOpen, setExportOpen] = useState(false);
     const [users, setUsers] = useState<User[]>([]);
     const [usersError, setUsersError] = useState("");
+    const [adminProfile, setAdminProfile] = useState({ name: "Administrator", email: "", initials: "AD" });
+
+    const refreshUsers = useCallback(async () => {
+        const response = await fetch("/api/admin/users", { cache: "no-store" });
+        if (!response.ok) {
+            const body = await response.json().catch(() => null);
+            throw new Error(body?.error ?? "Unable to refresh users.");
+        }
+        const data = await response.json() as User[];
+        setUsers(data);
+        setSelected((current) => current ? data.find((user) => user.id === current.id) ?? null : null);
+        setUsersError("");
+    }, []);
 
     useEffect(() => {
         if (!authenticated) return;
@@ -35,24 +48,33 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
         const supabase = createClient();
         let active = true;
 
-        async function loadUsers() {
-            const response = await fetch("/api/admin/users");
-            if (!response.ok) {
-                const body = await response.json().catch(() => null);
-                throw new Error(body?.error ?? "Unable to load users.");
-            }
-            const data = await response.json() as User[];
-            if (active) setUsers(data);
-        }
+        fetch("/api/admin/profile")
+            .then(async (response) => {
+                if (!response.ok) throw new Error("Unable to load administrator profile.");
+                return response.json();
+            })
+            .then((profile: { name: string; email: string; initials: string }) => {
+                if (active) setAdminProfile(profile);
+            })
+            .catch((error: unknown) => {
+                if (active) setUsersError(error instanceof Error ? error.message : "Unable to load administrator profile.");
+            });
 
-        loadUsers().catch((error: unknown) => {
-            if (active) setUsersError(error instanceof Error ? error.message : "Unable to load users.");
-        });
+        const initialLoadTimer = window.setTimeout(() => {
+            refreshUsers().catch((error: unknown) => {
+                if (active) setUsersError(error instanceof Error ? error.message : "Unable to load users.");
+            });
+        }, 0);
 
         const channel = supabase
             .channel("admin-user-directory")
-            .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => {
-                loadUsers().catch((error: unknown) => {
+            .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles" }, () => {
+                refreshUsers().catch((error: unknown) => {
+                    if (active) setUsersError(error instanceof Error ? error.message : "Unable to refresh users.");
+                });
+            })
+            .on("postgres_changes", { event: "DELETE", schema: "public", table: "profiles" }, () => {
+                refreshUsers().catch((error: unknown) => {
                     if (active) setUsersError(error instanceof Error ? error.message : "Unable to refresh users.");
                 });
             })
@@ -60,9 +82,10 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
 
         return () => {
             active = false;
+            window.clearTimeout(initialLoadTimer);
             void supabase.removeChannel(channel);
         };
-    }, [authenticated]);
+    }, [authenticated, refreshUsers]);
 
     function signIn() {
         setAuthenticated(true);
@@ -92,6 +115,8 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
 
     async function updateUserStatus(user: User) {
         const nextStatus = user.status === "Suspended" ? "Active" : "Suspended";
+        setUsers((current) => current.map((item) => item.id === user.id ? { ...item, status: nextStatus } : item));
+        setSelected((current) => current?.id === user.id ? { ...current, status: nextStatus } : current);
         const response = await fetch("/api/admin/users/status", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
@@ -99,21 +124,21 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
         });
         if (!response.ok) {
             const body = await response.json().catch(() => null);
-            setUsersError(body?.error ?? "Unable to update user status.");
-            return;
+            const message = body?.error ?? "Unable to update user status.";
+            setUsersError(message);
+            await refreshUsers();
+            throw new Error(message);
         }
         await refreshUsers();
     }
 
-    async function refreshUsers() {
-        const response = await fetch("/api/admin/users");
-        if (!response.ok) {
-            const body = await response.json().catch(() => null);
-            throw new Error(body?.error ?? "Unable to refresh users.");
-        }
-        const data = await response.json() as User[];
-        setUsers(data);
-        setSelected((current) => current ? data.find((user) => user.id === current.id) ?? null : null);
+    async function updateAdministratorRole(change: { userId?: string; email?: string; role: User["role"] }, options?: { refresh?: boolean }) {
+        setUsers((current) => current.map((item) =>
+            (change.userId && item.id === change.userId) || (change.email && item.email.toLowerCase() === change.email.toLowerCase())
+                ? { ...item, role: change.role }
+                : item
+        ));
+        if (options?.refresh !== false) await refreshUsers();
     }
 
     async function resetUserSessions(user: User) {
@@ -180,6 +205,9 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
                 open={menuOpen}
                 onClose={() => setMenuOpen(false)}
                 onSignOut={signOut}
+                adminName={adminProfile.name}
+                adminEmail={adminProfile.email}
+                adminInitials={adminProfile.initials}
             />
 
             {/* Main Container */}
@@ -214,9 +242,12 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
                             <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full border border-auth-surface bg-[#d66b5d]" />
                         </button>
 
-                        {/* Profile Circle */}
+                        <div className="hidden text-right sm:block">
+                            <strong className="block max-w-[180px] truncate text-[11px] font-bold text-auth-foreground">{adminProfile.name}</strong>
+                            <span className="block max-w-[180px] truncate text-[9px] text-auth-muted">{adminProfile.email}</span>
+                        </div>
                         <span className="grid size-8 place-items-center rounded-full bg-auth-primary-soft text-auth-primary font-bold text-[11px] select-none">
-                            AB
+                            {adminProfile.initials}
                         </span>
                     </div>
                 </header>
@@ -381,7 +412,7 @@ export default function AdminPanel({ initialView = "directory" }: { initialView?
                         </section>
                     )}
                     {/* Core Feature Layout Triggers */}
-                    {view === "admins" && <AdminManagement />}
+                    {view === "admins" && <AdminManagement onAdministratorChanged={updateAdministratorRole} />}
                     {view === "verification" && <VerificationView onSelect={setSelected} />}
                     {view === "moderation" && <ModerationView onSelect={setSelected} />}
                     {view === "audit" && <AuditView />}
