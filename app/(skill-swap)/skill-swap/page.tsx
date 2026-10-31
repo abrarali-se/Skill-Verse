@@ -174,22 +174,18 @@ export default function PeerLearningPage() {
         </div>
 
         {/* Search Bar */}
-        <form
-          className="relative flex items-center w-full max-w-3xl mb-12"
-          onSubmit={(e) => e.preventDefault()}
-        >
+        <div className="w-full max-w-3xl mb-12">
           <SearchInput
             value={search}
             onChange={setSearch}
             onSearch={(query) => {
-              console.log("Searching for:", query);
-              // Apply your peer-search logic here.
+              setSearch(query);
             }}
             placeholder="Search a skill you want to learn..."
             ariaLabel="Search skills or peers"
             buttonText="Find peers"
           />
-        </form>
+        </div>
 
         {/* Content Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
