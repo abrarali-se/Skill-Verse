@@ -12,6 +12,7 @@ export type AdminIconName =
     | "logout"
     | "menu"
     | "more"
+    | "refresh"
     | "search"
     | "shield"
     | "users"
@@ -58,6 +59,12 @@ export function AdminIcon({ name, size = 19, className, ...props }: AdminIconPro
                 <circle cx="5" cy="12" r="1" fill="currentColor" stroke="none" />
                 <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
                 <circle cx="19" cy="12" r="1" fill="currentColor" stroke="none" />
+            </>
+        ),
+        refresh: (
+            <>
+                <path d="M21 12a9 9 0 1 1-3.1-6.8" />
+                <path d="M21 3v6h-6" />
             </>
         ),
         search: (

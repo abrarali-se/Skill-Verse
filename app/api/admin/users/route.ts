@@ -56,6 +56,7 @@ export async function GET() {
             .join("")
             .slice(0, 2)
             .toUpperCase(),
+        avatarUrl: profile?.avatar_url ?? authUser.user_metadata?.avatar_url ?? null,
         role: profile?.role === "admin" ? "Admin" : "User",
         status: profile?.is_banned ? "Suspended" : "Active",
         verified: Boolean(authUser.email_confirmed_at),

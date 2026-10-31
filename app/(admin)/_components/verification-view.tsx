@@ -13,8 +13,8 @@ export function VerificationView({ onSelect }: { onSelect: (user: User) => void 
     };
 
     return (
-        <section className="overflow-hidden rounded-xl border border-auth-border bg-auth-surface shadow-sm animate-in fade-in-50 duration-200">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 p-5 border-b border-auth-border bg-auth-surface">
+        <section className="management-card overflow-hidden rounded-xl border border-auth-border bg-auth-surface shadow-sm animate-in fade-in-50 duration-200">
+            <div className="card-heading flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 p-5 border-b border-auth-border bg-auth-surface">
                 <div>
                     <h2 className="font-heading text-base font-black text-auth-foreground">
                         Identity Badge Applications
@@ -23,16 +23,16 @@ export function VerificationView({ onSelect }: { onSelect: (user: User) => void 
                         Manual administrator verification pipeline for university student emails and instructor listings.
                     </p>
                 </div>
-                <span className="self-start sm:self-auto px-3 py-1 rounded-full bg-[#fff5df] text-[#9b6c21] text-[9px] font-extrabold uppercase tracking-wide">
+                <span>
                     {requests.length} awaiting review
                 </span>
             </div>
 
-            <div className="divide-y divide-auth-border/60">
+            <div className="request-list divide-y divide-auth-border/60">
                 {requests.map((user, idx) => (
                     <article
                         key={user.id}
-                        className="flex flex-col md:flex-row md:items-center justify-between gap-5 p-5 hover:bg-auth-surface-muted/25 transition-all duration-150"
+                        className="request-list flex flex-col md:flex-row md:items-center justify-between gap-5 p-5 hover:bg-auth-surface-muted/25 transition-all duration-150"
                     >
                         <div className="flex items-center gap-4 min-w-[220px]">
                             <span
@@ -49,16 +49,16 @@ export function VerificationView({ onSelect }: { onSelect: (user: User) => void 
                             </div>
                         </div>
 
-                        <div className="flex flex-col">
-                            <span className="text-[11px] font-bold text-auth-foreground">
+                        <div className="request-type">
+                            <span>
                                 {idx === 0 ? "University badge submission" : "Instructor validation upload"}
                             </span>
-                            <span className="text-[9px] text-auth-subtle mt-0.5">
+                            <small>
                                 Submitted {idx === 0 ? "35 minutes" : "2 hours"} ago
-                            </span>
+                            </small>
                         </div>
 
-                        <div className="flex gap-2 self-end md:self-auto">
+                        <div className="request-actions flex gap-2 self-end md:self-auto">
                             <button
                                 onClick={() => onSelect(user)}
                                 className="h-8 px-3.5 rounded-lg border border-auth-border bg-auth-surface hover:bg-auth-surface-muted text-[10px] font-extrabold transition-colors"

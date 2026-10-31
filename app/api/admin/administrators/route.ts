@@ -37,7 +37,7 @@ export async function GET() {
     if ("error" in actor) return actor.error;
 
     const [{ data: profiles, error: profilesError }, authUsers] = await Promise.all([
-        serviceClient.from("profiles").select("id, display_name, username, role"),
+        serviceClient.from("profiles").select("id, display_name, username, avatar_url, role"),
         listAuthUsers(),
     ]);
     if (profilesError) {
@@ -55,6 +55,7 @@ export async function GET() {
                 id: profile.id,
                 name,
                 email: authUser?.email ?? "",
+                avatarUrl: profile.avatar_url ?? authUser?.user_metadata?.avatar_url ?? null,
                 initials: name.split(/\s+/).map((part: string) => part[0] ?? "").join("").slice(0, 2).toUpperCase(),
                 isRoot: authUser?.email?.toLowerCase() === rootAdminEmail,
             };
@@ -72,6 +73,21 @@ export async function POST(request: Request) {
     const authUsers = await listAuthUsers();
     const target = authUsers.find((user) => user.email?.toLowerCase() === email);
     if (!target) return NextResponse.json({ error: "No Supabase user was found with that email." }, { status: 404 });
+    if (!target.email_confirmed_at) {
+        return NextResponse.json({ error: "Only users with a verified email can become administrators." }, { status: 400 });
+    }
+
+    const { data: targetProfile, error: targetProfileError } = await serviceClient
+        .from("profiles")
+        .select("role")
+        .eq("id", target.id)
+        .single();
+    if (targetProfileError || !targetProfile) {
+        return NextResponse.json({ error: "The selected user profile could not be found." }, { status: 404 });
+    }
+    if (targetProfile.role === "admin") {
+        return NextResponse.json({ error: "This user is already an administrator." }, { status: 409 });
+    }
 
     const { data: updated, error } = await serviceClient
         .from("profiles")

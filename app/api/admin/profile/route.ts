@@ -17,7 +17,7 @@ export async function GET() {
 
     const { data: profile, error: profileError } = await serviceClient
         .from("profiles")
-        .select("id, display_name, username, role")
+        .select("id, display_name, username, avatar_url, role")
         .eq("id", user.id)
         .single();
     if (profileError || profile?.role !== "admin") {
@@ -29,6 +29,7 @@ export async function GET() {
         id: user.id,
         name,
         email: user.email ?? "",
+        avatarUrl: profile.avatar_url ?? user.user_metadata?.avatar_url ?? null,
         initials: name.split(/\s+/).map((part: string) => part[0] ?? "").join("").slice(0, 2).toUpperCase(),
     });
 }

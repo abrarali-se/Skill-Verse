@@ -7,6 +7,7 @@ export interface User {
     name: string;
     email: string;
     initials: string;
+    avatarUrl: string | null;
     role: UserRole;
     status: UserStatus;
     verified: boolean;

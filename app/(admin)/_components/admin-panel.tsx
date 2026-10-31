@@ -14,6 +14,9 @@ import { NotificationPanel } from "./notification-panel";
 import { AdminIcon } from "./admin-icon";
 import { type User, type View } from "./data-store";
 import { createClient } from "@/lib/client";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
+import "./admin.css";
+import { toast } from "sonner";
 
 export default function AdminPanel({
     initialView = "directory",
@@ -33,19 +36,36 @@ export default function AdminPanel({
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const [exportOpen, setExportOpen] = useState(false);
     const [users, setUsers] = useState<User[]>([]);
+    const [usersLoading, setUsersLoading] = useState(false);
     const [usersError, setUsersError] = useState("");
-    const [adminProfile, setAdminProfile] = useState({ name: "Administrator", email: "", initials: "AD" });
+    const [adminProfile, setAdminProfile] = useState({ name: "Administrator", email: "", initials: "AD", avatarUrl: null as string | null });
+
+    useEffect(() => {
+        if (!selected) return;
+
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+        };
+    }, [selected]);
 
     const refreshUsers = useCallback(async () => {
-        const response = await fetch("/api/admin/users", { cache: "no-store" });
-        if (!response.ok) {
-            const body = await response.json().catch(() => null);
-            throw new Error(body?.error ?? "Unable to refresh users.");
+        setUsersLoading(true);
+        try {
+            const response = await fetch("/api/admin/users", { cache: "no-store" });
+            if (!response.ok) {
+                const body = await response.json().catch(() => null);
+                throw new Error(body?.error ?? "Unable to refresh users.");
+            }
+            const data = await response.json() as User[];
+            setUsers(data);
+            setSelected((current) => current ? data.find((user) => user.id === current.id) ?? null : null);
+            setUsersError("");
+        } finally {
+            setUsersLoading(false);
         }
-        const data = await response.json() as User[];
-        setUsers(data);
-        setSelected((current) => current ? data.find((user) => user.id === current.id) ?? null : null);
-        setUsersError("");
     }, []);
 
     useEffect(() => {
@@ -59,7 +79,7 @@ export default function AdminPanel({
                 if (!response.ok) throw new Error("Unable to load administrator profile.");
                 return response.json();
             })
-            .then((profile: { name: string; email: string; initials: string }) => {
+            .then((profile: { name: string; email: string; initials: string; avatarUrl: string | null }) => {
                 if (active) setAdminProfile(profile);
             })
             .catch((error: unknown) => {
@@ -148,6 +168,10 @@ export default function AdminPanel({
         window.print();
     }
 
+    function comingSoon(message: string) {
+        toast.info(message);
+    }
+
     async function updateUserStatus(user: User) {
         const nextStatus = user.status === "Suspended" ? "Active" : "Suspended";
         setUsers((current) => current.map((item) => item.id === user.id ? { ...item, status: nextStatus } : item));
@@ -203,7 +227,6 @@ export default function AdminPanel({
         return matchesSearch && matchesRole && matchesStatus && matchesVerification;
     });
     const activeUsers = users.filter((user) => user.status === "Active").length;
-    const pendingVerification = users.filter((user) => !user.verified).length;
     const suspendedUsers = users.filter((user) => user.status === "Suspended").length;
 
     const titles: Record<View, { title: string; description: string }> = {
@@ -232,7 +255,7 @@ export default function AdminPanel({
     if (!authenticated) return <AdminLogin onAuthenticate={signIn} />;
 
     return (
-        <div className="relative min-h-screen text-auth-foreground bg-auth-surface-muted dark:bg-auth-background font-sans antialiased transition-colors duration-200">
+        <div className="admin-shell relative min-h-screen text-auth-foreground bg-auth-surface-muted dark:bg-auth-background font-sans antialiased transition-colors duration-200">
             {/* Navigation Sidebar */}
             <Sidebar
                 view={view}
@@ -243,47 +266,67 @@ export default function AdminPanel({
                 adminName={adminProfile.name}
                 adminEmail={adminProfile.email}
                 adminInitials={adminProfile.initials}
+                adminAvatarUrl={adminProfile.avatarUrl}
             />
 
             {/* Main Container */}
-            <main className="min-w-0 lg:ml-[244px] transition-all duration-300">
+            <main className="admin-main min-w-0 lg:ml-[244px] transition-all duration-300">
                 {/* Sticky Topbar */}
-                <header className="sticky top-0 z-20 flex h-[62px] items-center justify-between border-b border-auth-border bg-auth-surface/90 dark:bg-auth-surface/95 px-6 lg:px-9 backdrop-blur-md">
+                <header className="admin-topbar sticky top-0 z-20 flex h-[62px] items-center justify-between border-b border-auth-border bg-auth-surface/90 dark:bg-auth-surface/95 px-6 lg:px-9 backdrop-blur-md">
                     <button
                         aria-label="Open navigation"
-                        className="lg:hidden p-2 -ml-2 text-auth-muted hover:text-auth-foreground transition-colors"
+                        className="mobile-menu-button"
                         onClick={() => setMenuOpen(true)}
                     >
                         <AdminIcon name="menu" size={20} />
                     </button>
 
-                    <div className="flex items-center gap-2.5 text-[11px] font-medium tracking-wide">
-                        <span className="text-auth-subtle uppercase">Administration</span>
-                        <span className="text-auth-border font-light">/</span>
-                        <strong className="text-auth-foreground font-semibold">
+                    <div className="admin-breadcrumb">
+                        <span>Administration</span>
+                        <b>/</b>
+                        <strong>
                             {titles[view].title}
                         </strong>
                     </div>
 
-                    <div className="flex items-center gap-4">
+                    <label className="admin-global-search">
+                        <AdminIcon name="search" size={16} />
+                        <input
+                            placeholder="Search users or admin activity"
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                        />
+                    </label>
+
+                    <div className="topbar-actions">
+                        <button
+                            aria-label="Refresh admin data"
+                            className={`admin-refresh-button ${usersLoading ? "is-refreshing" : ""}`}
+                            disabled={usersLoading}
+                            onClick={() => {
+                                refreshUsers().catch((error: unknown) => {
+                                    setUsersError(error instanceof Error ? error.message : "Unable to refresh users.");
+                                });
+                            }}
+                        >
+                            <AdminIcon name="refresh" size={17} />
+                        </button>
+                        <ThemeToggle />
                         {/* Notification Trigger Button */}
                         <button
                             aria-label="Notifications"
                             aria-expanded={notificationsOpen}
-                            className="relative p-2 rounded-lg text-auth-muted hover:text-auth-foreground hover:bg-auth-surface-muted/50 dark:hover:bg-auth-surface-muted/10 transition-all duration-150"
+                            className="relative"
                             onClick={() => setNotificationsOpen((prev) => !prev)}
                         >
                             <AdminIcon name="bell" size={19} />
-                            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full border border-auth-surface bg-[#d66b5d]" />
+                            <i />
                         </button>
 
-                        <div className="hidden text-right sm:block">
-                            <strong className="block max-w-[180px] truncate text-[11px] font-bold text-auth-foreground">{adminProfile.name}</strong>
-                            <span className="block max-w-[180px] truncate text-[9px] text-auth-muted">{adminProfile.email}</span>
+                        <div className="topbar-access">
+                            <strong>System Administrator</strong>
+                            <small>Full access</small>
                         </div>
-                        <span className="grid size-8 place-items-center rounded-full bg-auth-primary-soft text-auth-primary font-bold text-[11px] select-none">
-                            {adminProfile.initials}
-                        </span>
                     </div>
                 </header>
 
@@ -293,35 +336,35 @@ export default function AdminPanel({
                         {usersError}
                     </p>
                 )}
-                <div className="mx-auto max-w-[1450px] px-6 py-8 lg:px-9 lg:py-10">
+                <div className="admin-content mx-auto max-w-[1450px] px-6 py-8 lg:px-9 lg:py-10">
                     {/* Page Heading Banner */}
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8">
+                    <div className="page-heading flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8">
                         <div>
-                            <span className="text-[10px] font-extrabold tracking-wider text-auth-primary uppercase">
+                            <span>
                                 USER MANAGEMENT
                             </span>
-                            <h1 className="mt-1.5 mb-1 font-heading text-2xl lg:text-3xl font-extrabold tracking-tight text-auth-brand-foreground dark:text-auth-foreground">
+                            <h1>
                                 {titles[view].title}
                             </h1>
-                            <p className="text-[12px] text-auth-muted leading-relaxed">
+                            <p>
                                 {titles[view].description}
                             </p>
                         </div>
                         {view === "directory" && (
-                            <div className="flex flex-col items-stretch gap-2 sm:items-end">
-                                <button className="h-[38px] rounded-lg border border-auth-action-border bg-auth-primary px-4 text-[11px] font-bold text-white shadow-[0_6px_16px_rgba(36,123,80,0.14)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-auth-primary-hover">
+                            <div className="directory-actions">
+                                <button className="admin-primary" onClick={() => comingSoon("Inviting users is coming soon.")}>
                                     Invite user
                                 </button>
                                 <div className="relative">
                                     <button
                                         aria-expanded={exportOpen}
-                                        className="flex h-[34px] w-full items-center justify-center gap-2 rounded-lg border border-auth-border bg-auth-surface px-4 text-[10px] font-bold text-auth-secondary-foreground transition-colors hover:bg-auth-surface-muted sm:w-auto"
+                                        className="export-button"
                                         onClick={() => setExportOpen((open) => !open)}
                                     >
                                         Export <AdminIcon name="chevron" size={11} className={exportOpen ? "-rotate-90" : "rotate-90"} />
                                     </button>
                                     {exportOpen && (
-                                        <div className="absolute right-0 z-30 mt-1.5 w-40 rounded-lg border border-auth-border bg-auth-surface p-1 shadow-xl">
+                                        <div className="export-menu">
                                             <button className="block w-full rounded-md px-3 py-2 text-left text-[10px] font-semibold text-auth-secondary-foreground hover:bg-auth-primary-soft" onClick={exportCsv}>
                                                 Export as CSV
                                             </button>
@@ -337,12 +380,13 @@ export default function AdminPanel({
 
                     {/* Quick Metrics (Directory View Only) */}
                     {view === "directory" && (
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        <div className="admin-stats user-health-stats">
                             {[
-                                { label: "Total users", value: users.length.toLocaleString(), sub: "live", bold: true },
-                                { label: "Active users", value: activeUsers.toLocaleString(), sub: users.length ? `${Math.round((activeUsers / users.length) * 100)}%` : "0%", desc: "of total" },
-                                { label: "Pending verification", value: pendingVerification.toLocaleString(), sub: "live", bold: true, desc: "unverified" },
-                                { label: "Restricted accounts", value: suspendedUsers.toLocaleString(), sub: "live", alert: true },
+                            { label: "Total users", value: users.length.toLocaleString(), sub: "live", bold: true },
+                            { label: "Completed profiles", value: users.filter((user) => user.profileCompletion === 100).length.toLocaleString(), sub: users.length ? `${Math.round((users.filter((user) => user.profileCompletion === 100).length / users.length) * 100)}%` : "0%", desc: "completion rate" },
+                            { label: "Email verified", value: users.filter((user) => user.verified).length.toLocaleString(), sub: users.length ? `${Math.round((users.filter((user) => user.verified).length / users.length) * 100)}%` : "0%", desc: "of all members" },
+                            { label: "Active in 24 hours", value: activeUsers.toLocaleString(), sub: users.length ? `${Math.round((activeUsers / users.length) * 100)}%` : "0%", desc: "daily activity" },
+                            { label: "Security attention", value: suspendedUsers.toLocaleString(), sub: "restricted", alert: true },
                             ].map((metric) => (
                                 <article
                                     key={metric.label}
@@ -372,9 +416,9 @@ export default function AdminPanel({
 
                     {/* Directory Core Area */}
                     {view === "directory" && (
-                        <section className="overflow-hidden rounded-xl border border-auth-border bg-auth-surface shadow-sm">
-                            <div className="flex gap-5 border-b border-auth-border px-5">
-                                {["All users", "Active", "Pending", "Suspended"].map((item) => {
+                        <section className="management-card">
+                            <div className="directory-tabs">
+                                {["All users", "Active", "Suspended"].map((item) => {
                                     const isActive = item === "All users" ? status === "All statuses" : status === item;
                                     return (
                                         <button
@@ -403,7 +447,7 @@ export default function AdminPanel({
                                 setVerification={setVerification}
                             />
 
-                            <div className="flex items-center justify-between px-5 py-3 text-[10px] text-auth-muted bg-auth-surface-muted/30 border-b border-auth-border font-medium">
+                            <div className="results-meta">
                                 <span>
                                     <strong>{filteredUsers.length}</strong> users shown
                                 </span>
@@ -412,18 +456,22 @@ export default function AdminPanel({
                                 </button>
                             </div>
 
-                            <UserTable
-                                rows={filteredUsers}
-                                selected={selected}
-                                onSelect={(u) => setSelected(u)}
-                            />
+                            {usersLoading ? (
+                                <div className="admin-loading-state" role="status">Loading users...</div>
+                            ) : (
+                                <UserTable
+                                    rows={filteredUsers}
+                                    selected={selected}
+                                    onSelect={(u) => setSelected(u)}
+                                />
+                            )}
 
                             {/* Dynamic Table Pagination Info */}
-                            <div className="flex items-center justify-between border-t border-auth-border px-5 py-3.5 text-[11px] text-auth-muted font-medium">
+                            <div className="pagination">
                                 <span className="hidden sm:inline">
                                     Showing 1–{filteredUsers.length} of {users.length}
                                 </span>
-                                <div className="flex gap-1 mx-auto sm:mx-0">
+                                <div>
                                     <button
                                         disabled
                                         className="h-7 px-3.5 rounded-md border border-auth-border bg-auth-surface text-[10px] text-auth-muted cursor-not-allowed opacity-50"
