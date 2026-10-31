@@ -86,7 +86,7 @@ export async function GET(request: NextRequest) {
     if (!account.email_verified) {
       return response(
         "unverified_exists",
-        "This email already has an account. Verify it or sign in.",
+        "Unverified email. Please verify it before signing in.",
       );
     }
 

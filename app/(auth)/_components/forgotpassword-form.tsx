@@ -50,7 +50,7 @@ export function ForgotForm() {
         redirectTo: `${window.location.origin}/reset-password`,
       });
       if (error) throw error;
-      toast.success("If an account exists, a password reset link has been sent.");
+      toast.success("Password reset link sent. Check your inbox.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "An error occurred");
     }
@@ -58,14 +58,14 @@ export function ForgotForm() {
 
   return (
     <>
-      <BackButton onClick={() => router.push("/auth/login")} />
+      <BackButton onClick={() => router.push("/login")} />
       <form className="flex flex-col gap-4.5" onSubmit={handleSubmit(onSubmit)}>
         <FieldGroup>
           <FormInput
           control={control}
           name="email"
-          label="Email"
-          placeholder="john@example.com"
+          label="Email address"
+          placeholder="name@example.com"
           type="email"
           leftIcon={<Mail />}
           autoComplete="email"

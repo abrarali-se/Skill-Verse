@@ -86,7 +86,7 @@ export const AUTH_SCREEN_META: Record<AuthScreen, AuthScreenMeta> = {
     "forgot-password": {
         eyebrow: "Account recovery",
         title: "Reset your password",
-        description: "Enter your email and we'll send you a secure reset code.",
+        description: "Enter your email and we'll send you a secure reset link.",
     },
     "verify-method": {
         eyebrow: "Email verification",
@@ -101,12 +101,12 @@ export const AUTH_SCREEN_META: Record<AuthScreen, AuthScreenMeta> = {
     "verify-link": {
         eyebrow: "Email verification",
         title: "Check your inbox",
-        description: "We sent a verification link to your email address.",
+        description: "Open the secure link we sent to verify your email address.",
     },
     "signup-success": {
         eyebrow: "Email verification",
         title: "Check your inbox",
-        description: "We sent a verification link to your email address.",
+        description: "Open the secure link we sent to verify your email address.",
     },
     "reset-password": {
         eyebrow: "New password",

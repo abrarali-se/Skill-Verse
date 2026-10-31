@@ -53,20 +53,22 @@ export function ResetForm() {
 
   return (
     <>
-      <BackButton onClick={() => router.push("/auth/login")} />
+      <BackButton onClick={() => router.push("/login")} />
       <form className="flex flex-col gap-4.5" onSubmit={handleSubmit(onSubmit)}>
         <FieldGroup>
           <FormPassword
   control={control}
   name="password"
-  label="Password"
+  label="New password"
+  placeholder="Enter your new password"
   autoComplete="new-password"
 />
 
 <FormPassword
   control={control}
   name="confirmPassword"
-  label="Confirm Password"
+  label="Confirm new password"
+  placeholder="Re-enter your new password"
   autoComplete="new-password"
 />
 

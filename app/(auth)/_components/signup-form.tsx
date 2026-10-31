@@ -16,7 +16,7 @@ import { Divider } from "@/components/shared/divider";
 import { GoogleIcon } from "@/components/shared/google-icon";
 import { Button } from "@/components/ui/button";
 import { FormInput, FormPassword } from "@/components/shared";
-import { CheckCircle2, CircleAlert, LoaderCircle, Mail, User } from "lucide-react";
+import { ArrowRight, CheckCircle2, CircleAlert, LoaderCircle, Mail, User } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
@@ -36,7 +36,8 @@ export function SignupForm() {
   } = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
     defaultValues: {
-      fullName: "",
+      firstName: "",
+      lastName: "",
       email: "",
       password: "",
     },
@@ -108,12 +109,16 @@ export function SignupForm() {
         options: {
           emailRedirectTo: `${window.location.origin}/confirm?next=${encodeURIComponent("/profile/complete")}`,
           data: {
-            full_name: data.fullName,
+            full_name: `${data.firstName} ${data.lastName}`.trim(),
           },
         },
       });
       if (error) throw error;
-      toast.success("Account created successfully!");
+      toast.success(
+        authData.session
+          ? "Account created. Complete your profile."
+          : "Account created. Check your inbox to verify your email.",
+      );
       router.push(authData.session ? "/profile/complete" : "/signup-success");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "An error occurred");
@@ -137,19 +142,30 @@ export function SignupForm() {
   return (
     <form className="flex flex-col gap-4.5" onSubmit={handleSubmit(onSubmit)}>
       <FieldGroup>
-        <FormInput
-          control={control}
-          name="fullName"
-          label="Full Name"
-          placeholder="Abrar Ali"
-          type="text"
-          leftIcon={<User />}
-          autoComplete="name"
-        />
+        <div className="auth-name-fields">
+          <FormInput
+            control={control}
+            name="firstName"
+            label="First name"
+            placeholder="First name"
+            type="text"
+            leftIcon={<User />}
+            autoComplete="given-name"
+          />
+          <FormInput
+            control={control}
+            name="lastName"
+            label="Last name"
+            placeholder="Last name"
+            type="text"
+            leftIcon={<User />}
+            autoComplete="family-name"
+          />
+        </div>
         <FormInput
           control={control}
           name="email"
-          label="Email"
+          label="Email address"
           placeholder="you@university.edu.pk"
           type="email"
           leftIcon={<Mail />}
@@ -175,8 +191,17 @@ export function SignupForm() {
           >
             {currentEmailCheck.message}{" "}
             {currentEmailCheck.status !== "available" && (
-              <Link className="font-semibold underline" href="/auth/login">
-                Sign in
+              <Link
+                className="font-semibold underline"
+                href={
+                  currentEmailCheck.status === "unverified_exists"
+                    ? `/signup-success?email=${encodeURIComponent(email.trim().toLowerCase())}`
+                    : "/login"
+                }
+              >
+                {currentEmailCheck.status === "unverified_exists"
+                  ? "Verify email"
+                  : "Sign in"}
               </Link>
             )}
           </p>
@@ -185,6 +210,7 @@ export function SignupForm() {
           control={control}
           name="password"
           label="Password"
+          placeholder="Create a strong password"
           autoComplete="new-password"
         />
 
@@ -230,12 +256,14 @@ export function SignupForm() {
               <Spinner /> Creating...
             </>
           ) : (
-            "Create Account"
+            <>
+              Create account <ArrowRight />
+            </>
           )}
         </Button>
       </Field>
 
-      <Divider text="or continue with" />
+      <Divider text="or" />
 
       <AuthButton
         onClick={handleWithGoogle}
@@ -248,7 +276,7 @@ export function SignupForm() {
       <p className="mt-px text-center text-[12px] text-auth-muted">
         Already have an account?{" "}
         <Link
-          href="/auth/login"
+          href="/login"
           className="border-0 bg-transparent text-[12px] font-bold text-auth-link hover:underline"
         >
           Sign in

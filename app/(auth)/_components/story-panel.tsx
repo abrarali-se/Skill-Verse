@@ -1,66 +1,218 @@
+import { Check, Lock, Mail, Sparkles } from "lucide-react";
+
 import { Brand } from "@/components/shared/brand";
-import { Icon } from "@/components/shared/icons";
-import { AUTH_STORY_META, type AuthScreen } from "@/types/auth";
+import { type AuthScreen } from "@/types/auth";
 
 interface StoryPanelProps {
   screen: AuthScreen;
 }
 
-export function StoryPanel({ screen }: StoryPanelProps) {
-  const story = AUTH_STORY_META[screen];
+const supportDetails: Record<
+  AuthScreen,
+  { label: string; title: string; accent: string; description: string }
+> = {
+  login: {
+    label: "Welcome back",
+    title: "Your learning circle is waiting.",
+    accent: "learning circle",
+    description: "Continue your sessions, projects, and progress from exactly where you paused.",
+  },
+  signup: {
+    label: "Start your journey",
+    title: "One account. Four ways to grow.",
+    accent: "Four ways",
+    description: "Build a learning experience around your goals—not someone else’s syllabus.",
+  },
+  "forgot-password": {
+    label: "Secure recovery",
+    title: "A safe way back into your account.",
+    accent: "safe way back",
+    description: "We protect every recovery step while keeping the process quick and clear.",
+  },
+  "verify-link": {
+    label: "Check your inbox",
+    title: "Your secure link is on its way.",
+    accent: "on its way",
+    description: "Open the message from Skill-Verse and return here when verification is complete.",
+  },
+  "signup-success": {
+    label: "Check your inbox",
+    title: "Your secure link is on its way.",
+    accent: "on its way",
+    description: "Open the message from Skill-Verse and return here when verification is complete.",
+  },
+  "reset-password": {
+    label: "Stronger security",
+    title: "Create a password built to protect you.",
+    accent: "protect you",
+    description: "A strong, unique password helps keep your identity and learning history private.",
+  },
+  "verify-method": {
+    label: "You choose",
+    title: "Verify in the way that suits you.",
+    accent: "suits you",
+    description: "Both options are secure, private, and expire automatically after fifteen minutes.",
+  },
+  "verify-otp": {
+    label: "Almost there",
+    title: "Six digits between you and your next skill.",
+    accent: "Six digits",
+    description: "Your private code confirms that this email belongs to you.",
+  },
+};
 
-  return (
-    <aside className="relative hidden min-h-svh flex-col overflow-hidden bg-[#173c2f] px-[8%] py-11 text-white lg:flex">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-size-[42px_42px] mask-[linear-gradient(to_bottom,black,transparent_80%)]"
-      />
-      <div aria-hidden="true" className="absolute -right-60 -top-35 size-110 rounded-full border border-white/10" />
-      <div aria-hidden="true" className="absolute -left-47.5 bottom-15 size-70 rounded-full border border-white/10" />
-      <div className="relative z-10">
-        <Brand light />
-      </div>
-      <div className="relative z-10 my-auto w-[min(520px,94%)]">
-        <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[12px] font-bold uppercase tracking-wider text-emerald-300">
-          <Icon name="sparkles" size={15} />
-          {story.eyebrow}
-        </span>
-        <h1 className="mb-5 mt-6 max-w-112.5 font-heading text-[clamp(38px,4vw,56px)] font-bold leading-[1.08] tracking-tight">
-          {story.title}
-          <span className="block bg-linear-to-r from-emerald-200 to-teal-400 bg-clip-text text-transparent">
-            {story.highlight}
-          </span>
-        </h1>
-        <p className="m-0 max-w-102.5 text-[16px] leading-[1.7] text-white/70">
-          {story.description}
-        </p>
-        <div className="mt-10 flex w-fit items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-[14px_18px] backdrop-blur-md">
-          <div className="flex">
-            {[
-              { initials: "AK", color: "bg-[#4d9472] text-white" },
-              { initials: "SA", color: "bg-[#f2d49e] text-[#173c2f]" },
-              { initials: "MS", color: "bg-[#d1c5ec] text-[#173c2f]" },
-              { initials: "+2k", color: "bg-[#2c6b50] text-white" },
-            ].map((member, index) => (
-              <span
-                key={member.initials}
-                className={`grid size-8 place-items-center rounded-full border-2 border-[#1c4d3a] text-[10px] font-extrabold ${member.color} ${index > 0 ? "-ml-2" : ""}`}
-              >
-                {member.initials}
-              </span>
-            ))}
-          </div>
+function SupportVisual({ screen }: { screen: AuthScreen }) {
+  if (screen === "login") {
+    return (
+      <div className="support-testimonial">
+        <div className="support-stars">★★★★★</div>
+        <blockquote>
+          “I joined to learn Python and ended up helping someone master interface design.
+          We both left with more than we expected.”
+        </blockquote>
+        <div className="support-person">
+          <span>SM</span>
           <div>
-            <strong className="block text-[13px]">2,000+ active members</strong>
-            <small className="mt-1 block text-[11px] text-white/60">
-              Learning together this week
-            </small>
+            <strong>Sara Malik</strong>
+            <small>Product designer and active learner</small>
           </div>
         </div>
       </div>
-      <footer className="relative z-10 text-[11px] text-white/40">
-        © 2025 Skill-Verse · Learn with confidence.
-      </footer>
+    );
+  }
+
+  if (screen === "signup") {
+    return (
+      <div className="support-paths">
+        {[
+          ["01", "Swap a skill", "Teach one. Learn one."],
+          ["02", "Meet a mentor", "Get practical guidance."],
+          ["03", "Build together", "Create portfolio work."],
+          ["04", "Learn with AI", "Follow your own pace."],
+        ].map(([number, title, text]) => (
+          <div key={number}>
+            <b>{number}</b>
+            <span>
+              <strong>{title}</strong>
+              <small>{text}</small>
+            </span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (screen === "forgot-password") {
+    return (
+      <div className="support-security">
+        <div className="security-rings">
+          <span><Lock size={27} /></span>
+        </div>
+        <div className="security-checks">
+          <span><Check size={14} /> Encrypted recovery link</span>
+          <span><Check size={14} /> Expires after 15 minutes</span>
+          <span><Check size={14} /> One-time use only</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (screen === "verify-method") {
+    return (
+      <div className="support-methods">
+        <div>
+          <span><Lock size={19} /></span>
+          <strong>6-digit code</strong>
+          <small>Fast and familiar</small>
+          <b>Recommended</b>
+        </div>
+        <div>
+          <span><Mail size={19} /></span>
+          <strong>Email link</strong>
+          <small>One click to verify</small>
+        </div>
+      </div>
+    );
+  }
+
+  if (screen === "verify-otp") {
+    return (
+      <div className="support-code">
+        <div className="support-code-mail">
+          <Mail size={28} />
+          <i><Check size={12} /></i>
+        </div>
+        <div className="support-code-digits">
+          <span>4</span><span>8</span><span>•</span><span>•</span><span>•</span><span>•</span>
+        </div>
+        <p>Code sent securely to your email address</p>
+      </div>
+    );
+  }
+
+  if (screen === "reset-password") {
+    return (
+      <div className="support-strength">
+        <div className="strength-card-head">
+          <div className="strength-score">
+            <span>Strong</span>
+            <strong>92</strong>
+            <small>/ 100</small>
+          </div>
+          <div className="strength-summary">
+            <span>Password health</span>
+            <strong>Excellent protection</strong>
+            <small>Ready for your next step</small>
+          </div>
+        </div>
+        <div className="strength-bars"><i /><i /><i /><i /></div>
+        <p><Check size={14} /> 4 of 4 strength checks passed</p>
+        <small className="strength-caption">A unique password is your best first defense.</small>
+      </div>
+    );
+  }
+
+  return (
+    <div className="support-timeline">
+      <div className="done">
+        <b><Check size={13} /></b>
+        <span><strong>Account created</strong><small>Your details are saved</small></span>
+      </div>
+      <i />
+      <div className="active">
+        <b>2</b>
+        <span><strong>Open verification email</strong><small>Waiting for your confirmation</small></span>
+      </div>
+      <i />
+      <div>
+        <b>3</b>
+        <span><strong>Complete your profile</strong><small>Personalize Skill-Verse</small></span>
+      </div>
+    </div>
+  );
+}
+
+export function StoryPanel({ screen }: StoryPanelProps) {
+  const support = supportDetails[screen];
+  const supportClass =
+    screen === "forgot-password"
+      ? "forgot"
+      : screen === "reset-password"
+        ? "reset"
+        : screen === "signup-success"
+          ? "verify-link"
+          : screen;
+  const [before, after = ""] = support.title.split(support.accent);
+
+  return (
+    <aside className={`story-panel support-panel support-${supportClass}`}>
+      <Brand />
+      <div className="support-content">
+        <span className="support-label"><Sparkles size={14} /> {support.label}</span>
+        <h1>{before}<em>{support.accent}</em>{after}</h1>
+        <p>{support.description}</p>
+        <SupportVisual screen={screen} />
+      </div>
     </aside>
   );
 }
