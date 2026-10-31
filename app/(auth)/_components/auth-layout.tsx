@@ -17,7 +17,9 @@ const AUTH_SCREENS: AuthScreen[] = [
   "signup-success",
 ];
 
-function getAuthScreen(pathname: string): AuthScreen {
+function getAuthScreen(pathname: string | null): AuthScreen {
+  if (!pathname) return "login";
+
   const segment = pathname.split("/").filter(Boolean).at(-1);
 
   if (segment && AUTH_SCREENS.includes(segment as AuthScreen)) {

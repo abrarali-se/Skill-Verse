@@ -34,6 +34,8 @@ export default function LoginForm() {
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!searchParams) return;
+
     const error = searchParams.get("error");
     const messages: Record<string, string> = {
       google_requires_email_password:
