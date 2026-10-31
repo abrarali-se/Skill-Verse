@@ -44,7 +44,7 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims()
   const user = data?.claims
   const pathname = request.nextUrl.pathname
-  const isAdminApi = pathname.startsWith('/api/admin/users')
+  const isApiRoute = pathname.startsWith('/api/')
   const publicPaths = new Set([
     '/',
     '/admin',
@@ -64,8 +64,7 @@ export async function updateSession(request: NextRequest) {
     !isApiRoute &&
     // the OAuth consent route sends unauthenticated visitors to the login page
     // itself, so that it can preserve the authorization in the `next` parameter
-    pathname !== '/oauth/consent' &&
-    !isAdminApi
+    pathname !== '/oauth/consent'
   ) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'

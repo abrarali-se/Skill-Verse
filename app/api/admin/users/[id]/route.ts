@@ -19,7 +19,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
-    const { data: adminProfile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+    const { data: adminProfile } = await serviceClient.from("profiles").select("role").eq("id", user.id).single();
     if (adminProfile?.role !== "admin") {
         return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
     }

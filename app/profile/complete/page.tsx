@@ -115,26 +115,36 @@ export default function CompleteProfilePage() {
       return;
     }
 
-    // 1. Upsert Profile Details
-    const { error: profileError } = await client.from("profiles").upsert(
+    // Auth signup creates the profile row; clients may update their own row only.
+    const { data: updatedProfile, error: profileError } = await client
+      .from("profiles")
+      .update(
       {
-        id: user.id,
         display_name: displayName.trim(),
         username: username.trim(),
         bio: bio.trim() || null,
         avatar_url: avatarUrl || null,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "id" }
-    );
+      }
+      )
+      .eq("id", user.id)
+      .select("id")
+      .maybeSingle();
 
     if (profileError) {
       setSaving(false);
-      console.error("Supabase Profile Upsert Error:", profileError);
+      console.error("Supabase Profile Update Error:", profileError);
       setFormError(
         profileError.code === "23505"
           ? "That username is already taken."
           : `Unable to save profile: ${profileError.message}`
+      );
+      return;
+    }
+
+    if (!updatedProfile) {
+      setSaving(false);
+      setFormError(
+        "Your profile record was not found. Please sign out and sign in again, or contact support."
       );
       return;
     }
@@ -148,7 +158,7 @@ export default function CompleteProfilePage() {
         if (!trimmedName) continue;
 
         // Check if skill already exists
-        let { data: existingSkill } = await client
+        const { data: existingSkill } = await client
           .from("skills")
           .select("id")
           .ilike("name", trimmedName)
@@ -158,7 +168,7 @@ export default function CompleteProfilePage() {
           skillIds.push(existingSkill.id);
         } else {
           // Insert new custom skill if it doesn't exist
-          let { data: newSkill, error: insertError } = await client
+          const { data: newSkill, error: insertError } = await client
             .from("skills")
             .insert({ name: trimmedName })
             .select("id")

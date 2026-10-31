@@ -13,7 +13,7 @@ export async function PATCH(request: Request) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
-    const { data: adminProfile, error: adminError } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+    const { data: adminProfile, error: adminError } = await serviceClient.from("profiles").select("role").eq("id", user.id).single();
     if (adminError || adminProfile?.role !== "admin") {
         return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
     }
