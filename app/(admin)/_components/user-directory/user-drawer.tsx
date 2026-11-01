@@ -1,131 +1,143 @@
 "use client";
 
+import { useState } from "react";
+import { toast } from "sonner";
+import { AdminIcon } from "../admin-icon";
 import { type User } from "../data-store";
 
 interface UserDrawerProps {
     user: User;
     onClose: () => void;
+    onStatusChange: (user: User) => Promise<void>;
+    onResetSessions: (user: User) => Promise<void>;
 }
 
-export function UserDrawer({ user, onClose }: UserDrawerProps) {
-    const avatarColors: Record<string, string> = {
-        sage: "bg-[#dcefe4] text-[#286849]",
-        sand: "bg-[#f4e8cf] text-[#735b2e]",
-        blue: "bg-[#dceaf1] text-[#385f75]",
-        rose: "bg-[#f4dfe1] text-[#8a4b50]",
-        violet: "bg-[#e9e0f1] text-[#66517d]",
-        amber: "bg-[#f6e7c9] text-[#805b26]",
-    };
+export function UserDrawer({ user, onClose, onStatusChange, onResetSessions }: UserDrawerProps) {
+    const [working, setWorking] = useState(false);
+    const profileComplete = user.profileCompletion === 100;
+    const trustTone = user.trust >= 80 ? "high" : user.trust >= 60 ? "medium" : "low";
 
-    const statusColors: Record<string, { bg: string; text: string }> = {
-        active: { bg: "bg-[#46a36f]", text: "text-[#337b55] bg-[#eaf7ef] border-[#c0e2cf]" },
-        pending: { bg: "bg-[#e1a843]", text: "text-[#a67528] bg-[#fbf2dc] border-[#f5e4bd]" },
-        suspended: { bg: "bg-[#cf655b]", text: "text-[#b25249] bg-[#fff7f6] border-[#efccc8]" },
-    };
+    async function resetSessions() {
+        setWorking(true);
+        try {
+            await onResetSessions(user);
+        } finally {
+            setWorking(false);
+        }
+    }
 
-    const statusStyle = statusColors[user.status.toLowerCase()];
+    async function changeStatus() {
+        setWorking(true);
+        try {
+            await onStatusChange(user);
+        } finally {
+            setWorking(false);
+        }
+    }
 
     return (
-        <aside className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[390px] flex-col border-l border-auth-border bg-auth-surface shadow-2xl transition-transform duration-300 animate-in slide-in-from-right">
-            {/* Drawer Head */}
-            <div className="flex h-[62px] items-center justify-between border-b border-auth-border px-6">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-auth-secondary-foreground">
-                    User Account Profile
+        <aside className="user-drawer">
+            <div className="drawer-head">
+                <span>User details</span>
+                <button aria-label="Close user details" onClick={onClose}>×</button>
+            </div>
+
+            <div className="drawer-profile">
+                <span className={`user-avatar avatar-${user.color}`}>
+                    {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : user.initials}
                 </span>
-                <button
-                    aria-label="Close profile info panel"
-                    className="p-1.5 rounded-lg text-auth-subtle hover:text-auth-foreground hover:bg-auth-surface-muted transition-colors"
-                    onClick={onClose}
-                >
-                    <span className="text-xl leading-none">&times;</span>
-                </button>
-            </div>
-
-            {/* Drawer Body Container */}
-            <div className="flex-1 overflow-y-auto px-6 py-7">
-                {/* Profile Card Header */}
-                <div className="flex flex-col items-center text-center pb-6 border-b border-auth-border">
-                    <span
-                        className={`grid size-[64px] select-none place-items-center rounded-2xl text-[16px] font-black ${avatarColors[user.color] || avatarColors.sage
-                            }`}
-                    >
-                        {user.initials}
+                <h2>{user.name}</h2>
+                <p>{user.email}</p>
+                <div>
+                    <span className={`admin-status status-${user.status.toLowerCase()}`}><i />{user.status}</span>
+                    <span className={`role-badge role-${user.role.toLowerCase()}`}>{user.role}</span>
+                    <span className={`drawer-profile-state state-${profileComplete ? "complete" : "incomplete"}`}>
+                        {profileComplete ? "Complete" : "Incomplete"} profile
                     </span>
-                    <h2 className="mt-4 font-heading text-lg font-extrabold text-auth-foreground">
-                        {user.name}
-                    </h2>
-                    <p className="text-[11px] text-auth-muted mt-1 break-all">{user.email}</p>
-
-                    <div className="flex gap-2 mt-4">
-                        <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-[9px] font-bold uppercase ${statusStyle?.text}`}
-                        >
-                            <span className={`size-1.5 rounded-full ${statusStyle?.bg}`} />
-                            {user.status}
-                        </span>
-                        <span className="rounded-md bg-auth-surface-muted border border-auth-border px-2.5 py-0.5 text-[9px] font-bold uppercase text-auth-secondary-foreground">
-                            {user.role}
-                        </span>
-                    </div>
-                </div>
-
-                {/* Info Grid */}
-                <div className="py-6 border-b border-auth-border space-y-3.5">
-                    {[
-                        { label: "Unique ID Key", value: user.id },
-                        { label: "Platform Joined", value: user.joined },
-                        { label: "Email Status", value: user.verified ? "Verified" : "Unverified" },
-                        { label: "RIU Edu Domain", value: user.university ? "Linked (.edu.pk)" : "Non-Campus Provider" },
-                    ].map((fact) => (
-                        <div key={fact.label} className="flex justify-between items-center text-[11px]">
-                            <span className="text-auth-muted font-medium">{fact.label}</span>
-                            <span className="text-auth-foreground font-bold">{fact.value}</span>
-                        </div>
-                    ))}
-                </div>
-
-                {/* Quality trust rating */}
-                <div className="my-6 rounded-xl bg-auth-surface-muted/60 border border-auth-border p-5">
-                    <div className="flex items-center justify-between mb-3.5">
-                        <span className="text-[10px] font-bold text-auth-secondary-foreground uppercase tracking-wider">
-                            Quality Trust Score
-                        </span>
-                        <strong className="font-heading text-lg font-bold text-auth-primary">
-                            {user.trust}
-                            <small className="text-auth-subtle text-[10px] font-medium">/100</small>
-                        </strong>
-                    </div>
-
-                    <progress
-                        max="100"
-                        value={user.trust}
-                        className={`h-2 w-full rounded-full overflow-hidden bg-auth-border/50 [&::-webkit-progress-bar]:bg-auth-border/50 [&::-webkit-progress-value]:rounded-full [&::-moz-progress-bar]:rounded-full ${user.trust >= 80
-                                ? "[&::-webkit-progress-value]:bg-[#4a9d6d] [&::-moz-progress-bar]:bg-[#4a9d6d]"
-                                : user.trust >= 60
-                                    ? "[&::-webkit-progress-value]:bg-[#d39a41] [&::-moz-progress-bar]:bg-[#d39a41]"
-                                    : "[&::-webkit-progress-value]:bg-[#cc655d] [&::-moz-progress-bar]:bg-[#cc655d]"
-                            }`}
-                    />
-                    <p className="mt-3 text-[9px] text-auth-muted leading-relaxed">
-                        Metric compiled from collaborative peer reviews, swap interactions, mentoring session feedback, and project contribution flags.
-                    </p>
                 </div>
             </div>
 
-            {/* Drawer Interaction Footer */}
-            <div className="p-6 bg-auth-surface border-t border-auth-border flex flex-col gap-2.5">
-                <button className="w-full h-10 rounded-lg bg-auth-primary hover:bg-auth-primary-hover text-white text-[11px] font-bold transition-colors">
-                    View full platform profile
+            <div className="drawer-health">
+                <div>
+                    <span>Profile</span>
+                    <strong>{user.profileCompletion}%</strong>
+                    <progress max="100" value={user.profileCompletion} />
+                </div>
+                <div>
+                    <span>Last login</span>
+                    <strong>{user.activity}</strong>
+                    <small>{user.joined}</small>
+                </div>
+            </div>
+
+            <dl className="user-facts">
+                <div><dt>User ID</dt><dd>{user.id}</dd></div>
+                <div><dt>Joined</dt><dd>{user.joined}</dd></div>
+                <div><dt>Email</dt><dd className={user.verified ? "fact-good" : "fact-warn"}>{user.verified ? "Verified" : "Not verified"}</dd></div>
+                <div><dt>Sign-in method</dt><dd>{user.university ? "University email" : "Email account"}</dd></div>
+            </dl>
+
+            <div className="drawer-trust">
+                <div>
+                    <span>Unified Trust Score</span>
+                    <strong>{user.trust}<small>/100</small></strong>
+                </div>
+                <div className={`trust-score trust-${trustTone}`}>
+                    <progress max="100" value={user.trust} />
+                    <b>{user.trust}</b>
+                </div>
+                <div className="score-breakdown">
+                    <span><b>Skill swaps</b><i>{user.trustBreakdown.skillSwaps}</i></span>
+                    <span><b>Mentoring</b><i>{user.trustBreakdown.mentoring ?? "Not tracked"}</i></span>
+                    <span><b>Projects</b><i>{user.trustBreakdown.projects ?? "Not tracked"}</i></span>
+                    <span><b>AI learning</b><i>{user.trustBreakdown.aiLearning ?? "Not tracked"}</i></span>
+                </div>
+                <p>Recalculated from activity across all learning modules.</p>
+            </div>
+
+            <section className="drawer-section security-section">
+                <div className="drawer-section-title">
+                    <span>Security & access</span>
+                    <button onClick={() => toast.info("Security management is coming soon.")}>Manage</button>
+                </div>
+                <div>
+                    <span><AdminIcon name="shield" size={15} /><p><strong>Administrator access</strong><small>Managed by Skill-Verse permissions</small></p></span>
+                    <b className="secure">Secure</b>
+                </div>
+                <div>
+                    <span><AdminIcon name="verification" size={15} /><p><strong>Email verification</strong><small>Current account verification</small></p></span>
+                    <b className={user.verified ? "secure" : "attention"}>{user.verified ? "Verified" : "Review"}</b>
+                </div>
+                <div>
+                    <span><AdminIcon name="users" size={15} /><p><strong>Account status</strong><small>Current access state</small></p></span>
+                    <b>{user.status}</b>
+                </div>
+            </section>
+
+            <section className="drawer-section activity-section">
+                <div className="drawer-section-title">
+                    <span>Recent activity</span>
+                    <button onClick={() => toast.info("Full activity history is coming soon.")}>View all</button>
+                </div>
+                <div><i className="activity-dot green" /><p><strong>Account status checked</strong><small>{user.activity}</small></p></div>
+                <div><i className="activity-dot violet" /><p><strong>Trust score available</strong><small>Current score: {user.trust}/100</small></p></div>
+                <div><i className="activity-dot amber" /><p><strong>Profile information available</strong><small>Joined {user.joined}</small></p></div>
+            </section>
+
+            {user.status === "Suspended" && (
+                <div className="drawer-warning">
+                    <AdminIcon name="shield" />
+                    <p><strong>Restricted account</strong><span>Review moderation evidence before changing access.</span></p>
+                    <button onClick={() => toast.info("Moderation review is coming soon.")}>Review</button>
+                </div>
+            )}
+
+            <div className="drawer-actions">
+                <button className="admin-primary" onClick={() => toast.info("Public profiles are coming soon.")}>Open public profile</button>
+                <button className="admin-secondary" disabled={working} onClick={() => void resetSessions()}>Reset password sessions</button>
+                <button className={user.status === "Suspended" ? "admin-secondary" : "admin-danger"} disabled={working} onClick={() => void changeStatus()}>
+                    {user.status === "Suspended" ? "Reinstate account" : "Suspend account"}
                 </button>
-                {user.status === "Suspended" ? (
-                    <button className="w-full h-10 rounded-lg border border-auth-border text-auth-secondary-foreground hover:bg-auth-surface-muted text-[11px] font-bold transition-colors">
-                        Reinstate accounts
-                    </button>
-                ) : (
-                    <button className="w-full h-10 rounded-lg bg-[#fff7f6] hover:bg-[#ffebeb] border border-[#efccc8] text-[#aa4e45] text-[11px] font-bold transition-colors">
-                        Suspend access
-                    </button>
-                )}
             </div>
         </aside>
     );

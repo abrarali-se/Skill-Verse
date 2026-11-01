@@ -31,30 +31,26 @@ export function ForgotForm() {
     const supabase = createClient();
 
     try {
-      const statusResponse = await fetch(
-        `/api/auth/account-status?email=${encodeURIComponent(data.email)}`,
+      const checkResponse = await fetch(
+        `/api/auth/account-check?purpose=password-reset&email=${encodeURIComponent(data.email)}`,
+        { cache: "no-store" },
       );
-      const status = (await statusResponse.json()) as {
-        exists?: boolean;
-        confirmed?: boolean;
-        error?: string;
+      const check = (await checkResponse.json()) as {
+        canReset?: boolean;
+        message?: string;
       };
 
-      if (!statusResponse.ok) {
-        throw new Error(status.error ?? "Unable to check account status");
-      }
-      if (!status.exists) {
-        throw new Error("No account exists with this email. Please sign up first.");
-      }
-      if (!status.confirmed) {
-        throw new Error("Please verify your email before resetting your password.");
+      if (!checkResponse.ok || !check.canReset) {
+        throw new Error(
+          check.message ?? "This account cannot use password reset.",
+        );
       }
 
       const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
       if (error) throw error;
-      toast.success("password reset link sent successfully!");
+      toast.success("Password reset link sent. Check your inbox.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "An error occurred");
     }
@@ -62,14 +58,14 @@ export function ForgotForm() {
 
   return (
     <>
-      <BackButton onClick={() => router.push("/auth/login")} />
+      <BackButton onClick={() => router.push("/login")} />
       <form className="flex flex-col gap-4.5" onSubmit={handleSubmit(onSubmit)}>
         <FieldGroup>
           <FormInput
           control={control}
           name="email"
-          label="Email"
-          placeholder="john@example.com"
+          label="Email address"
+          placeholder="name@example.com"
           type="email"
           leftIcon={<Mail />}
           autoComplete="email"

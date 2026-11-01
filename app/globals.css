@@ -34,6 +34,35 @@ button {
   background: #2a3a32;
 }
 
+.dark .theme-toggle-list {
+  border-color: #34414d;
+  background: #142532;
+}
+
+.dark .theme-toggle-trigger {
+  color: #aebdca;
+}
+
+.dark .theme-toggle-trigger[data-state="active"] {
+  border-color: #546372;
+  color: #edf2f6;
+  background: #26343f;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 24%);
+}
+
+.dark .theme-toggle-trigger:hover {
+  color: #edf2f6;
+  background: #1f3442;
+}
+
+.dark .theme-toggle-trigger:focus-visible {
+  border-color: #708090 !important;
+  color: #edf2f6 !important;
+  background: #26343f !important;
+  box-shadow: 0 0 0 3px rgb(112 128 144 / 24%) !important;
+  outline: none;
+}
+
 @import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));
@@ -203,6 +232,7 @@ button {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }

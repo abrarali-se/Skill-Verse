@@ -44,6 +44,7 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims()
   const user = data?.claims
   const pathname = request.nextUrl.pathname
+  const isApiRoute = pathname.startsWith('/api/')
   const publicPaths = new Set([
     '/',
     '/admin',
@@ -55,14 +56,12 @@ export async function updateSession(request: NextRequest) {
     '/callback',
     '/confirm',
     '/error',
-    '/api/admin/users',
   ])
-  const isPublicApiRoute = pathname === '/api/auth/account-status'
 
   if (
     !user &&
     !publicPaths.has(pathname) &&
-    !isPublicApiRoute &&
+    !isApiRoute &&
     // the OAuth consent route sends unauthenticated visitors to the login page
     // itself, so that it can preserve the authorization in the `next` parameter
     pathname !== '/oauth/consent'
@@ -72,9 +71,9 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (user && pathname === '/login') {
+  if (user && (pathname === '/' || pathname === '/login' || pathname === '/signup')) {
     const url = request.nextUrl.clone()
-    url.pathname = '/protected'
+    url.pathname = '/skill-swap'
     url.search = ''
     return NextResponse.redirect(url)
   }

@@ -68,7 +68,7 @@ export function FormInput<T extends FieldValues>({
 
       <div className="relative">
         {startIcon && (
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground [&_svg]:size-4">
+          <span className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground [&_svg]:size-4">
             {startIcon}
           </span>
         )}
@@ -89,7 +89,7 @@ export function FormInput<T extends FieldValues>({
         />
 
         {endIcon && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground [&_svg]:size-4">
+          <span className="absolute right-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground [&_svg]:size-4">
             {endIcon}
           </span>
         )}
