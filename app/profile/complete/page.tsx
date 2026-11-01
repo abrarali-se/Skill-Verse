@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  ArrowLeft,
   BookOpen,
   Check,
   Info,
@@ -23,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { SkillTagField } from "@/app/profile/_components/skill-tag-field";
 import { AvatarUploader } from "@/app/profile/_components/avatar-uploader";
+import "./profile.css";
 
 export default function CompleteProfilePage() {
   const router = useRouter();
@@ -115,26 +117,36 @@ export default function CompleteProfilePage() {
       return;
     }
 
-    // 1. Upsert Profile Details
-    const { error: profileError } = await client.from("profiles").upsert(
+    // Auth signup creates the profile row; clients may update their own row only.
+    const { data: updatedProfile, error: profileError } = await client
+      .from("profiles")
+      .update(
       {
-        id: user.id,
         display_name: displayName.trim(),
         username: username.trim(),
         bio: bio.trim() || null,
         avatar_url: avatarUrl || null,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "id" }
-    );
+      }
+      )
+      .eq("id", user.id)
+      .select("id")
+      .maybeSingle();
 
     if (profileError) {
       setSaving(false);
-      console.error("Supabase Profile Upsert Error:", profileError);
+      console.error("Supabase Profile Update Error:", profileError);
       setFormError(
         profileError.code === "23505"
           ? "That username is already taken."
           : `Unable to save profile: ${profileError.message}`
+      );
+      return;
+    }
+
+    if (!updatedProfile) {
+      setSaving(false);
+      setFormError(
+        "Your profile record was not found. Please sign out and sign in again, or contact support."
       );
       return;
     }
@@ -148,7 +160,7 @@ export default function CompleteProfilePage() {
         if (!trimmedName) continue;
 
         // Check if skill already exists
-        let { data: existingSkill } = await client
+        const { data: existingSkill } = await client
           .from("skills")
           .select("id")
           .ilike("name", trimmedName)
@@ -158,7 +170,7 @@ export default function CompleteProfilePage() {
           skillIds.push(existingSkill.id);
         } else {
           // Insert new custom skill if it doesn't exist
-          let { data: newSkill, error: insertError } = await client
+          const { data: newSkill, error: insertError } = await client
             .from("skills")
             .insert({ name: trimmedName })
             .select("id")
@@ -235,7 +247,7 @@ export default function CompleteProfilePage() {
   }
 
   return (
-    <main className="min-h-screen bg-muted/30 text-foreground">
+    <main className="min-h-screen bg-muted/30 text-foreground profile-completion-page">
       <header className="flex h-18 items-center justify-between border-b bg-background px-5 sm:px-8">
         <Link
           href="/"
@@ -251,6 +263,10 @@ export default function CompleteProfilePage() {
         </Link>
 
         <div className="flex items-center gap-3">
+          <Link href="/skill-swap" className="profile-back-link">
+            <ArrowLeft size={15} />
+            <span>Back to dashboard</span>
+          </Link>
           <span className="hidden text-xs font-bold text-muted-foreground sm:block">
             Profile setup
           </span>
@@ -373,7 +389,7 @@ export default function CompleteProfilePage() {
                     minLength={3}
                     maxLength={30}
                     required
-                    pattern="[A-Za-z0-9_]{3,30}"
+                    pattern="[A-Za-z0-9._]{3,30}"
                     onChange={(event) => setUsername(event.target.value)}
                     placeholder="choose_a_username"
                   />

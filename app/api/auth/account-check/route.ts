@@ -1,5 +1,4 @@
 import { NextResponse, type NextRequest } from "next/server";
-import type { User } from "@supabase/supabase-js";
 
 import { allowAuthRequest } from "@/lib/auth-rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -9,7 +8,8 @@ type AccountStatus =
   | "email_exists"
   | "google_exists"
   | "unverified_exists"
-  | "admin_exists";
+  | "admin_exists"
+  | "account_unavailable";
 
 function response(
   status: AccountStatus,
@@ -20,27 +20,6 @@ function response(
     { status, message, canReset },
     { headers: { "Cache-Control": "no-store" } },
   );
-}
-
-async function findUserByEmail(email: string): Promise<User | null> {
-  const supabase = createAdminClient();
-
-  for (let page = 1; page <= 10; page += 1) {
-    const { data, error } = await supabase.auth.admin.listUsers({
-      page,
-      perPage: 1000,
-    });
-
-    if (error) throw error;
-
-    const user = data.users.find(
-      (candidate) => candidate.email?.toLowerCase() === email,
-    );
-
-    if (user || data.users.length < 1000) return user ?? null;
-  }
-
-  return null;
 }
 
 export async function GET(request: NextRequest) {
@@ -63,9 +42,22 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const user = await findUserByEmail(email);
+    const supabase = createAdminClient();
+    const { data: account, error } = await supabase
+      .from("user_auth_management")
+      .select("role, account_status, email_verified, providers")
+      .eq("email", email)
+      .maybeSingle();
 
-    if (!user) {
+    if (error) {
+      console.error("Unable to read auth management record.", error);
+      return NextResponse.json(
+        { status: "unavailable", message: "Unable to check this email right now." },
+        { status: 503 },
+      );
+    }
+
+    if (!account) {
       return response(
         "available",
         purpose === "password-reset"
@@ -74,30 +66,31 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const providers = user.identities?.map((identity) => identity.provider) ?? [];
-    const supabase = createAdminClient();
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
+    const providers = account.providers ?? [];
 
-    if (profile?.role === "admin") {
+    if (account.account_status !== "active") {
+      return response(
+        "account_unavailable",
+        "This account is unavailable. Please contact support.",
+      );
+    }
+
+    if (account.role === "admin") {
       return response(
         "admin_exists",
         "This account already exists. Please sign in.",
-        purpose === "password-reset",
+        purpose === "password-reset" && providers.includes("email"),
       );
     }
 
-    if (!user.email_confirmed_at) {
+    if (!account.email_verified) {
       return response(
         "unverified_exists",
-        "This email already has an account. Verify it or sign in.",
+        "Unverified email. Please verify it before signing in.",
       );
     }
 
-    if (providers.length === 1 && providers[0] === "google") {
+    if (!providers.includes("email") && providers.includes("google")) {
       return response(
         "google_exists",
         "This email uses Google sign-in. Continue with Google.",
@@ -107,7 +100,7 @@ export async function GET(request: NextRequest) {
     return response(
       "email_exists",
       "Email already exists. Sign in instead.",
-      purpose === "password-reset",
+      purpose === "password-reset" && providers.includes("email"),
     );
   } catch (error) {
     console.error("Unable to check account availability.", error);

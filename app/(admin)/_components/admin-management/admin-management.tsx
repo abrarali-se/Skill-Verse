@@ -1,156 +1,191 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { AdminIcon } from "../admin-icon";
+import { type User } from "../data-store";
+import { Loader2 } from "lucide-react";
 
-export function AdminManagement() {
-    const [admins, setAdmins] = useState([
-        {
-            name: "Abrar Ali",
-            email: "abrarali.se@gmail.com",
-            initials: "AA",
-            role: "Root admin",
-            access: "Full platform access",
-        },
-        {
-            name: "Saad Ali",
-            email: "itmesaad@gmail.com",
-            initials: "SA",
-            role: "Administrator",
-            access: "Platform administration",
-        },
-        {
-            name: "Muhammad Shameel",
-            email: "mshameel946@gmail.com",
-            initials: "MS",
-            role: "Administrator",
-            access: "Platform administration",
-        },
-    ]);
+interface AdminRecord {
+    id: string;
+    name: string;
+    email: string;
+    initials: string;
+    avatarUrl: string | null;
+    isRoot: boolean;
+}
+
+interface AdminManagementProps {
+    onAdministratorChanged: (change: { userId?: string; email?: string; role: "User" | "Admin" }, options?: { refresh?: boolean }) => Promise<void>;
+}
+
+export function AdminManagement({ onAdministratorChanged }: AdminManagementProps) {
+    const [admins, setAdmins] = useState<AdminRecord[]>([]);
+    const [users, setUsers] = useState<User[]>([]);
+    const [search, setSearch] = useState("");
+    const [selectedEmail, setSelectedEmail] = useState("");
+    const [error, setError] = useState("");
+    const [working, setWorking] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [showAdd, setShowAdd] = useState(false);
+    const [editing, setEditing] = useState<AdminRecord | "new" | null>(null);
+
+    const loadData = useCallback(async () => {
+        setLoading(true);
+        try {
+            const [adminsResponse, usersResponse] = await Promise.all([
+                fetch("/api/admin/administrators", { cache: "no-store" }),
+                fetch("/api/admin/users", { cache: "no-store" }),
+            ]);
+            const adminsBody = await adminsResponse.json().catch(() => null);
+            const usersBody = await usersResponse.json().catch(() => null);
+            if (!adminsResponse.ok) throw new Error(adminsBody?.error ?? "Unable to load administrators.");
+            if (!usersResponse.ok) throw new Error(usersBody?.error ?? "Unable to load eligible users.");
+            setAdmins(adminsBody as AdminRecord[]);
+            setUsers(usersBody as User[]);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        const timer = window.setTimeout(() => {
+            loadData().catch((loadError: unknown) => {
+                setLoading(false);
+                setError(loadError instanceof Error ? loadError.message : "Unable to load administrators.");
+            });
+        }, 0);
+        return () => window.clearTimeout(timer);
+    }, [loadData]);
+
+    const candidates = useMemo(() => {
+        const query = search.trim().toLowerCase();
+        if (!query) return [];
+        const adminEmails = new Set(admins.map((admin) => admin.email.toLowerCase()));
+        return users.filter((user) =>
+            user.role !== "Admin" &&
+            user.verified &&
+            !adminEmails.has(user.email.toLowerCase()) &&
+            (!query || `${user.name} ${user.email}`.toLowerCase().includes(query))
+        ).slice(0, 6);
+    }, [admins, search, users]);
+
+    async function addAdministrator() {
+        const email = selectedEmail || search.trim();
+        if (!email) {
+            toast.error("Select a verified user or enter their email.");
+            return;
+        }
+        setWorking(true);
+        setError("");
+        try {
+            const response = await fetch("/api/admin/administrators", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email }),
+            });
+            const body = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(body?.error ?? "Unable to add administrator.");
+            await onAdministratorChanged({ email, role: "Admin" });
+            await loadData();
+            setSearch("");
+            setSelectedEmail("");
+            setShowAdd(false);
+            setEditing(null);
+            toast.success("Administrator access granted.");
+        } catch (actionError) {
+            const message = actionError instanceof Error ? actionError.message : "Unable to add administrator.";
+            setError(message);
+            toast.error(message);
+        } finally {
+            setWorking(false);
+        }
+    }
+
+    async function removeAdministrator(admin: AdminRecord) {
+        setWorking(true);
+        try {
+            const response = await fetch("/api/admin/administrators", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId: admin.id }),
+            });
+            const body = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(body?.error ?? "Unable to remove administrator.");
+            await onAdministratorChanged({ userId: admin.id, role: "User" });
+            await loadData();
+            toast.success("Administrator access removed.");
+        } catch (actionError) {
+            toast.error(actionError instanceof Error ? actionError.message : "Unable to remove administrator.");
+        } finally {
+            setWorking(false);
+        }
+    }
+
+    const rootAdmin = admins.find((admin) => admin.isRoot);
 
     return (
-        <section className="flex flex-col gap-6">
-            {/* Root Admin Hero Banner */}
-            <article className="flex flex-col md:flex-row md:items-center justify-between gap-6 rounded-xl border border-[#cfe1d7] bg-gradient-to-r from-[#e6f4ec]/90 to-white/95 dark:from-[#112d1f]/40 dark:to-auth-surface/40 p-6 shadow-xs">
-                <div className="flex items-center gap-5">
-                    <div className="grid size-12 place-items-center rounded-xl bg-auth-primary text-white shadow-md">
-                        <AdminIcon name="shield" size={22} />
-                    </div>
-                    <div>
-                        <span className="text-[9px] font-extrabold tracking-widest text-auth-primary uppercase">
-                            ROOT ADMINISTRATOR
-                        </span>
-                        <h2 className="mt-1 font-heading text-lg font-black text-auth-foreground">
-                            Abrar Ali
-                        </h2>
-                        <p className="text-[11px] text-auth-muted mt-0.5">
-                            Locked primary administrator for the Skill-Verse admin panel.
-                        </p>
-                    </div>
+        <section className="admin-management">
+            <article className="root-admin-card">
+                <span className="root-admin-icon"><AdminIcon name="shield" size={22} /></span>
+                <div>
+                    <span className="protected-badge">LOCKED ADMINISTRATOR</span>
+                    <h2>{rootAdmin?.name ?? "Abrar Ali"}</h2>
+                    <p>{rootAdmin?.email ?? "abrarali.se@gmail.com"} · This permanent administrator cannot be edited or removed.</p>
                 </div>
-                <span className="inline-flex self-start md:self-auto items-center gap-1 px-3 py-1 rounded-full bg-[#e2f1e9] dark:bg-[#1a3a2a] text-[#2d7550] dark:text-[#8ed3ac] text-[9px] font-bold uppercase">
-                    <AdminIcon name="check" size={11} /> Locked Root Account
-                </span>
+                <span className="protected-badge"><AdminIcon name="check" size={11} /> Protected account</span>
             </article>
 
-            {/* Directory Management List Card */}
-            <section className="overflow-hidden rounded-xl border border-auth-border bg-auth-surface shadow-sm">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 border-b border-auth-border">
-                    <div>
-                        <h2 className="font-heading text-base font-black text-auth-foreground">
-                            Security Operators
-                        </h2>
-                        <p className="text-[11px] text-auth-muted mt-0.5">
-                            Student administrators configured for this UI preview.
-                        </p>
-                    </div>
-                    <button className="h-9 px-4 rounded-lg bg-auth-primary hover:bg-auth-primary-hover text-white text-[10px] font-bold shadow-sm transition-all duration-150">
-                        Add administrator
-                    </button>
+            <section className="management-card">
+                <div className="card-heading">
+                    <div><h2>Administrators</h2><p>Control who can manage users and which actions they can perform.</p></div>
+                    <button className="admin-primary" disabled={loading || working} type="button" onClick={() => { setShowAdd(true); setEditing("new"); }}>{loading ? <><Loader2 className="animate-spin" size={14} /> Loading...</> : "Add administrator"}</button>
                 </div>
-
-                <div className="divide-y divide-auth-border/60">
-                    {admins.map((admin, idx) => (
-                        <article
-                            key={admin.email}
-                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 hover:bg-auth-surface-muted/30 transition-colors duration-150"
-                        >
-                            <div className="flex items-center gap-4">
-                                <span className="grid size-9 place-items-center rounded-lg bg-[#dcefe4] text-auth-primary text-[10px] font-extrabold">
-                                    {admin.initials}
-                                </span>
-                                <div className="flex flex-col">
-                                    <strong className="text-[12px] font-extrabold text-auth-foreground">
-                                        {admin.name}
-                                    </strong>
-                                    <span className="text-[10px] text-auth-muted">{admin.email}</span>
-                                </div>
-                            </div>
-
-                            <div className="flex items-center justify-between sm:justify-end gap-8">
-                                <div className="flex flex-col sm:text-right">
-                                    <span className="text-[11px] font-bold text-auth-foreground">
-                                        {admin.role}
-                                    </span>
-                                    <span className="text-[9px] text-auth-subtle mt-0.5">{admin.access}</span>
-                                </div>
-
-                                {idx === 0 ? (
-                                    <span className="text-[10px] text-auth-subtle font-extrabold px-3 py-1.5 bg-auth-surface-muted rounded-lg select-none">
-                                        Locked
-                                    </span>
-                                ) : (
-                                    <button
-                                        className="h-[28px] px-3.5 rounded-md border border-auth-border bg-auth-surface text-[10px] font-extrabold text-red-700 transition-colors hover:border-red-300 hover:bg-red-50 dark:text-red-300 dark:hover:border-red-900 dark:hover:bg-red-950/30"
-                                        onClick={() => setAdmins((current) => current.filter((item) => item.email !== admin.email))}
-                                        type="button"
-                                    >
-                                        Remove
-                                    </button>
-                                )}
-                            </div>
+                {error && <p className="border-b border-red-200 bg-red-50 px-5 py-3 text-xs text-red-700">{error}</p>}
+                <div className="admin-manager-list">
+                    {loading ? <div className="admin-loading-state" role="status"><Loader2 className="animate-spin" size={18} /> Loading administrators...</div> : admins.map((admin) => (
+                        <article key={admin.id}>
+                            <span className="manager-avatar">{admin.avatarUrl ? <img src={admin.avatarUrl} alt="" /> : admin.initials}</span>
+                            <div className="manager-identity"><strong>{admin.name}</strong><small>{admin.email}</small></div>
+                            <div className="manager-role"><strong>{admin.isRoot ? "Locked full access" : "Editor admin"}</strong><span>{admin.isRoot ? "All users, admins, and audit history" : "View and edit user accounts"}</span></div>
+                            <span className="manager-active">● {admin.isRoot ? "Now" : "Active"}</span>
+                            {admin.isRoot ? <span className="locked-label">Locked</span> : <button className="manage-admin-button" type="button" onClick={() => setEditing(admin)}>Manage access</button>}
                         </article>
                     ))}
                 </div>
             </section>
 
-            {/* Auxiliary permission guidelines */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {[
-                    {
-                        title: "User manager system",
-                        icon: "users" as const,
-                        desc: "Authorized to view identities, toggle user badges, and clear verify flows.",
-                    },
-                    {
-                        title: "Support moderator system",
-                        icon: "shield" as const,
-                        desc: "Responsible for evaluating user reports, handling bans, and blocking content.",
-                    },
-                    {
-                        title: "Read-only auditor tool",
-                        icon: "audit" as const,
-                        desc: "Provides standard analyst viewing of security metrics and system logs.",
-                    },
-                ].map((role) => (
-                    <article
-                        key={role.title}
-                        className="flex gap-4 p-4 rounded-xl border border-auth-border bg-auth-surface/80 shadow-xs"
-                    >
-                        <span className="text-auth-primary mt-0.5">
-                            <AdminIcon name={role.icon} size={18} />
-                        </span>
-                        <div>
-                            <strong className="text-[11px] font-extrabold text-auth-foreground">
-                                {role.title}
-                            </strong>
-                            <p className="text-[10px] text-auth-subtle leading-relaxed mt-1">
-                                {role.desc}
-                            </p>
-                        </div>
-                    </article>
-                ))}
+            <div className="permission-cards">
+                <article><AdminIcon name="users" /><div><strong>Editor admin</strong><p>Can view users, update account states, and manage user access.</p></div></article>
+                <article><AdminIcon name="shield" /><div><strong>Viewer admin</strong><p>Can inspect users and activity without making changes.</p></div></article>
+                <article><AdminIcon name="audit" /><div><strong>Locked full access</strong><p>Permanent owner role with complete administrative access.</p></div></article>
             </div>
+
+            {showAdd && (
+                <div className="admin-access-modal">
+                    <header><div><span><AdminIcon name="users" /></span><p><strong>Add administrator</strong><small>Only verified users can be granted access.</small></p></div><button onClick={() => { setShowAdd(false); setEditing(null); }}>×</button></header>
+                    <label className="admin-global-search"><AdminIcon name="search" size={16} /><input autoFocus placeholder="Search verified users by name or email" value={search} onChange={(event) => { setSearch(event.target.value); setSelectedEmail(""); }} /></label>
+                    <div className="admin-manager-list">
+                        {candidates.map((candidate) => (
+                            <button className={selectedEmail === candidate.email ? "selected" : ""} key={candidate.id} onClick={() => setSelectedEmail(candidate.email)} type="button">
+                                <span className="manager-avatar">{candidate.initials}</span><span className="manager-identity"><strong>{candidate.name}</strong><small>{candidate.email}</small></span><AdminIcon name={selectedEmail === candidate.email ? "check" : "chevron"} size={15} />
+                            </button>
+                        ))}
+                    </div>
+                    {search && candidates.length === 0 && <p className="empty-state">No verified normal user matched this search.</p>}
+                    <div className="permission-picker"><span>ACCESS LEVEL</span><button className="active" type="button" onClick={() => toast.info("Access-level permissions are coming soon.")}><AdminIcon name="users" /><p><strong>Editor admin</strong><small>Permission controls are coming soon.</small></p><b><AdminIcon name="check" size={12} /></b></button><button type="button" onClick={() => toast.info("Access-level permissions are coming soon.")}><AdminIcon name="shield" /><p><strong>Viewer admin</strong><small>Permission controls are coming soon.</small></p></button></div>
+                    <footer><button className="admin-secondary" onClick={() => { setShowAdd(false); setEditing(null); }}>Cancel</button><button className="admin-primary" disabled={working} onClick={() => void addAdministrator()}>{working ? "Adding..." : "Add administrator"}</button></footer>
+                </div>
+            )}
+
+            {editing && editing !== "new" && !showAdd && (
+                <div className="admin-access-modal">
+                    <header><div><span><AdminIcon name="shield" /></span><p><strong>Manage access</strong><small>{editing.name} · {editing.email}</small></p></div><button onClick={() => setEditing(null)}>×</button></header>
+                    <div className="permission-picker"><span>ACCESS LEVEL</span><button className="active" type="button" onClick={() => toast.info("Access-level permissions are coming soon.")}><AdminIcon name="users" /><p><strong>Editor admin</strong><small>Can view and edit user accounts.</small></p><b><AdminIcon name="check" size={12} /></b></button><button type="button" onClick={() => toast.info("Access-level permissions are coming soon.")}><AdminIcon name="shield" /><p><strong>Viewer admin</strong><small>Can inspect users without making changes.</small></p></button></div>
+                    <button className="remove-admin-action" disabled={working} onClick={() => { setEditing(null); void removeAdministrator(editing); }}>Remove administrator access</button>
+                    <footer><button className="admin-secondary" onClick={() => setEditing(null)}>Cancel</button><button className="admin-primary" onClick={() => { toast.info("Access-level permissions are coming soon."); setEditing(null); }}>Save access</button></footer>
+                </div>
+            )}
         </section>
     );
 }
