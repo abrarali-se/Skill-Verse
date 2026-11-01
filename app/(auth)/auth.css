@@ -1787,6 +1787,11 @@ button {
     color: #a4b1aa;
   }
 
+  .auth-shell .auth-card [data-slot="field"] > .relative > span {
+    z-index: 10;
+    color: #71847a;
+  }
+
   .auth-name-fields {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1874,6 +1879,10 @@ button {
   .dark .auth-shell .auth-card input::placeholder,
   .dark .auth-shell .auth-card form button[data-slot="button"][data-variant="outline"] {
     color: #91a99b;
+  }
+
+  .dark .auth-shell .auth-card [data-slot="field"] > .relative > span {
+    color: #a9bdaf;
   }
 
   .dark .auth-shell .auth-card form > .auth-button:hover,

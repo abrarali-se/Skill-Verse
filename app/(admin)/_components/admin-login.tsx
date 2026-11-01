@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Brand } from "@/components/shared/brand";
 import { createClient } from "@/lib/client";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { Loader2 } from "lucide-react";
 
 interface AdminLoginProps {
     onAuthenticate: () => void;
@@ -15,9 +16,13 @@ export function AdminLogin({ onAuthenticate }: AdminLoginProps) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (loading) return;
+        setLoading(true);
+        setError("");
         const supabase = createClient();
         const { error: signInError } = await supabase.auth.signInWithPassword({
             email: email.trim(),
@@ -25,6 +30,7 @@ export function AdminLogin({ onAuthenticate }: AdminLoginProps) {
         });
 
         if (signInError) {
+            setLoading(false);
             setError(signInError.message);
             return;
         }
@@ -34,6 +40,7 @@ export function AdminLogin({ onAuthenticate }: AdminLoginProps) {
         });
         if (!sessionResponse.ok) {
             await supabase.auth.signOut();
+            setLoading(false);
             setError("Administrator access is required.");
             return;
         }
@@ -96,9 +103,10 @@ export function AdminLogin({ onAuthenticate }: AdminLoginProps) {
 
                     <button
                         className="admin-login-submit"
+                        disabled={loading}
                         type="submit"
                     >
-                        Sign in to admin panel
+                        {loading ? <><Loader2 className="animate-spin" size={17} /> Signing in...</> : "Sign in to admin panel"}
                     </button>
                 </form>
 

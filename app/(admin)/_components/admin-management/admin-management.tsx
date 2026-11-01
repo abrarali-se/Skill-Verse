@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AdminIcon } from "../admin-icon";
 import { type User } from "../data-store";
+import { Loader2 } from "lucide-react";
 
 interface AdminRecord {
     id: string;
@@ -25,25 +26,34 @@ export function AdminManagement({ onAdministratorChanged }: AdminManagementProps
     const [selectedEmail, setSelectedEmail] = useState("");
     const [error, setError] = useState("");
     const [working, setWorking] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [showAdd, setShowAdd] = useState(false);
     const [editing, setEditing] = useState<AdminRecord | "new" | null>(null);
 
     const loadData = useCallback(async () => {
-        const [adminsResponse, usersResponse] = await Promise.all([
-            fetch("/api/admin/administrators", { cache: "no-store" }),
-            fetch("/api/admin/users", { cache: "no-store" }),
-        ]);
-        const adminsBody = await adminsResponse.json().catch(() => null);
-        const usersBody = await usersResponse.json().catch(() => null);
-        if (!adminsResponse.ok) throw new Error(adminsBody?.error ?? "Unable to load administrators.");
-        if (!usersResponse.ok) throw new Error(usersBody?.error ?? "Unable to load eligible users.");
-        setAdmins(adminsBody as AdminRecord[]);
-        setUsers(usersBody as User[]);
+        setLoading(true);
+        try {
+            const [adminsResponse, usersResponse] = await Promise.all([
+                fetch("/api/admin/administrators", { cache: "no-store" }),
+                fetch("/api/admin/users", { cache: "no-store" }),
+            ]);
+            const adminsBody = await adminsResponse.json().catch(() => null);
+            const usersBody = await usersResponse.json().catch(() => null);
+            if (!adminsResponse.ok) throw new Error(adminsBody?.error ?? "Unable to load administrators.");
+            if (!usersResponse.ok) throw new Error(usersBody?.error ?? "Unable to load eligible users.");
+            setAdmins(adminsBody as AdminRecord[]);
+            setUsers(usersBody as User[]);
+        } finally {
+            setLoading(false);
+        }
     }, []);
 
     useEffect(() => {
         const timer = window.setTimeout(() => {
-            loadData().catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : "Unable to load administrators."));
+            loadData().catch((loadError: unknown) => {
+                setLoading(false);
+                setError(loadError instanceof Error ? loadError.message : "Unable to load administrators.");
+            });
         }, 0);
         return () => window.clearTimeout(timer);
     }, [loadData]);
@@ -129,11 +139,11 @@ export function AdminManagement({ onAdministratorChanged }: AdminManagementProps
             <section className="management-card">
                 <div className="card-heading">
                     <div><h2>Administrators</h2><p>Control who can manage users and which actions they can perform.</p></div>
-                    <button className="admin-primary" type="button" onClick={() => { setShowAdd(true); setEditing("new"); }}>Add administrator</button>
+                    <button className="admin-primary" disabled={loading || working} type="button" onClick={() => { setShowAdd(true); setEditing("new"); }}>{loading ? <><Loader2 className="animate-spin" size={14} /> Loading...</> : "Add administrator"}</button>
                 </div>
                 {error && <p className="border-b border-red-200 bg-red-50 px-5 py-3 text-xs text-red-700">{error}</p>}
                 <div className="admin-manager-list">
-                    {admins.map((admin) => (
+                    {loading ? <div className="admin-loading-state" role="status"><Loader2 className="animate-spin" size={18} /> Loading administrators...</div> : admins.map((admin) => (
                         <article key={admin.id}>
                             <span className="manager-avatar">{admin.avatarUrl ? <img src={admin.avatarUrl} alt="" /> : admin.initials}</span>
                             <div className="manager-identity"><strong>{admin.name}</strong><small>{admin.email}</small></div>

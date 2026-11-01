@@ -466,6 +466,25 @@
   background: var(--admin-soft) !important;
 }
 
+.admin-login-submit:disabled,
+.admin-primary:disabled,
+.admin-secondary:disabled,
+.admin-refresh-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.admin-login-submit,
+.admin-primary,
+.admin-secondary,
+.admin-refresh-button,
+.admin-access-modal footer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
 .admin-refresh-button:hover {
   color: var(--admin-green) !important;
   border-color: var(--admin-green) !important;
@@ -1953,4 +1972,3 @@
     right: 14px;
   }
 }
-
