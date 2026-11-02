@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminIcon } from "./admin-icon";
+import { toast } from "sonner";
 
 interface NotificationPanelProps {
     onClose: () => void;
@@ -43,48 +44,43 @@ export function NotificationPanel({ onClose }: NotificationPanelProps) {
             {/* Click-Out Panel Backdrop Overlay */}
             <button
                 aria-label="Close notification popover panel"
-                className="fixed inset-0 z-30 bg-transparent border-0 outline-none"
+                className="notification-backdrop"
                 onClick={onClose}
             />
 
-            <aside className="fixed top-14 right-4 lg:right-9 z-40 w-[350px] overflow-hidden rounded-xl border border-auth-border bg-auth-surface shadow-2xl animate-in fade-in zoom-in-95 duration-100">
-                <div className="flex items-center justify-between border-b border-auth-border p-4.5 bg-auth-surface">
-                    <div className="flex items-center gap-2">
-                        <strong className="text-[12px] font-black text-auth-foreground">
+            <aside className="notification-panel">
+                <div className="notification-head">
+                    <div>
+                        <strong>
                             Notifications
                         </strong>
-                        <span className="rounded-full bg-auth-primary-soft text-auth-primary text-[9px] font-bold px-2 py-0.5">
+                        <span>
                             3 new
                         </span>
                     </div>
-                    <button className="text-[10px] font-extrabold text-auth-primary hover:underline">
+                    <button onClick={() => toast.info("Notification read state is coming soon.")}>
                         Mark all read
                     </button>
                 </div>
 
-                <div className="divide-y divide-auth-border max-h-[360px] overflow-y-auto">
+                <div className="notification-list">
                     {items.map((item, idx) => (
                         <article
                             key={idx}
-                            className={`relative flex gap-3.5 p-4 transition-colors ${item.unread ? "bg-auth-primary-soft/30 dark:bg-auth-surface-muted/10" : ""
-                                }`}
+                            className={item.unread ? "unread" : ""}
                         >
-                            {item.unread && (
-                                <span className="absolute top-4.5 right-4 w-1.5 h-1.5 rounded-full bg-auth-primary" />
-                            )}
-
-                            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#e8f3ed] text-auth-primary">
+                            <span>
                                 <AdminIcon name={item.type} size={15} />
                             </span>
 
-                            <div className="flex flex-col gap-1 pr-3">
-                                <strong className="text-[11px] font-extrabold text-auth-foreground leading-snug">
+                            <div>
+                                <strong>
                                     {item.title}
                                 </strong>
-                                <p className="text-[10px] text-auth-muted leading-relaxed">
+                                <p>
                                     {item.desc}
                                 </p>
-                                <small className="text-[9px] text-auth-subtle font-medium mt-0.5">
+                                <small>
                                     {item.time}
                                 </small>
                             </div>
@@ -92,7 +88,7 @@ export function NotificationPanel({ onClose }: NotificationPanelProps) {
                     ))}
                 </div>
 
-                <button className="w-full h-10 border-t border-auth-border bg-auth-surface hover:bg-auth-surface-muted text-[10px] font-bold text-auth-primary transition-colors text-center">
+                <button className="view-notifications" onClick={() => toast.info("Notification history is coming soon.")}>
                     View notification history
                 </button>
             </aside>

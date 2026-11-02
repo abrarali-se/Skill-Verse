@@ -1,0 +1,1188 @@
+.admin-shell {
+  --admin-accent: #247b50;
+  --admin-accent-soft: #eaf4ed;
+  --admin-accent-line: #b9d8c5;
+  --admin-accent-strong: #1d6842;
+}
+
+.admin-shell .directory-tabs button.active {
+  color: var(--admin-accent);
+}
+
+.admin-shell .directory-tabs button.active::after {
+  background: var(--admin-accent);
+}
+
+.admin-shell .filter-button.active,
+.admin-shell .view-user-button {
+  border-color: var(--admin-accent-line);
+  color: var(--admin-accent-strong);
+  background: var(--admin-accent-soft);
+}
+
+.admin-shell .view-user-button:hover,
+.admin-shell .filter-button.active:hover {
+  border-color: var(--admin-accent);
+  color: var(--admin-accent-strong);
+  background: #dcefe4;
+}
+
+.admin-shell .user-cell strong {
+  color: #26384a;
+  font-family: "Inter", "Segoe UI", sans-serif;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.admin-shell .user-cell strong i {
+  color: #fff;
+  background: var(--admin-accent);
+}
+
+.admin-shell .user-cell small {
+  color: #738196;
+  font-family: "Inter", "Segoe UI", sans-serif;
+  font-size: 10px;
+}
+
+.admin-shell .user-drawer {
+  inset: 74px 0 12px auto;
+  height: auto;
+  border-top: 1px solid var(--admin-line);
+  border-bottom: 1px solid var(--admin-line);
+  border-radius: 20px 0 0 20px;
+  overscroll-behavior: contain;
+}
+
+.admin-shell .drawer-head {
+  height: 66px;
+  font-size: 15px;
+}
+
+.admin-shell .drawer-head button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--admin-line);
+  border-radius: 9px;
+  padding: 0;
+  color: var(--admin-muted);
+  background: var(--admin-soft);
+  font-size: 27px;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+
+.admin-shell .drawer-head button:hover {
+  border-color: var(--admin-accent, #247b50);
+  color: var(--admin-accent, #247b50);
+  background: var(--admin-accent-soft, #eaf4ed);
+  transform: scale(1.04);
+}
+
+.admin-shell .drawer-profile h2 {
+  color: #26384a;
+  font-family: "Inter", "Segoe UI", sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.admin-shell .drawer-profile p {
+  color: #718096;
+  font-size: 13px;
+}
+
+.admin-shell .drawer-profile-state,
+.admin-shell .admin-status,
+.admin-shell .role-badge {
+  font-size: 10px;
+}
+
+.admin-shell .drawer-health > div {
+  min-height: 58px;
+  padding: 12px;
+}
+
+.admin-shell .drawer-health span,
+.admin-shell .drawer-health small,
+.admin-shell .user-facts dt {
+  font-size: 10px;
+}
+
+.admin-shell .drawer-health strong,
+.admin-shell .user-facts dd {
+  font-size: 12px;
+}
+
+.admin-shell .user-facts div {
+  padding: 9px 0;
+  font-size: 12px;
+}
+
+.admin-shell .drawer-trust > div:first-child {
+  font-size: 12px;
+}
+
+.admin-shell .drawer-trust > div strong {
+  color: var(--admin-accent);
+  font-size: 19px;
+}
+
+.admin-shell .score-breakdown b,
+.admin-shell .score-breakdown i,
+.admin-shell .drawer-trust p {
+  font-size: 10px;
+}
+
+.admin-shell .score-breakdown span {
+  border: 1px solid #e0ebe3;
+  background: #f6faf7;
+}
+
+.admin-shell .score-breakdown i {
+  color: var(--admin-accent);
+}
+
+.admin-shell .drawer-section-title span {
+  font-size: 13px;
+}
+
+.admin-shell .drawer-section-title button {
+  color: var(--admin-accent);
+  font-size: 11px;
+}
+
+.admin-shell .security-section strong,
+.admin-shell .activity-section strong,
+.admin-shell .drawer-warning strong {
+  font-size: 11px;
+}
+
+.admin-shell .security-section small,
+.admin-shell .activity-section small,
+.admin-shell .drawer-warning p span {
+  font-size: 10px;
+}
+
+.admin-shell .security-section > div > b {
+  color: var(--admin-accent);
+  font-size: 10px;
+}
+
+.admin-shell .security-section > div > b.secure {
+  color: var(--admin-accent);
+}
+
+.admin-shell .activity-dot.green {
+  border-color: #b9d8c5;
+  background: var(--admin-accent);
+}
+
+.admin-shell .activity-dot.violet {
+  border-color: #d7e7dc;
+  background: #5f9273;
+}
+
+.admin-shell .drawer-actions > button {
+  font-size: 12px;
+}
+
+.dark .admin-shell .directory-tabs button.active {
+  color: #d5dbe3;
+}
+
+.dark .admin-shell .directory-tabs button.active::after {
+  background: #d5dbe3;
+}
+
+.dark .admin-shell .filter-button.active,
+.dark .admin-shell .view-user-button {
+  border-color: #56616d;
+  color: #edf1f5;
+  background: #101820;
+}
+
+.dark .admin-shell .view-user-button:hover,
+.dark .admin-shell .filter-button.active:hover {
+  border-color: #8d99a6;
+  color: #fff;
+  background: #202a35;
+}
+
+.dark .admin-shell .user-cell strong,
+.dark .admin-shell .drawer-profile h2 {
+  color: #f0f4f8;
+}
+
+.dark .admin-shell .user-cell strong i {
+  color: #0c1218;
+  background: #d5dbe3;
+}
+
+.dark .admin-shell .user-cell small,
+.dark .admin-shell .drawer-profile p {
+  color: #a9b8c5;
+}
+
+.dark .admin-shell .user-drawer {
+  border-top-color: #304454;
+  border-bottom-color: #304454;
+  background: #142532;
+}
+
+.dark .admin-shell .drawer-trust > div strong,
+.dark .admin-shell .drawer-section-title button,
+.dark .admin-shell .security-section > div > b,
+.dark .admin-shell .security-section > div > b.secure {
+  color: #d5dbe3;
+}
+
+.dark .admin-shell .score-breakdown span {
+  border-color: #34414d;
+  background: #101820;
+}
+
+.dark .admin-shell .score-breakdown i {
+  color: #d5dbe3;
+}
+
+.dark .admin-shell .activity-dot.green {
+  border-color: #56616d;
+  background: #d5dbe3;
+}
+
+.dark .admin-shell .advanced-filters > button,
+.dark .admin-shell .advanced-filters > button:hover {
+  color: #c5d0da;
+}
+
+.dark .admin-shell .drawer-profile-state.state-complete,
+.dark .admin-shell .user-facts .fact-good {
+  color: #d5dbe3;
+}
+
+.dark .admin-shell .drawer-health span,
+.dark .admin-shell .drawer-health strong,
+.dark .admin-shell .drawer-health small {
+  color: #aebdca;
+}
+
+.dark .admin-shell .drawer-health strong {
+  font-weight: 600;
+}
+
+.dark .admin-shell .drawer-profile-state.state-complete {
+  border-color: #52616e;
+  background: #202a35;
+}
+
+.audit-view .audit-heading {
+  gap: 16px;
+}
+
+.audit-view .audit-heading p {
+  margin: 4px 0 0;
+  color: var(--admin-muted);
+  font-size: 11px;
+}
+
+.audit-view .audit-entries {
+  display: grid;
+}
+
+.audit-view .audit-entries article {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.5fr) minmax(150px, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid var(--admin-line);
+  padding: 17px 20px;
+  transition: background 160ms ease;
+}
+
+.audit-view .audit-entries article:hover {
+  background: var(--admin-soft);
+}
+
+.audit-entry-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #cfe1d7;
+  border-radius: 10px;
+  color: #247b50;
+  background: #eaf4ed;
+}
+
+.audit-entry-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.audit-entry-main strong {
+  overflow: hidden;
+  color: var(--admin-ink);
+  font-size: 12px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audit-entry-main span,
+.audit-entry-actor,
+.audit-view time {
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.audit-entry-actor b {
+  color: var(--admin-ink);
+  font-weight: 600;
+}
+
+.audit-view time {
+  white-space: nowrap;
+}
+
+.audit-footnote {
+  border-top: 1px solid var(--admin-line);
+  margin: 0;
+  padding: 13px 20px;
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.dark .admin-shell .audit-view .audit-entry-icon {
+  border-color: #3a5264;
+  color: #d5dbe3;
+  background: #202a35;
+}
+
+.dark .admin-shell .audit-view .audit-entries article:hover {
+  background: #1b2b38;
+}
+
+@media (max-width: 760px) {
+  .audit-view .audit-entries article {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .audit-entry-actor {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .audit-view .audit-heading {
+    align-items: flex-start;
+  }
+
+  .audit-view .audit-entries article {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .audit-view time {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-shell .user-drawer {
+    inset: 62px 0 0;
+    width: 100%;
+    border-radius: 0;
+  }
+}
+
+/* Administrator dialogs use the reference green palette in light mode. */
+.admin-shell .admin-access-modal {
+  border-color: #d7e5dc;
+  color: #26372e;
+  background: #fffdf9;
+}
+
+.admin-shell .admin-access-modal header {
+  border-color: #e2e8e4;
+}
+
+.admin-shell .admin-access-modal header > div > span {
+  color: #fff;
+  background: #247b50;
+}
+
+.admin-shell .admin-access-modal header strong {
+  color: #26372e;
+}
+
+.admin-shell .admin-access-modal .admin-manager-list > button {
+  border-color: #dce4df;
+  color: #26372e;
+  background: #fff;
+}
+
+.admin-shell .admin-access-modal .admin-manager-list > button:hover,
+.admin-shell .admin-access-modal .admin-manager-list > button.selected {
+  border-color: #78ae90;
+  background: #f2f8f4;
+}
+
+.admin-shell .admin-access-modal .admin-manager-list > button > svg {
+  color: #357b54;
+}
+
+.admin-shell .admin-access-modal .permission-picker > button {
+  border-color: #dce4df;
+  color: #26372e;
+  background: #fff;
+}
+
+.admin-shell .admin-access-modal .permission-picker > button.active {
+  border-color: #78ae90;
+  background: #f2f8f4;
+  box-shadow: 0 0 0 3px rgba(54, 126, 84, 0.07);
+}
+
+.admin-shell .admin-access-modal .permission-picker button > i {
+  color: #317b55;
+  background: #e7f3eb;
+}
+
+.admin-shell .admin-access-modal .permission-picker button > b {
+  color: #fff;
+  background: #35825a;
+}
+
+.dark .admin-shell .admin-access-modal {
+  border-color: #3a5264;
+  color: #edf2f7;
+  background: #142532;
+}
+
+.dark .admin-shell .admin-access-modal header {
+  border-color: #304454;
+}
+
+.dark .admin-shell .admin-access-modal header strong {
+  color: #edf2f7;
+}
+
+.dark .admin-shell .admin-access-modal .admin-manager-list > button,
+.dark .admin-shell .admin-access-modal .permission-picker > button {
+  border-color: #3a5264;
+  color: #e7eef3;
+  background: #1b2b38;
+}
+
+.dark .admin-shell .admin-access-modal .admin-manager-list > button:hover,
+.dark .admin-shell .admin-access-modal .admin-manager-list > button.selected,
+.dark .admin-shell .admin-access-modal .permission-picker > button.active {
+  border-color: #8d9cf2;
+  background: #293d59;
+}
+
+.dark .admin-shell .admin-access-modal .admin-manager-list > button > svg {
+  color: #b7c1ff;
+}
+
+.dark .admin-shell .admin-access-modal .permission-picker button > i {
+  color: #b7c1ff;
+  background: #293758;
+}
+
+.dark .admin-shell .admin-access-modal .permission-picker button > b {
+  color: #121b31;
+  background: #8d9cf2;
+}
+
+/* Keep every drawer label neutral in the dark theme. */
+.dark .admin-shell .user-drawer {
+  border-radius: 20px 0 0 20px !important;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top-color: #304454;
+  border-bottom-color: #304454;
+  background: #142532;
+}
+
+.dark .admin-shell .drawer-trust {
+  border-color: #304454;
+  background: linear-gradient(145deg, #1b2f3c, #142532);
+}
+
+.dark .admin-shell .drawer-trust > div:first-child,
+.dark .admin-shell .drawer-trust > div:first-child span,
+.dark .admin-shell .drawer-trust > div strong,
+.dark .admin-shell .drawer-trust p,
+.dark .admin-shell .score-breakdown b {
+  color: #c5d0da;
+}
+
+.dark .admin-shell .drawer-trust > div strong small {
+  color: #8fa1af;
+}
+
+.dark .admin-shell .score-breakdown span {
+  border-color: #34414d;
+  background: #101820;
+}
+
+.dark .admin-shell .score-breakdown i {
+  color: #e1e7ec;
+}
+
+.dark .admin-shell .drawer-section-title span,
+.dark .admin-shell .security-section strong,
+.dark .admin-shell .activity-section strong,
+.dark .admin-shell .drawer-warning strong {
+  color: #edf2f6;
+}
+
+.dark .admin-shell .drawer-section-title button,
+.dark .admin-shell .security-section > div > b,
+.dark .admin-shell .security-section > div > b.secure,
+.dark .admin-shell .activity-section small,
+.dark .admin-shell .security-section small,
+.dark .admin-shell .drawer-warning p span {
+  color: #aebdca;
+}
+
+.dark .admin-shell .drawer-head button {
+  border-color: #3a5264;
+  color: #c5d0da;
+  background: #1b2f3c;
+}
+
+.dark .admin-shell .drawer-head button:hover {
+  border-color: #8d99a6;
+  color: #f3f6f8;
+  background: #202a35;
+}
+
+.dark .admin-shell .security-section > div > svg,
+.dark .admin-shell .security-section > div > span > svg {
+  color: #c3ced7;
+}
+
+@media (max-width: 640px) {
+  .dark .admin-shell .user-drawer {
+    border-radius: 0 !important;
+  }
+}
+
+.dark .admin-shell .admin-global-search input,
+.dark .admin-shell .admin-search input,
+.dark .admin-shell .filter-selects select,
+.dark .admin-shell .filter-button,
+.dark .admin-shell .export-button {
+  border-color: #3a5660;
+  color: #e6f0f2;
+  background: #1d3039;
+}
+
+.dark .admin-shell .admin-global-search input::placeholder,
+.dark .admin-shell .admin-search input::placeholder {
+  color: #93aab1;
+}
+
+.dark .admin-shell .admin-search svg,
+.dark .admin-shell .admin-global-search svg {
+  color: #9bb9c2;
+}
+
+.dark .admin-shell .admin-topbar {
+  border-color: #344d59;
+  background: rgba(14, 27, 34, 0.96);
+}
+
+.dark .admin-shell .management-card,
+.dark .admin-shell .admin-stats article,
+.dark .admin-shell .admin-table,
+.dark .admin-shell .results-meta {
+  border-color: #344d59;
+  background: #172a33;
+}
+
+.dark .admin-shell .admin-table th {
+  color: #a9c0c6;
+  background: #1c343e;
+}
+
+.dark .admin-shell .admin-table td {
+  border-color: #304852;
+}
+
+.dark .admin-shell .admin-table tbody tr:hover,
+.dark .admin-shell .admin-table tbody tr.selected {
+  background: #23404a;
+}
+
+.dark .admin-shell .admin-primary {
+  border-color: #6daebf;
+  color: #10232b;
+  background: #79b7c8;
+}
+
+.dark .admin-shell .admin-primary:hover {
+  background: #91cad7;
+}
+
+.dark .admin-shell .filter-button:hover,
+.dark .admin-shell .export-button:hover,
+.dark .admin-shell .view-user-button:hover {
+  border-color: #79b7c8;
+  color: #d7f0f4;
+  background: #294752;
+}
+
+.dark .admin-shell .advanced-filters {
+  border-color: #344d59;
+  background: #14262e;
+}
+
+.dark .admin-shell .advanced-filters select {
+  border-color: #3a5660;
+  color: #e6f0f2;
+  background-color: #1d3039;
+}
+
+.dark .admin-shell .notification-panel {
+  border-color: #344d59;
+  background: #172a33;
+}
+
+.dark .admin-shell .notification-head,
+.dark .admin-shell .notification-list article,
+.dark .admin-shell .view-notifications {
+  border-color: #344d59;
+  background: #172a33;
+}
+
+.dark .admin-shell .notification-list article.unread {
+  background: #203b45;
+}
+
+.dark .admin-shell .notification-list strong {
+  color: #f0f6f7;
+}
+
+.dark .admin-shell .notification-list p {
+  color: #c0d0d4;
+}
+
+.dark .admin-shell .notification-list small {
+  color: #9eb4ba;
+}
+
+.dark .admin-shell .notification-head button,
+.dark .admin-shell .view-notifications {
+  color: #91d0dc;
+}
+
+.dark .admin-shell .notification-list article > span {
+  color: #9bc8d4;
+  background: #294752;
+}
+
+.dark .admin-shell .pagination button {
+  border-color: #3a5660;
+  color: #c7d9de;
+  background: #1d3039;
+}
+
+.dark .admin-shell .pagination button.active {
+  border-color: #79b7c8;
+  color: #10232b;
+  background: #79b7c8;
+}
+
+.dark .admin-shell .verification-stack .verified,
+.dark .admin-shell .user-cell strong i {
+  color: #fff;
+  background: #6277a8;
+}
+
+@media (max-width: 760px) {
+  .admin-main {
+    padding-top: 62px;
+  }
+
+  .admin-topbar {
+    right: 0;
+    left: 0;
+  }
+}
+
+.admin-modal-backdrop { position: fixed; z-index: 70; inset: 0; border: 0; background: rgba(13,28,21,.38); backdrop-filter: blur(3px); animation: admin-fade-in 170ms ease both; }
+.admin-access-modal { position: fixed; z-index: 71; top: 50%; left: 50%; width: min(500px, calc(100vw - 28px)); border: 1px solid var(--admin-line); border-radius: 20px; padding: 24px; color: var(--admin-ink); background: #fff; box-shadow: 0 30px 80px rgba(16,45,29,.2); transform: translate(-50%,-50%); animation: admin-modal-in 210ms cubic-bezier(.2,.8,.2,1) both; }
+.admin-access-modal > header { display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 1px solid var(--admin-line); padding-bottom: 17px; }
+.admin-access-modal header > div { display: flex; align-items: center; gap: 11px; }
+.admin-access-modal header > div > span { display: grid; width: 42px; height: 42px; border-radius: 12px; color: #fff; background: #287a52; place-items: center; }
+.admin-access-modal header p { display: grid; gap: 3px; margin: 0; }
+.admin-access-modal header strong { font-size: 15px; }
+.admin-access-modal header small { color: var(--admin-muted); }
+.admin-access-modal header > button { border: 0; color: var(--admin-muted); background: transparent; font-size: 24px; }
+.admin-invite-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0; }
+.admin-invite-fields label { display: grid; gap: 6px; color: #52635a; font-size: 11px; font-weight: 700; }
+.admin-invite-fields input { height: 42px; outline: 0; border: 1px solid var(--admin-line); border-radius: 9px; padding: 0 11px; color: var(--admin-ink); background: var(--admin-soft); }
+.selected-admin-summary { display: flex; align-items: center; gap: 10px; margin: 18px 0; border-radius: 11px; padding: 12px; background: var(--admin-soft); }
+.selected-admin-summary p { display: grid; gap: 2px; margin: 0; }
+.permission-picker { display: grid; gap: 8px; }
+.permission-picker > span { color: var(--admin-muted); font-size: 9px; font-weight: 800; letter-spacing: .7px; }
+.permission-picker > button { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 11px; border: 1px solid var(--admin-line); border-radius: 12px; padding: 13px; color: var(--admin-ink); background: #fff; text-align: left; }
+.permission-picker > button.active { border-color: #78ae90; background: #f2f8f4; box-shadow: 0 0 0 3px rgba(54,126,84,.07); }
+.permission-picker button > i { display: grid; width: 37px; height: 37px; border-radius: 10px; color: #317b55; background: #e7f3eb; place-items: center; }
+.permission-picker button p { display: grid; gap: 3px; margin: 0; }
+.permission-picker button strong { font-size: 12px; }
+.permission-picker button small { color: var(--admin-muted); }
+.permission-picker button > b { display: grid; width: 19px; height: 19px; border-radius: 50%; color: #fff; background: #35825a; place-items: center; }
+.remove-admin-action { margin-top: 14px; border: 0; padding: 0; color: #ad5148; background: transparent; font-size: 11px; font-weight: 700; }
+.admin-access-modal > footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; border-top: 1px solid var(--admin-line); padding-top: 16px; }
+.dark .admin-shell .admin-access-modal { background: #223029; }
+.dark .admin-shell .permission-picker > button { color: var(--admin-ink); background: #293a32; }
+.dark .admin-shell .permission-picker > button.active { border-color: #5ba17a; background: #294437; }
+.dark .admin-shell input,
+.dark .admin-shell select { color: #edf4f0 !important; border-color: #405249 !important; background: #293a32 !important; }
+.dark .admin-shell input::placeholder { color: #99aaa1 !important; }
+@keyframes admin-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes admin-modal-in { from { opacity: 0; transform: translate(-50%,-47%) scale(.98); } to { opacity: 1; transform: translate(-50%,-50%) scale(1); } }
+
+@media (max-width: 560px) {
+  .admin-shell button,
+  .admin-shell input,
+  .admin-shell select { font-size: 13px; }
+  .admin-shell small { font-size: 11px; }
+  .admin-shell .page-heading h1 { font-size: 30px; }
+  .admin-invite-fields { grid-template-columns: 1fr; }
+  .admin-access-modal { border-radius: 17px; padding: 19px; }
+}
+
+/* Complete notification theming */
+.dark .admin-shell .notification-head,
+.dark .admin-shell .notification-list article,
+.dark .admin-shell .notification-list article.unread,
+.dark .admin-shell .view-notifications {
+  color: var(--admin-ink);
+  border-color: var(--admin-line);
+  background: #223029;
+}
+
+.dark .admin-shell .notification-list article.unread {
+  background: #263a31;
+}
+
+.dark .admin-shell .notification-list strong,
+.dark .admin-shell .notification-head strong {
+  color: #f0f5f2;
+}
+
+.dark .admin-shell .notification-list p {
+  color: #b4c1ba;
+}
+
+.dark .admin-shell .notification-list small {
+  color: #91a098;
+}
+
+.dark .admin-shell .notification-list article > span {
+  color: #72c596;
+  background: #2b493a;
+}
+
+.dark .admin-shell .notification-head button,
+.dark .admin-shell .view-notifications {
+  color: #72c596;
+}
+
+.admin-shell[data-theme="light"] .notification-panel {
+  color: #26382f;
+  background: #fff;
+}
+
+.admin-shell[data-theme="light"] .notification-head,
+.admin-shell[data-theme="light"] .notification-list article,
+.admin-shell[data-theme="light"] .view-notifications {
+  background: #fff;
+}
+
+.admin-shell[data-theme="light"] .notification-list article.unread {
+  background: #f4faf6;
+}
+
+/* Final dark workspace palette. The navigation keeps its green brand surface; the
+   workspace uses navy, slate, and indigo for clearer separation. */
+.dark .admin-shell {
+  --admin-ink: #edf2f7;
+  --admin-muted: #9eacba;
+  --admin-line: #304454;
+  --admin-soft: #1b2b38;
+  --admin-green: #8d9cf2;
+  color: #edf2f7;
+  background: #0c1721;
+}
+
+.dark .admin-shell .admin-topbar {
+  border-color: #304454;
+  background: rgba(12, 23, 33, 0.97);
+}
+
+.dark .admin-shell .admin-global-search input,
+.dark .admin-shell .admin-search input,
+.dark .admin-shell .filter-selects select,
+.dark .admin-shell .filter-button,
+.dark .admin-shell .export-button,
+.dark .admin-shell input,
+.dark .admin-shell select {
+  border-color: #3a5264 !important;
+  color: #edf2f7 !important;
+  background-color: #1b2b38 !important;
+}
+
+.dark .admin-shell .admin-global-search input::placeholder,
+.dark .admin-shell .admin-search input::placeholder {
+  color: #91a5b4;
+}
+
+.dark .admin-shell .admin-global-search svg,
+.dark .admin-shell .admin-search svg {
+  color: #a9bac8;
+}
+
+.dark .admin-shell .management-card,
+.dark .admin-shell .admin-stats article,
+.dark .admin-shell .admin-table,
+.dark .admin-shell .results-meta {
+  border-color: #304454;
+  background: #142532;
+}
+
+.dark .admin-shell .admin-table th {
+  color: #aebdca;
+  background: #1a3442;
+}
+
+.dark .admin-shell .admin-table td,
+.dark .admin-shell .admin-table th,
+.dark .admin-shell .directory-tabs,
+.dark .admin-shell .pagination {
+  border-color: #304454;
+}
+
+.dark .admin-shell .admin-table tbody tr:hover,
+.dark .admin-shell .admin-table tbody tr.selected {
+  background: #203b4b;
+}
+
+.dark .admin-shell .page-heading > div > span,
+.dark .admin-shell .directory-tabs button.active,
+.dark .admin-shell .topbar-access small {
+  color: #a8b5ff;
+}
+
+.dark .admin-shell .admin-primary {
+  border-color: #a8b5ff;
+  color: #121b31;
+  background: #8d9cf2;
+  box-shadow: 0 8px 20px rgba(141, 156, 242, 0.16);
+}
+
+.dark .admin-shell .admin-primary:hover {
+  background: #a8b5ff;
+}
+
+.dark .admin-shell .filter-button:hover,
+.dark .admin-shell .export-button:hover,
+.dark .admin-shell .view-user-button:hover {
+  border-color: #8d9cf2;
+  color: #e7eaff;
+  background: #293d59;
+}
+
+.dark .admin-shell .advanced-filters {
+  border-color: #304454;
+  background: #10202c;
+}
+
+.dark .admin-shell .advanced-filters select {
+  border-color: #3a5264 !important;
+  background-color: #1b2b38 !important;
+}
+
+.dark .admin-shell .admin-status.status-active {
+  color: #8fd0df;
+}
+
+.dark .admin-shell .admin-status.status-active i {
+  background: #8fd0df;
+}
+
+.dark .admin-shell .profile-completion progress::-webkit-progress-value,
+.dark .admin-shell .profile-completion progress::-moz-progress-bar {
+  background: #d7a24e;
+}
+
+.dark .admin-shell .trust-score progress::-webkit-progress-value,
+.dark .admin-shell .trust-score progress::-moz-progress-bar {
+  background: #d77878;
+}
+
+.dark .admin-shell .pagination button {
+  border-color: #3a5264;
+  color: #c4d1dc;
+  background: #1b2b38;
+}
+
+.dark .admin-shell .pagination button.active {
+  border-color: #8d9cf2;
+  color: #121b31;
+  background: #8d9cf2;
+}
+
+.dark .admin-shell .notification-panel {
+  border-color: #304454;
+  background: #142532;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+}
+
+.dark .admin-shell .notification-head,
+.dark .admin-shell .notification-list article,
+.dark .admin-shell .view-notifications {
+  border-color: #304454;
+  background: #142532;
+}
+
+.dark .admin-shell .notification-list article.unread {
+  background: #1c3442;
+}
+
+.dark .admin-shell .notification-list strong,
+.dark .admin-shell .notification-head strong {
+  color: #f1f5f8;
+}
+
+.dark .admin-shell .notification-list p {
+  color: #c3d0da;
+}
+
+.dark .admin-shell .notification-list small {
+  color: #9eb0bd;
+}
+
+.dark .admin-shell .notification-list article > span {
+  color: #b7c1ff;
+  background: #293758;
+}
+
+.dark .admin-shell .notification-head button,
+.dark .admin-shell .view-notifications {
+  color: #b7c1ff;
+}
+
+.dark .admin-shell .notification-list article.unread::after {
+  background: #a8b5ff;
+}
+
+.dark .admin-shell .user-cell strong i,
+.dark .admin-shell .verification-stack .verified {
+  color: #fff;
+  background: #687ac0;
+}
+
+.dark .admin-shell .user-drawer {
+  border-color: #304454;
+  background: #142532;
+}
+
+.dark .admin-shell .drawer-trust,
+.dark .admin-shell .drawer-health > div,
+.dark .admin-shell .security-section > div:not(.drawer-section-title) {
+  border-color: #304454;
+  background: #1b2f3c;
+}
+
+.dark .admin-shell .export-menu {
+  border-color: #3a5264;
+  background: #1b2b38;
+}
+
+.dark .admin-shell .export-menu button {
+  color: #d6e0e8;
+}
+
+.dark .admin-shell .export-menu button:hover {
+  color: #eef0ff;
+  background: #293d59;
+}
+
+.dark .admin-shell .root-admin-card,
+.dark .admin-shell .permission-cards article,
+.dark .admin-shell .admin-manager-list article {
+  border-color: #304454;
+  background: #142532;
+}
+
+.dark .admin-shell .root-admin-card {
+  background: linear-gradient(110deg, #1a3442, #142532);
+}
+
+.dark .admin-shell .root-admin-icon {
+  color: #121b31;
+  background: #8d9cf2;
+}
+
+.dark .admin-shell .root-admin-card > div:nth-child(2) > span,
+.dark .admin-shell .permission-cards article > svg {
+  color: #a8b5ff;
+}
+
+.dark .admin-shell .protected-badge {
+  color: #cbd2ff;
+  background: #293758;
+}
+
+.dark .admin-shell .manager-role span,
+.dark .admin-shell .manager-identity small,
+.dark .admin-shell .permission-cards p {
+  color: #9eacba;
+}
+
+.dark .admin-shell .manage-admin-button,
+.dark .admin-shell .locked-label {
+  border-color: #3a5264;
+  color: #d6e0e8;
+  background: #1b2b38;
+}
+
+.dark .admin-shell .manage-admin-button:hover {
+  border-color: #8d9cf2;
+  color: #eef0ff;
+  background: #293d59;
+}
+
+/* Final account, modal, and control corrections */
+.admin-sidebar-footer > button.admin-user {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 10px 8px;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.admin-sidebar-footer > button.admin-user:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.admin-sidebar-footer > button.admin-user > div {
+  min-width: 0;
+  text-align: left;
+}
+
+.admin-sidebar-footer > button.admin-user strong,
+.admin-sidebar-footer > button.admin-user small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar-actions > button.admin-refresh-button {
+  display: inline-flex !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-height: 34px;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  box-sizing: border-box;
+  margin: 0;
+  overflow: visible;
+  padding: 0 !important;
+  line-height: 0;
+}
+
+.topbar-actions > button.admin-refresh-button svg {
+  display: block;
+  flex: 0 0 auto;
+  margin: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.topbar-actions > button.admin-refresh-button.is-refreshing svg {
+  animation: admin-refresh-spin 900ms linear infinite;
+}
+
+.admin-access-modal {
+  color: #263b4a;
+  background: #f8fafc;
+}
+
+.admin-access-modal header > div > span {
+  color: #fff;
+  background: #6277a8;
+}
+
+.permission-picker > button.active {
+  border-color: #7487cf;
+  background: #eef1ff;
+}
+
+.permission-picker button > i {
+  color: #6277a8;
+  background: #e7ebfa;
+}
+
+.permission-picker button > b {
+  color: #fff;
+  background: #6277a8;
+}
+
+.dark .admin-shell .admin-sidebar-footer > button.admin-user {
+  border-color: #304454;
+  background: #172a39;
+}
+
+.dark .admin-shell .admin-sidebar-footer > button.admin-user:hover {
+  border-color: #6277a8;
+  background: #203b4b;
+}
+
+.dark .admin-shell .admin-access-modal {
+  border-color: #3a5264;
+  color: #edf2f7;
+  background: #142532;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+}
+
+.dark .admin-shell .admin-access-modal header > div > span {
+  color: #121b31;
+  background: #8d9cf2;
+}
+
+.dark .admin-shell .permission-picker > button.active {
+  border-color: #8d9cf2;
+  background: #293d59;
+}
+
+.dark .admin-shell .permission-picker button > i {
+  color: #b7c1ff;
+  background: #293758;
+}
+
+.dark .admin-shell .permission-picker button > b {
+  color: #121b31;
+  background: #8d9cf2;
+}

@@ -11,8 +11,8 @@ export function ModerationView({ onSelect }: { onSelect: (user: User) => void })
     };
 
     return (
-        <section className="overflow-hidden rounded-xl border border-auth-border bg-auth-surface shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 p-5 border-b border-auth-border bg-auth-surface">
+        <section className="management-card overflow-hidden rounded-xl border border-auth-border bg-auth-surface shadow-sm">
+            <div className="card-heading flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 p-5 border-b border-auth-border bg-auth-surface">
                 <div>
                     <h2 className="font-heading text-base font-black text-auth-foreground">
                         Open Report Incidents
@@ -21,18 +21,18 @@ export function ModerationView({ onSelect }: { onSelect: (user: User) => void })
                         Manage flagged profiles, user reports, and platform restrictions to maintain learning community standards.
                     </p>
                 </div>
-                <span className="self-start sm:self-auto px-3 py-1 rounded-full bg-[#fff5df] text-[#9b6c21] text-[9px] font-extrabold uppercase tracking-wide">
+                <span>
                     {flagged.length} open report case
                 </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-5 bg-auth-surface-muted/30">
+            <div className="moderation-grid grid grid-cols-1 md:grid-cols-2 gap-4 p-5 bg-auth-surface-muted/30">
                 {flagged.map((user) => (
                     <article
                         key={user.id}
-                        className="flex flex-col p-5 rounded-xl border border-auth-border bg-auth-surface shadow-xs"
+                        className="moderation-grid flex flex-col p-5 rounded-xl border border-auth-border bg-auth-surface shadow-xs"
                     >
-                        <div className="flex items-center justify-between pb-3 border-b border-auth-border/50 mb-4">
+                        <div className="case-top flex items-center justify-between pb-3 border-b border-auth-border/50 mb-4">
                             <span className="text-[9px] font-extrabold tracking-widest text-auth-subtle">
                                 INCIDENT ID #SV-1842
                             </span>

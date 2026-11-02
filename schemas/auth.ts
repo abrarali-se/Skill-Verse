@@ -1,7 +1,8 @@
 import * as z from 'zod';
 
 export const signUpSchema = z.object({
-  fullName: z.string().min(2, "Name is too short"),
+  firstName: z.string().trim().min(1, "First name is required"),
+  lastName: z.string().trim().min(1, "Last name is required"),
    email: z.string().email('Please enter a valid email address'),
   password: z
     .string()

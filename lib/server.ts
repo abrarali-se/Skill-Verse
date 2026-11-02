@@ -22,7 +22,7 @@ export async function createClient() {
               cookieStore.set(name, value, options)
             )
           } catch {
-           console.error("Failed to set cookies in the cookie store.")
+            // Server Components cannot mutate the request cookie store.
           }
         },
       },

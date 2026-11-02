@@ -26,11 +26,11 @@ export function ThemeToggle() {
       onValueChange={setTheme} 
       className="w-auto"
     >
-      <TabsList className="flex h-9 items-center gap-1 rounded-full border border-border/50 bg-background/50 p-1 backdrop-blur-sm">
+      <TabsList className="theme-toggle-list flex h-9 items-center gap-1 rounded-full border border-border/50 bg-background/50 p-1 backdrop-blur-sm">
         <TabsTrigger
           value="light"
           className={cn(
-            "flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 data-[state=active]:bg-muted data-[state=active]:shadow-sm",
+            "theme-toggle-trigger flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 data-[state=active]:bg-muted data-[state=active]:shadow-sm",
             "hover:bg-muted/50 hover:text-foreground"
           )}
           aria-label="Light theme"
@@ -41,7 +41,7 @@ export function ThemeToggle() {
         <TabsTrigger
           value="dark"
           className={cn(
-            "flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 data-[state=active]:bg-muted data-[state=active]:shadow-sm",
+            "theme-toggle-trigger flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 data-[state=active]:bg-muted data-[state=active]:shadow-sm",
             "hover:bg-muted/50 hover:text-foreground"
           )}
           aria-label="Dark theme"
@@ -52,7 +52,7 @@ export function ThemeToggle() {
         <TabsTrigger
           value="system"
           className={cn(
-            "flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 data-[state=active]:bg-muted data-[state=active]:shadow-sm",
+            "theme-toggle-trigger flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 data-[state=active]:bg-muted data-[state=active]:shadow-sm",
             "hover:bg-muted/50 hover:text-foreground"
           )}
           aria-label="System theme"

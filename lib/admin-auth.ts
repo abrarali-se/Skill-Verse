@@ -1,6 +1,7 @@
 import type { User } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function getAdminUser(): Promise<User | null> {
   const supabase = await createClient();
@@ -10,7 +11,7 @@ export async function getAdminUser(): Promise<User | null> {
 
   if (!user) return null;
 
-  const { data: profile, error } = await supabase
+  const { data: profile, error } = await createAdminClient()
     .from("profiles")
     .select("role")
     .eq("id", user.id)

@@ -19,7 +19,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { createClient } from "@/lib/client";
 import { safeNextPath } from "@/lib/safe-next-path";
 import { LoginInput, loginSchema } from "@/schemas/auth";
-import { Mail } from "lucide-react";
+import { ArrowRight, Mail } from "lucide-react";
 
 type AccountCheck = {
   status: string;
@@ -34,6 +34,8 @@ export default function LoginForm() {
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!searchParams) return;
+
     const error = searchParams.get("error");
     const messages: Record<string, string> = {
       google_requires_email_password:
@@ -98,8 +100,9 @@ export default function LoginForm() {
       const account = await checkAccount(normalizedEmail);
 
       if (account?.status === "unverified_exists") {
-        setUnverifiedEmail(normalizedEmail);
-        toast.error("Please verify your email before signing in.");
+        router.replace(
+          `/signup-success?email=${encodeURIComponent(normalizedEmail)}`,
+        );
         return;
       }
 
@@ -122,7 +125,10 @@ export default function LoginForm() {
       if (error) {
         if (error.message.toLowerCase().includes("email not confirmed")) {
           setUnverifiedEmail(normalizedEmail);
-          throw new Error("Please verify your email before signing in.");
+          router.replace(
+            `/signup-success?email=${encodeURIComponent(normalizedEmail)}`,
+          );
+          return;
         }
 
         if (error.message.toLowerCase().includes("invalid login credentials")) {
@@ -166,8 +172,8 @@ export default function LoginForm() {
         <FormInput
           control={control}
           name="email"
-          label="Email"
-          placeholder="john@example.com"
+          label="Email address"
+          placeholder="name@example.com"
           type="email"
           leftIcon={<Mail />}
           autoComplete="email"
@@ -177,6 +183,7 @@ export default function LoginForm() {
           control={control}
           name="password"
           label="Password"
+          placeholder="Enter your password"
           autoComplete="current-password"
         />
       </FieldGroup>
@@ -199,7 +206,15 @@ export default function LoginForm() {
 
       <Field className="gap-2">
         <Button type="submit" disabled={isEmailPending || isGooglePending}>
-          {isEmailPending ? <><Spinner /> Signing in...</> : "Sign in"}
+          {isEmailPending ? (
+            <>
+              <Spinner /> Signing in...
+            </>
+          ) : (
+            <>
+              Sign in <ArrowRight />
+            </>
+          )}
         </Button>
 
         {unverifiedEmail && (
@@ -214,7 +229,7 @@ export default function LoginForm() {
         )}
       </Field>
 
-      <Divider text="or continue with" />
+      <Divider text="or" />
 
       <AuthButton
         onClick={handleWithGoogle}

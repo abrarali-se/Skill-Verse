@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AuthLayoutClient } from "./_components/auth-layout";
+import "./auth.css";
 
 export default function AuthLayout({
   children,

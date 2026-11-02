@@ -1,7 +1,6 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  BookOpen,
   Check,
   Layers3,
   Play,
@@ -11,83 +10,11 @@ import {
 import { Brand } from "@/components/shared/brand";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import "./landing.css";
-
-const learningPaths = [
-  {
-    title: "Skill swap",
-    description: "Trade knowledge, not money",
-    icon: Users,
-    active: true,
-  },
-  {
-    title: "Collaborative projects",
-    description: "Build portfolio-ready work",
-    icon: Layers3,
-    badge: "Popular",
-  },
-  {
-    title: "Learn with AI",
-    description: "A path adapted to your pace",
-    icon: Sparkles,
-  },
-];
-
-const possibilities = [
-  {
-    title: "Swap a skill with someone who wants yours.",
-    label: "Peer learning",
-    description:
-      "Match with a peer, agree on a learning plan, and grow together through focused one-to-one sessions.",
-    icon: Users,
-    featured: true,
-  },
-  {
-    title: "Get unstuck with a mentor.",
-    label: "Expert guidance",
-    description:
-      "Find practical guidance from people who have already solved the challenges in front of you.",
-    icon: BookOpen,
-  },
-  {
-    title: "Build work worth showing.",
-    label: "Real collaboration",
-    description:
-      "Join instructor-led teams, contribute your strengths, and gain meaningful project experience.",
-    icon: Layers3,
-  },
-  {
-    title: "Follow a path made for you.",
-    label: "AI self-learning",
-    description:
-      "Turn a goal into clear milestones, useful resources, and practice adapted to your pace.",
-    icon: Sparkles,
-  },
-];
-
-const steps = [
-  {
-    number: "01",
-    title: "Share your goals",
-    description: "Tell us what you know and what you’re ready to learn next.",
-    icon: Sparkles,
-  },
-  {
-    number: "02",
-    title: "Choose your support",
-    description: "Meet a peer, work with a mentor, join a project, or learn with AI.",
-    icon: Users,
-  },
-  {
-    number: "03",
-    title: "Learn by doing",
-    description: "Build confidence through sessions, feedback, and real progress.",
-    icon: Check,
-  },
-];
+import { possibilities, steps } from "./landing-data";
 
 export default function Home() {
   return (
-    <main className="landing-shell">
+    <main className="landing-shell landing-reimagined">
       <header className="landing-nav">
         <Link aria-label="Skill-Verse home" className="landing-home-link" href="/">
           <Brand />
@@ -112,18 +39,21 @@ export default function Home() {
         <div className="landing-copy">
           <span className="landing-eyebrow">
             <Sparkles aria-hidden="true" size={15} />
-            A universe of practical learning
+            Learn with people, projects & AI
           </span>
           <h1 id="landing-title">
-            Turn what you know into what&apos;s <em>next.</em>
+            Learn differently.
+            <br />
+            <em>Grow for real.</em>
           </h1>
           <p>
-            Swap skills, learn from mentors, build with a team, or explore with
-            AI — all in one trusted student community.
+            Stop collecting courses. Start exchanging knowledge, meeting
+            mentors, shipping projects, and building skills you can actually
+            use.
           </p>
           <div className="landing-cta-row">
             <Link className="landing-primary-cta" href="/signup">
-              Start learning free <ArrowRight aria-hidden="true" size={18} />
+              Start your journey <ArrowRight aria-hidden="true" size={18} />
             </Link>
             <a className="landing-secondary-cta" href="#how-it-works">
               <span>
@@ -140,7 +70,7 @@ export default function Home() {
               <span>+2k</span>
             </div>
             <p>
-              <strong>Curious learners, growing together</strong>
+              <strong>2,000+ curious learners</strong>
               <span>
                 <Check aria-hidden="true" size={13} />
                 Student-first, safe and collaborative
@@ -149,68 +79,80 @@ export default function Home() {
           </div>
         </div>
 
-        <div aria-label="A preview of Skill-Verse learning paths" className="landing-visual">
+        <div
+          aria-label="Skill-Verse learning dashboard preview"
+          className="landing-visual landing-dashboard"
+        >
           <div aria-hidden="true" className="landing-orbit landing-orbit-one" />
           <div aria-hidden="true" className="landing-orbit landing-orbit-two" />
-          <div className="learning-card">
-            <div className="learning-card-top">
-              <span>MY LEARNING PATH</span>
-              <i>
-                <Sparkles aria-hidden="true" size={15} />
-              </i>
+          <div className="dashboard-window">
+            <div className="dashboard-toolbar">
+              <i />
+              <i />
+              <i />
+              <span>My learning space</span>
             </div>
-            <h2>Build real skills, your way.</h2>
-            <p>Choose the learning style that fits your next goal.</p>
-            <div className="learning-options">
-              {learningPaths.map(({ title, description, icon: Icon, active, badge }) => (
-                <div
-                  className={`learning-option${active ? " active" : ""}`}
-                  key={title}
-                >
+            <div className="dashboard-body">
+              <div className="dashboard-welcome">
+                <span>Good afternoon, Abrar</span>
+                <strong>What will you learn today?</strong>
+              </div>
+              <div className="dashboard-grid">
+                <article className="dash-feature dash-peer">
                   <span>
-                    <Icon aria-hidden="true" size={19} />
+                    <Users aria-hidden="true" size={18} />
                   </span>
+                  <small>SKILL SWAP</small>
+                  <strong>React for Python</strong>
+                  <p>Session with Sana · Today, 4:00 PM</p>
                   <div>
-                    <strong>{title}</strong>
-                    <small>{description}</small>
+                    <i />
+                    <i />
+                    <i />
+                    <b>Join session</b>
                   </div>
-                  {active ? (
-                    <i>
-                      <Check aria-hidden="true" size={13} />
-                    </i>
-                  ) : badge ? (
-                    <b>{badge}</b>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-            <div className="learning-progress">
-              <span>
-                <b>Ready to begin</b>
-                <small>Pick a skill to unlock your path</small>
-              </span>
-              <Link aria-label="Complete your profile" href="/profile/complete">
-                <ArrowRight aria-hidden="true" size={17} />
-              </Link>
+                </article>
+                <article className="dash-mini dash-ai">
+                  <span>
+                    <Sparkles aria-hidden="true" size={17} />
+                  </span>
+                  <small>AI PATH</small>
+                  <strong>UI Design basics</strong>
+                  <div>
+                    <i />
+                  </div>
+                  <p>68% complete</p>
+                </article>
+                <article className="dash-mini dash-project">
+                  <span>
+                    <Layers3 aria-hidden="true" size={17} />
+                  </span>
+                  <small>TEAM PROJECT</small>
+                  <strong>Campus Connect</strong>
+                  <p>3 tasks due this week</p>
+                </article>
+              </div>
             </div>
           </div>
-          <div className="floating-note note-top">
+          <div className="dashboard-float dashboard-float-top">
             <span>
               <Users aria-hidden="true" size={17} />
             </span>
             <div>
-              <strong>1:1 peer learning</strong>
-              <small>Learn from each other</small>
+              <strong>Milestone reached</strong>
+              <small>Python fundamentals</small>
             </div>
           </div>
-          <div className="floating-note note-bottom">
-            <span>
-              <Check aria-hidden="true" size={17} />
-            </span>
-            <div>
-              <strong>People-first community</strong>
-              <small>Built around shared progress</small>
+          <div className="dashboard-float dashboard-float-bottom">
+            <div className="mini-avatars">
+              <i>SA</i>
+              <i>AK</i>
+              <i>+3</i>
             </div>
+            <span>
+              <strong>Your team is active</strong>
+              <small>5 learners online now</small>
+            </span>
           </div>
         </div>
       </section>
