@@ -1,218 +1,134 @@
-import { Check, Lock, Mail, Sparkles } from "lucide-react";
+"use client";
+
+import { BookOpen, Check, Handshake, KeyRound, Layers3, Mail, Quote, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 
 import { Brand } from "@/components/shared/brand";
 import { type AuthScreen } from "@/types/auth";
 
-interface StoryPanelProps {
-  screen: AuthScreen;
-}
-
-const supportDetails: Record<
-  AuthScreen,
-  { label: string; title: string; accent: string; description: string }
-> = {
+const STORY: Record<AuthScreen, { label: string; title: string; accent: string; description: string }> = {
   login: {
     label: "Welcome back",
     title: "Your learning circle is waiting.",
     accent: "learning circle",
-    description: "Continue your sessions, projects, and progress from exactly where you paused.",
+    description: "Continue your sessions, projects and progress from exactly where you paused.",
   },
   signup: {
     label: "Start your journey",
     title: "One account. Four ways to grow.",
     accent: "Four ways",
-    description: "Build a learning experience around your goals—not someone else’s syllabus.",
+    description: "Build a learning path around your goals, not someone else's syllabus.",
   },
   "forgot-password": {
     label: "Secure recovery",
     title: "A safe way back into your account.",
     accent: "safe way back",
-    description: "We protect every recovery step while keeping the process quick and clear.",
-  },
-  "verify-link": {
-    label: "Check your inbox",
-    title: "Your secure link is on its way.",
-    accent: "on its way",
-    description: "Open the message from Skill-Verse and return here when verification is complete.",
-  },
-  "signup-success": {
-    label: "Check your inbox",
-    title: "Your secure link is on its way.",
-    accent: "on its way",
-    description: "Open the message from Skill-Verse and return here when verification is complete.",
+    description: "We protect every recovery step and keep the process quick and clear.",
   },
   "reset-password": {
     label: "Stronger security",
     title: "Create a password built to protect you.",
     accent: "protect you",
-    description: "A strong, unique password helps keep your identity and learning history private.",
+    description: "A strong, unique password keeps your identity and learning history private.",
   },
-  "verify-method": {
-    label: "You choose",
-    title: "Verify in the way that suits you.",
-    accent: "suits you",
-    description: "Both options are secure, private, and expire automatically after fifteen minutes.",
+  "signup-success": {
+    label: "Check your inbox",
+    title: "Your secure link is on its way.",
+    accent: "on its way",
+    description: "Open the message from Skill-Verse and come back when you've verified your email.",
   },
-  "verify-otp": {
-    label: "Almost there",
-    title: "Six digits between you and your next skill.",
-    accent: "Six digits",
-    description: "Your private code confirms that this email belongs to you.",
+  error: {
+    label: "Nothing to worry about",
+    title: "Let's get you back on track.",
+    accent: "back on track",
+    description: "Links expire to keep your account safe. You can always request a new one.",
   },
 };
 
-function SupportVisual({ screen }: { screen: AuthScreen }) {
-  if (screen === "login") {
-    return (
-      <div className="support-testimonial">
-        <div className="support-stars">★★★★★</div>
-        <blockquote>
-          “I joined to learn Python and ended up helping someone master interface design.
-          We both left with more than we expected.”
-        </blockquote>
-        <div className="support-person">
-          <span>SM</span>
-          <div>
-            <strong>Sara Malik</strong>
-            <small>Product designer and active learner</small>
-          </div>
-        </div>
-      </div>
-    );
-  }
+const PATHS: { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: Handshake, title: "Swap a skill", text: "Teach one. Learn one." },
+  { icon: BookOpen, title: "Meet a mentor", text: "Get practical guidance." },
+  { icon: Layers3, title: "Build together", text: "Create portfolio work." },
+  { icon: Sparkles, title: "Learn with AI", text: "Follow your own pace." },
+];
 
-  if (screen === "signup") {
-    return (
-      <div className="support-paths">
-        {[
-          ["01", "Swap a skill", "Teach one. Learn one."],
-          ["02", "Meet a mentor", "Get practical guidance."],
-          ["03", "Build together", "Create portfolio work."],
-          ["04", "Learn with AI", "Follow your own pace."],
-        ].map(([number, title, text]) => (
-          <div key={number}>
-            <b>{number}</b>
-            <span>
-              <strong>{title}</strong>
-              <small>{text}</small>
-            </span>
-          </div>
-        ))}
-      </div>
-    );
-  }
+const JOURNEY = [
+  { title: "Account created", text: "Your details are saved", state: "done" },
+  { title: "Open the verification email", text: "Waiting for your confirmation", state: "active" },
+  { title: "Complete your profile", text: "Make Skill-Verse yours", state: "next" },
+];
 
-  if (screen === "forgot-password") {
-    return (
-      <div className="support-security">
-        <div className="security-rings">
-          <span><Lock size={27} /></span>
-        </div>
-        <div className="security-checks">
-          <span><Check size={14} /> Encrypted recovery link</span>
-          <span><Check size={14} /> Expires after 15 minutes</span>
-          <span><Check size={14} /> One-time use only</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (screen === "verify-method") {
-    return (
-      <div className="support-methods">
-        <div>
-          <span><Lock size={19} /></span>
-          <strong>6-digit code</strong>
-          <small>Fast and familiar</small>
-          <b>Recommended</b>
-        </div>
-        <div>
-          <span><Mail size={19} /></span>
-          <strong>Email link</strong>
-          <small>One click to verify</small>
-        </div>
-      </div>
-    );
-  }
-
-  if (screen === "verify-otp") {
-    return (
-      <div className="support-code">
-        <div className="support-code-mail">
-          <Mail size={28} />
-          <i><Check size={12} /></i>
-        </div>
-        <div className="support-code-digits">
-          <span>4</span><span>8</span><span>•</span><span>•</span><span>•</span><span>•</span>
-        </div>
-        <p>Code sent securely to your email address</p>
-      </div>
-    );
-  }
-
-  if (screen === "reset-password") {
-    return (
-      <div className="support-strength">
-        <div className="strength-card-head">
-          <div className="strength-score">
-            <span>Strong</span>
-            <strong>92</strong>
-            <small>/ 100</small>
-          </div>
-          <div className="strength-summary">
-            <span>Password health</span>
-            <strong>Excellent protection</strong>
-            <small>Ready for your next step</small>
-          </div>
-        </div>
-        <div className="strength-bars"><i /><i /><i /><i /></div>
-        <p><Check size={14} /> 4 of 4 strength checks passed</p>
-        <small className="strength-caption">A unique password is your best first defense.</small>
-      </div>
-    );
-  }
-
+function Rings({ icon: Icon, items }: { icon: LucideIcon; items: string[] }) {
   return (
-    <div className="support-timeline">
-      <div className="done">
-        <b><Check size={13} /></b>
-        <span><strong>Account created</strong><small>Your details are saved</small></span>
-      </div>
-      <i />
-      <div className="active">
-        <b>2</b>
-        <span><strong>Open verification email</strong><small>Waiting for your confirmation</small></span>
-      </div>
-      <i />
-      <div>
-        <b>3</b>
-        <span><strong>Complete your profile</strong><small>Personalize Skill-Verse</small></span>
-      </div>
+    <div className="au-card au-security">
+      <div aria-hidden="true" className="au-rings"><span><Icon size={26} /></span></div>
+      <ul>
+        {items.map((item) => (
+          <li key={item}><Check size={15} /> {item}</li>
+        ))}
+      </ul>
     </div>
   );
 }
 
-export function StoryPanel({ screen }: StoryPanelProps) {
-  const support = supportDetails[screen];
-  const supportClass =
-    screen === "forgot-password"
-      ? "forgot"
-      : screen === "reset-password"
-        ? "reset"
-        : screen === "signup-success"
-          ? "verify-link"
-          : screen;
-  const [before, after = ""] = support.title.split(support.accent);
+function Visual({ screen }: { screen: AuthScreen }) {
+  switch (screen) {
+    case "login":
+      return (
+        <figure className="au-card au-quote">
+          <span aria-hidden="true"><Quote size={18} /></span>
+          <blockquote>The best way to learn something is to teach it to someone else.</blockquote>
+          <figcaption>The idea behind every skill swap</figcaption>
+        </figure>
+      );
+    case "signup":
+      return (
+        <div className="au-paths">
+          {PATHS.map(({ icon: Icon, title, text }) => (
+            <div key={title}>
+              <span><Icon size={17} /></span>
+              <p><strong>{title}</strong><small>{text}</small></p>
+            </div>
+          ))}
+        </div>
+      );
+    case "forgot-password":
+      return <Rings icon={Mail} items={["Sent only to your inbox", "Works one time only", "Expires automatically"]} />;
+    case "reset-password":
+      return <Rings icon={KeyRound} items={["Use 8 or more characters", "Mix numbers and symbols", "Don't reuse an old password"]} />;
+    case "signup-success":
+      return (
+        <ol className="au-card au-timeline">
+          {JOURNEY.map(({ title, text, state }, index) => (
+            <li key={title} data-state={state}>
+              <b>{state === "done" ? <Check size={14} strokeWidth={3} /> : index + 1}</b>
+              <p><strong>{title}</strong><small>{text}</small></p>
+            </li>
+          ))}
+        </ol>
+      );
+    default:
+      return <Rings icon={ShieldCheck} items={["Your account is safe", "Nothing has changed", "Request a new link any time"]} />;
+  }
+}
+
+export function StoryPanel({ screen }: { screen: AuthScreen }) {
+  const story = STORY[screen];
+  const [before, after = ""] = story.title.split(story.accent);
 
   return (
-    <aside className={`story-panel support-panel support-${supportClass}`}>
-      <Brand />
-      <div className="support-content">
-        <span className="support-label"><Sparkles size={14} /> {support.label}</span>
-        <h1>{before}<em>{support.accent}</em>{after}</h1>
-        <p>{support.description}</p>
-        <SupportVisual screen={screen} />
+    <aside className="au-story">
+      <Link href="/" aria-label="Skill-Verse home" className="au-story-brand">
+        <Brand tile />
+      </Link>
+
+      <div className="au-story-content" key={screen}>
+        <span className="au-story-label"><Sparkles size={14} /> {story.label}</span>
+        <p className="au-story-title">{before}<em>{story.accent}</em>{after}</p>
+        <p className="au-story-text">{story.description}</p>
+        <Visual screen={screen} />
       </div>
+
     </aside>
   );
 }

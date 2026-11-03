@@ -57,7 +57,7 @@ export function AvatarUploader({
       onUploadingChange(false);
 
       const uploadedFile = files?.[0];
-      const uploadedUrl = (uploadedFile as any)?.ufsUrl ?? uploadedFile?.url;
+      const uploadedUrl = uploadedFile?.ufsUrl;
 
       if (!uploadedUrl) {
         setPhotoError("Upload completed but no image URL was returned.");
@@ -71,14 +71,12 @@ export function AvatarUploader({
       } = await client.auth.getUser();
 
       if (user) {
-        await client.from("profiles").upsert(
-          {
-            id: user.id,
-            avatar_url: uploadedUrl,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "id" }
-        );
+        const { error } = await client
+          .from("profiles")
+          .update({ avatar_url: uploadedUrl })
+          .eq("id", user.id);
+
+        if (error) setPhotoError("Your photo uploaded, but it couldn't be saved. Please try again.");
       }
     },
   });

@@ -1,25 +1,36 @@
 "use client";
 
-import { BackButton } from "@/components/shared/back-button";
-import { createClient } from "@/lib/client";
+import { ArrowRight, Check, Mail } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Mail, Check, ArrowRight } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { authErrorMessage } from "@/lib/auth-messages";
+import { createClient } from "@/lib/client";
+
+const RESEND_COOLDOWN = 30;
+
+const STEPS = [
+  "Open the email from Skill-Verse",
+  "Select the verification link",
+  "Come back and sign in",
+];
 
 export function VerifyLinkForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams?.get("email")?.trim().toLowerCase() ?? "";
   const [isResending, setIsResending] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
 
-  const steps = [
-    "Open the email from Skill-Verse",
-    'Select "Verify email address"',
-    "Return here to complete your profile",
-  ];
+  useEffect(() => {
+    if (cooldown <= 0) return;
+
+    const timer = window.setTimeout(() => setCooldown((value) => value - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
 
   async function resendVerification() {
     if (!email) {
@@ -35,71 +46,60 @@ export function VerifyLinkForm() {
         email,
       });
       if (error) throw error;
+      setCooldown(RESEND_COOLDOWN);
       toast.success("Verification email sent. Check your inbox.");
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to resend the verification email.",
-      );
+      toast.error(authErrorMessage(error, "We couldn't resend the verification email. Please try again."));
     } finally {
       setIsResending(false);
     }
   }
 
   return (
-    <div className="auth-verify-content flex w-full max-w-md flex-col gap-6 mx-auto">
-      <BackButton onClick={() => router.push("/signup")} />
-      <div className="relative mx-auto grid h-20 w-20 place-items-center rounded-[22px] bg-primary/10 text-primary">
-        <Mail size={32} />
-        <i className="absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full border-[3px] border-background bg-emerald-500 text-white not-italic">
-          <Check size={14} strokeWidth={3} />
-        </i>
+    <div className="au-verify">
+      <div aria-hidden="true" className="au-verify-mark">
+        <i />
+        <span><Mail size={30} /></span>
+        <b><Check size={13} strokeWidth={3} /></b>
       </div>
-      <div className="auth-verify-steps">
-        {steps.map((step, i) => (
-          <div
-            key={step}
-            className="auth-verify-step"
-          >
-            <span>
-              {i + 1}
-            </span>
+
+      {email && <p className="au-verify-email">Sent to <strong>{email}</strong></p>}
+
+      <ol className="au-verify-steps">
+        {STEPS.map((step, index) => (
+          <li key={step} style={{ animationDelay: `${index * 80}ms` }}>
+            <b>{index + 1}</b>
             {step}
-          </div>
+          </li>
         ))}
-      </div>
-      <div className="flex flex-col gap-4 mt-2">
-        <Button 
-          onClick={() => router.push("/login")}
-          className="w-full gap-2"
-        >
-          I&apos;ve verified my email
-          <ArrowRight size={16} />
+      </ol>
+
+      <div className="au-stack">
+        <Button onClick={() => router.push("/login")}>
+          I&apos;ve verified my email <ArrowRight size={16} />
         </Button>
 
         <Button
           type="button"
           variant="outline"
           onClick={() => void resendVerification()}
-          disabled={isResending}
-          className="w-full gap-2"
+          disabled={isResending || cooldown > 0}
         >
           {isResending && <Spinner />}
-          {isResending ? "Sending..." : "Resend verification email"}
+          {isResending
+            ? "Sending..."
+            : cooldown > 0
+              ? `Resend available in ${cooldown}s`
+              : "Resend verification email"}
         </Button>
-
-        <p className="text-center text-xs text-muted-foreground">
-          Wrong email?{" "}
-          <button
-            type="button"
-            onClick={() => router.push("/signup")}
-            className="font-bold text-primary hover:underline"
-          >
-            Change it
-          </button>
-        </p>
       </div>
+
+      <p className="au-foot">
+        Wrong email?{" "}
+        <button type="button" className="au-link" onClick={() => router.push("/signup")}>
+          Change it
+        </button>
+      </p>
     </div>
   );
 }

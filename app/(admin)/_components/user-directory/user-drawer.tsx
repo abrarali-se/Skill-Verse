@@ -1,144 +1,113 @@
 "use client";
 
-import { useState } from "react";
-import { toast } from "sonner";
+import { useEffect, useState } from "react";
+import { usePresence } from "@/components/shared/motion";
+import { AdminAvatar } from "../admin-avatar";
 import { AdminIcon } from "../admin-icon";
 import { type User } from "../data-store";
 
 interface UserDrawerProps {
-    user: User;
+    user: User | null;
+    refusal: string | null;
     onClose: () => void;
-    onStatusChange: (user: User) => Promise<void>;
-    onResetSessions: (user: User) => Promise<void>;
+    onStatusChange: (user: User) => void;
+    onResetSessions: (user: User) => void;
 }
 
-export function UserDrawer({ user, onClose, onStatusChange, onResetSessions }: UserDrawerProps) {
-    const [working, setWorking] = useState(false);
-    const profileComplete = user.profileCompletion === 100;
-    const trustTone = user.trust >= 80 ? "high" : user.trust >= 60 ? "medium" : "low";
+export function UserDrawer({ user, refusal, onClose, onStatusChange, onResetSessions }: UserDrawerProps) {
+    const { mounted, status } = usePresence(Boolean(user));
+    const [shown, setShown] = useState(user);
 
-    async function resetSessions() {
-        setWorking(true);
-        try {
-            await onResetSessions(user);
-        } finally {
-            setWorking(false);
-        }
-    }
+    if (user && user !== shown) setShown(user);
 
-    async function changeStatus() {
-        setWorking(true);
-        try {
-            await onStatusChange(user);
-        } finally {
-            setWorking(false);
+    useEffect(() => {
+        if (!user) return;
+
+        function handleKey(event: KeyboardEvent) {
+            if (event.key === "Escape") onClose();
         }
-    }
+
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        window.addEventListener("keydown", handleKey);
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener("keydown", handleKey);
+        };
+    }, [user, onClose]);
+
+    if (!mounted || !shown) return null;
+
+    const breakdown: [string, number | null][] = [
+        ["Skill swaps", shown.trustBreakdown.skillSwaps],
+        ["Mentoring", shown.trustBreakdown.mentoring],
+        ["Projects", shown.trustBreakdown.projects],
+        ["AI learning", shown.trustBreakdown.aiLearning],
+    ];
 
     return (
-        <aside className="user-drawer">
-            <div className="drawer-head">
-                <span>User details</span>
-                <button aria-label="Close user details" onClick={onClose}>×</button>
-            </div>
+        <div className="ad-drawer-layer">
+            <button aria-label="Close user details" className="sv-backdrop" data-state={status} onClick={onClose} />
+            <aside className="ad-drawer sv-drawer-right" data-state={status} role="dialog" aria-modal="true" aria-label={`${shown.name} details`}>
+                <header>
+                    <strong>User details</strong>
+                    <button aria-label="Close user details" className="ad-icon-btn" onClick={onClose}>
+                        <AdminIcon name="close" size={16} />
+                    </button>
+                </header>
 
-            <div className="drawer-profile">
-                <span className={`user-avatar avatar-${user.color}`}>
-                    {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : user.initials}
-                </span>
-                <h2>{user.name}</h2>
-                <p>{user.email}</p>
-                <div>
-                    <span className={`admin-status status-${user.status.toLowerCase()}`}><i />{user.status}</span>
-                    <span className={`role-badge role-${user.role.toLowerCase()}`}>{user.role}</span>
-                    <span className={`drawer-profile-state state-${profileComplete ? "complete" : "incomplete"}`}>
-                        {profileComplete ? "Complete" : "Incomplete"} profile
-                    </span>
-                </div>
-            </div>
+                <div className="ad-drawer-body">
+                    <div className="ad-drawer-profile">
+                        <AdminAvatar url={shown.avatarUrl} initials={shown.initials} className="ad-avatar-lg" />
+                        <h2>{shown.name}</h2>
+                        <p>{shown.email}</p>
+                        <div>
+                            <span className="ad-status" data-status={shown.status}><i />{shown.status}</span>
+                            <span className="ad-tag">{shown.role}</span>
+                            <span className="ad-tag">{shown.profileCompletion === 100 ? "Profile complete" : "Profile incomplete"}</span>
+                        </div>
+                    </div>
 
-            <div className="drawer-health">
-                <div>
-                    <span>Profile</span>
-                    <strong>{user.profileCompletion}%</strong>
-                    <progress max="100" value={user.profileCompletion} />
-                </div>
-                <div>
-                    <span>Last login</span>
-                    <strong>{user.activity}</strong>
-                    <small>{user.joined}</small>
-                </div>
-            </div>
+                    <section className="ad-drawer-card">
+                        <h3>Trust score</h3>
+                        <div className="ad-drawer-score">
+                            <strong>{shown.trust}</strong>
+                            <small>out of 100</small>
+                        </div>
+                        <dl className="ad-breakdown">
+                            {breakdown.map(([label, value]) => (
+                                <div key={label}>
+                                    <dt>{label}</dt>
+                                    <dd>{value ?? "Not tracked yet"}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </section>
 
-            <dl className="user-facts">
-                <div><dt>User ID</dt><dd>{user.id}</dd></div>
-                <div><dt>Joined</dt><dd>{user.joined}</dd></div>
-                <div><dt>Email</dt><dd className={user.verified ? "fact-good" : "fact-warn"}>{user.verified ? "Verified" : "Not verified"}</dd></div>
-                <div><dt>Sign-in method</dt><dd>{user.university ? "University email" : "Email account"}</dd></div>
-            </dl>
+                    <section className="ad-drawer-card">
+                        <h3>Account</h3>
+                        <dl className="ad-facts">
+                            <div><dt>Email</dt><dd data-tone={shown.verified ? "good" : "warn"}>{shown.verified ? "Verified" : "Not verified"}</dd></div>
+                            <div><dt>Profile</dt><dd>{shown.profileCompletion}% complete</dd></div>
+                            <div><dt>Joined</dt><dd>{shown.joined}</dd></div>
+                            <div><dt>Last activity</dt><dd>{shown.activity}</dd></div>
+                            <div><dt>User ID</dt><dd className="ad-mono">{shown.id}</dd></div>
+                        </dl>
+                    </section>
+                </div>
 
-            <div className="drawer-trust">
-                <div>
-                    <span>Unified Trust Score</span>
-                    <strong>{user.trust}<small>/100</small></strong>
-                </div>
-                <div className={`trust-score trust-${trustTone}`}>
-                    <progress max="100" value={user.trust} />
-                    <b>{user.trust}</b>
-                </div>
-                <div className="score-breakdown">
-                    <span><b>Skill swaps</b><i>{user.trustBreakdown.skillSwaps}</i></span>
-                    <span><b>Mentoring</b><i>{user.trustBreakdown.mentoring ?? "Not tracked"}</i></span>
-                    <span><b>Projects</b><i>{user.trustBreakdown.projects ?? "Not tracked"}</i></span>
-                    <span><b>AI learning</b><i>{user.trustBreakdown.aiLearning ?? "Not tracked"}</i></span>
-                </div>
-                <p>Recalculated from activity across all learning modules.</p>
-            </div>
-
-            <section className="drawer-section security-section">
-                <div className="drawer-section-title">
-                    <span>Security & access</span>
-                    <button onClick={() => toast.info("Security management is coming soon.")}>Manage</button>
-                </div>
-                <div>
-                    <span><AdminIcon name="shield" size={15} /><p><strong>Administrator access</strong><small>Managed by Skill-Verse permissions</small></p></span>
-                    <b className="secure">Secure</b>
-                </div>
-                <div>
-                    <span><AdminIcon name="verification" size={15} /><p><strong>Email verification</strong><small>Current account verification</small></p></span>
-                    <b className={user.verified ? "secure" : "attention"}>{user.verified ? "Verified" : "Review"}</b>
-                </div>
-                <div>
-                    <span><AdminIcon name="users" size={15} /><p><strong>Account status</strong><small>Current access state</small></p></span>
-                    <b>{user.status}</b>
-                </div>
-            </section>
-
-            <section className="drawer-section activity-section">
-                <div className="drawer-section-title">
-                    <span>Recent activity</span>
-                    <button onClick={() => toast.info("Full activity history is coming soon.")}>View all</button>
-                </div>
-                <div><i className="activity-dot green" /><p><strong>Account status checked</strong><small>{user.activity}</small></p></div>
-                <div><i className="activity-dot violet" /><p><strong>Trust score available</strong><small>Current score: {user.trust}/100</small></p></div>
-                <div><i className="activity-dot amber" /><p><strong>Profile information available</strong><small>Joined {user.joined}</small></p></div>
-            </section>
-
-            {user.status === "Suspended" && (
-                <div className="drawer-warning">
-                    <AdminIcon name="shield" />
-                    <p><strong>Restricted account</strong><span>Review moderation evidence before changing access.</span></p>
-                    <button onClick={() => toast.info("Moderation review is coming soon.")}>Review</button>
-                </div>
-            )}
-
-            <div className="drawer-actions">
-                <button className="admin-primary" onClick={() => toast.info("Public profiles are coming soon.")}>Open public profile</button>
-                <button className="admin-secondary" disabled={working} onClick={() => void resetSessions()}>Reset password sessions</button>
-                <button className={user.status === "Suspended" ? "admin-secondary" : "admin-danger"} disabled={working} onClick={() => void changeStatus()}>
-                    {user.status === "Suspended" ? "Reinstate account" : "Suspend account"}
-                </button>
-            </div>
-        </aside>
+                {refusal ? (
+                    <p className="ad-drawer-note"><AdminIcon name="eye" size={15} /> {refusal}</p>
+                ) : (
+                <footer>
+                    <button className="ad-btn" onClick={() => onResetSessions(shown)}>End all sessions</button>
+                    <button className={`ad-btn ${shown.status === "Suspended" ? "ad-btn-primary" : "ad-btn-danger"}`} onClick={() => onStatusChange(shown)}>
+                        {shown.status === "Suspended" ? "Reinstate account" : "Suspend account"}
+                    </button>
+                </footer>
+                )}
+            </aside>
+        </div>
     );
 }

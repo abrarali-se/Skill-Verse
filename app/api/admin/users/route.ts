@@ -1,19 +1,18 @@
 import { NextResponse } from "next/server";
 
-import { getAdminUser } from "@/lib/admin-auth";
+import { requireAdmin } from "@/lib/admin-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET() {
-    if (!(await getAdminUser())) {
-        return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-    }
+    const actor = await requireAdmin("viewer");
+    if (actor instanceof NextResponse) return actor;
 
     const serviceClient = createAdminClient();
 
     const [{ data: profiles, error }, { data: skills, error: skillsError }, { data: sessions, error: sessionsError }, { data: users, error: usersError }] = await Promise.all([
         serviceClient
             .from("profiles")
-            .select("id, username, display_name, bio, avatar_url, university_email, role, is_email_verified, is_university_verified, trust_score, is_banned, created_at, updated_at")
+            .select("id, username, display_name, bio, avatar_url, role, is_email_verified, trust_score, is_banned, created_at, updated_at")
             .order("created_at", { ascending: false }),
         serviceClient.from("user_skills").select("user_id"),
         serviceClient.from("swap_sessions").select("user_a_id, user_b_id"),
@@ -41,10 +40,9 @@ export async function GET() {
             Boolean(name !== "Unnamed user"),
             Boolean(authUser.email),
             Boolean(profile?.bio),
-            Boolean(profile?.university_email || profile?.is_university_verified),
             (skillCounts.get(authUser.id) ?? 0) > 0,
         ].filter(Boolean).length;
-        const profileCompletion = Math.round((filledFields / 6) * 100);
+        const profileCompletion = Math.round((filledFields / 5) * 100);
 
         return {
         id: authUser.id,
@@ -61,7 +59,6 @@ export async function GET() {
         status: profile?.is_banned ? "Suspended" : "Active",
         verified: Boolean(authUser.email_confirmed_at),
         profileCompletion,
-        university: Boolean(profile?.university_email || profile?.is_university_verified),
         trust: Number(profile?.trust_score ?? 0),
         trustBreakdown: {
             skillSwaps: sessionCounts.get(authUser.id) ?? 0,

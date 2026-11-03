@@ -1,5 +1,6 @@
 "use client";
 
+import { AuthAlert } from "@/components/shared/auth-alert";
 import { AuthButton } from "@/components/shared/auth-button";
 import { PasswordRules } from "@/components/shared/password-rules";
 import Link from "next/link";
@@ -10,6 +11,7 @@ import { SignUpInput, signUpSchema } from "@/schemas/auth";
 import { toast } from "sonner";
 import { Field, FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
+import { authErrorMessage } from "@/lib/auth-messages";
 import { createClient } from "@/lib/client";
 import { useRouter } from "next/navigation";
 import { Divider } from "@/components/shared/divider";
@@ -28,6 +30,8 @@ export function SignupForm() {
   } | null>(null);
   const [checkedEmail, setCheckedEmail] = useState("");
   const [isCheckingEmail, setIsCheckingEmail] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [isGooglePending, setIsGooglePending] = useState(false);
 
   const {
     control,
@@ -72,6 +76,14 @@ export function SignupForm() {
           status: string;
           message: string;
         };
+
+        // The field's own validation already explains a badly formatted email.
+        if (result.status === "invalid") {
+          setCheckedEmail("");
+          setEmailCheck(null);
+          return;
+        }
+
         setCheckedEmail(normalizedEmail);
         setEmailCheck(result);
       } catch (error) {
@@ -96,15 +108,19 @@ export function SignupForm() {
     checkedEmail === email.trim().toLowerCase() ? emailCheck : null;
 
   async function onSubmit(data: SignUpInput) {
+    setFormError("");
+
     if (currentEmailCheck?.status !== "available") {
-      toast.error(currentEmailCheck?.message ?? "Check your email address first.");
+      setFormError(currentEmailCheck?.message ?? "Please wait while we check your email address.");
       return;
     }
 
     const supabase = createClient();
+    const normalizedEmail = data.email.trim().toLowerCase();
+
     try {
       const { data: authData, error } = await supabase.auth.signUp({
-        email: data.email,
+        email: normalizedEmail,
         password: data.password,
         options: {
           emailRedirectTo: `${window.location.origin}/confirm?next=${encodeURIComponent("/profile/complete")}`,
@@ -114,19 +130,34 @@ export function SignupForm() {
         },
       });
       if (error) throw error;
+
+      // Supabase returns a user with no identities when the email is already registered.
+      if (authData.user && authData.user.identities?.length === 0) {
+        setEmailCheck({ status: "email_exists", message: "An account with this email already exists." });
+        setCheckedEmail(normalizedEmail);
+        setFormError("An account with this email already exists. Please sign in instead.");
+        return;
+      }
+
       toast.success(
         authData.session
           ? "Account created. Complete your profile."
           : "Account created. Check your inbox to verify your email.",
       );
-      router.push(authData.session ? "/profile/complete" : "/signup-success");
+      router.push(
+        authData.session
+          ? "/profile/complete"
+          : `/signup-success?email=${encodeURIComponent(normalizedEmail)}`,
+      );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "An error occurred");
+      setFormError(authErrorMessage(error, "Your account couldn't be created. Please try again."));
     }
   }
 
   async function handleWithGoogle() {
     const supabase = createClient();
+    setIsGooglePending(true);
+    setFormError("");
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -135,14 +166,16 @@ export function SignupForm() {
     });
 
     if (error) {
-      toast.error(error.message);
+      setIsGooglePending(false);
+      setFormError(authErrorMessage(error, "Google sign-in couldn't be started."));
     }
   }
 
   return (
-    <form className="flex flex-col gap-4.5" onSubmit={handleSubmit(onSubmit)}>
+    <form className="au-form" onSubmit={handleSubmit(onSubmit)}>
+      {formError && <AuthAlert tone="error" message={formError} />}
       <FieldGroup>
-        <div className="auth-name-fields">
+        <div className="au-name-fields">
           <FormInput
             control={control}
             name="firstName"
@@ -166,33 +199,30 @@ export function SignupForm() {
           control={control}
           name="email"
           label="Email address"
-          placeholder="you@university.edu.pk"
+          placeholder="name@example.com"
           type="email"
           leftIcon={<Mail />}
           rightIcon={
             isCheckingEmail ? (
               <LoaderCircle className="animate-spin" />
             ) : currentEmailCheck?.status === "available" ? (
-              <CheckCircle2 className="text-emerald-600" />
+              <CheckCircle2 className="au-icon-success" />
             ) : currentEmailCheck && currentEmailCheck.status !== "available" ? (
-              <CircleAlert className="text-destructive" />
+              <CircleAlert className="au-icon-danger" />
             ) : undefined
           }
           autoComplete="email"
         />
         {currentEmailCheck && (
           <p
-            className={`-mt-5 text-xs ${
-              currentEmailCheck.status === "available"
-                ? "text-emerald-600"
-                : "text-destructive"
-            }`}
+            className="au-email-status"
+            data-available={currentEmailCheck.status === "available"}
             role={currentEmailCheck.status === "available" ? undefined : "alert"}
           >
             {currentEmailCheck.message}{" "}
             {currentEmailCheck.status !== "available" && (
               <Link
-                className="font-semibold underline"
+                className="au-link"
                 href={
                   currentEmailCheck.status === "unverified_exists"
                     ? `/signup-success?email=${encodeURIComponent(email.trim().toLowerCase())}`
@@ -218,18 +248,16 @@ export function SignupForm() {
       </FieldGroup>
 
       <Field>
-        <div className="flex items-start space-x-2">
-          <Checkbox id="accept-terms" required className="mt-0.5" />
-          <Label
-            htmlFor="accept-terms"
-            className="text-sm font-normal leading-relaxed peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-          >
+        <div className="au-check au-check-top">
+          <Checkbox id="accept-terms" required />
+          <Label htmlFor="accept-terms">
+            <span>
             I agree to the{" "}
             <Link
               href="/terms"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-primary hover:underline"
+              className="au-link"
             >
               Terms of Service
             </Link>{" "}
@@ -238,10 +266,11 @@ export function SignupForm() {
               href="/privacy"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-primary hover:underline"
+              className="au-link"
             >
               Privacy Policy.
             </Link>
+            </span>
           </Label>
         </div>
       </Field>
@@ -267,17 +296,18 @@ export function SignupForm() {
 
       <AuthButton
         onClick={handleWithGoogle}
-        isPending={isPending}
-        loadingText="Redirecting..."
+        isPending={isGooglePending}
+        disabled={isPending}
+        loadingText="Opening Google..."
       >
         <GoogleIcon />
         Continue with Google
       </AuthButton>
-      <p className="mt-px text-center text-[12px] text-auth-muted">
+      <p className="au-foot">
         Already have an account?{" "}
         <Link
           href="/login"
-          className="border-0 bg-transparent text-[12px] font-bold text-auth-link hover:underline"
+          className="au-link"
         >
           Sign in
         </Link>

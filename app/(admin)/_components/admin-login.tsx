@@ -1,20 +1,22 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Brand } from "@/components/shared/brand";
+import { authErrorMessage } from "@/lib/auth-messages";
 import { createClient } from "@/lib/client";
+import { hardNavigate } from "@/lib/hard-navigate";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { AdminIcon } from "./admin-icon";
 
-interface AdminLoginProps {
-    onAuthenticate: () => void;
-}
+/** These are safe to show. Anything else stays generic, so this page doesn't reveal who has an account. */
+const VISIBLE_ERRORS = new Set(["account_locked", "account_suspended", "rate_limited", "unavailable"]);
 
-export function AdminLogin({ onAuthenticate }: AdminLoginProps) {
-    const router = useRouter();
+export function AdminLogin() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
 
@@ -23,96 +25,87 @@ export function AdminLogin({ onAuthenticate }: AdminLoginProps) {
         if (loading) return;
         setLoading(true);
         setError("");
-        const supabase = createClient();
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-            email: email.trim(),
-            password,
-        });
 
-        if (signInError) {
+        try {
+            const response = await fetch("/api/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: email.trim().toLowerCase(), password, remember: false }),
+            });
+
+            if (!response.ok) {
+                const result = await response.json().catch(() => null) as { code?: string; message?: string } | null;
+                setLoading(false);
+                setError(result?.code && VISIBLE_ERRORS.has(result.code) && result.message ? result.message : "Incorrect email or password.");
+                return;
+            }
+
+            const sessionResponse = await fetch("/api/admin/session", {
+                cache: "no-store",
+            });
+            if (!sessionResponse.ok) {
+                await createClient().auth.signOut();
+                setLoading(false);
+                setError("This account doesn't have administrator access.");
+                return;
+            }
+
+            hardNavigate("/admin");
+        } catch (signInError) {
             setLoading(false);
-            setError(signInError.message);
-            return;
+            setError(authErrorMessage(signInError, "We couldn't sign you in. Please try again."));
         }
-
-        const sessionResponse = await fetch("/api/admin/session", {
-            cache: "no-store",
-        });
-        if (!sessionResponse.ok) {
-            await supabase.auth.signOut();
-            setLoading(false);
-            setError("Administrator access is required.");
-            return;
-        }
-
-        setError("");
-        onAuthenticate();
-        router.refresh();
     }
 
     return (
-        <main className="admin-login-shell">
-            <div className="admin-login-theme">
-                <ThemeToggle />
-            </div>
-            <section className="admin-login-card">
-                <div className="admin-login-header">
-                    <Brand />
-                    <span className="admin-login-security">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 3 4.5 6v5.5c0 4.6 3.2 7.8 7.5 9.5 4.3-1.7 7.5-4.9 7.5-9.5V6L12 3Z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M9.5 12h5M12 9.5v5" />
-                        </svg>
-                    </span>
-                    <h1 className="mt-5 font-heading text-2xl font-extrabold tracking-tight">Admin sign in</h1>
-                    <p>Sign in to manage Skill-Verse.</p>
-                </div>
+        <main className="ad-login">
+            <div aria-hidden="true" className="ad-login-grid" />
+            <div className="ad-login-toggle"><ThemeToggle /></div>
 
-                <form className="admin-login-form" onSubmit={handleSubmit}>
-                    <div>
-                        <label htmlFor="admin-email">Email address</label>
-                        <input
-                            autoComplete="username"
-                            id="admin-email"
-                            onChange={(event) => setEmail(event.target.value)}
-                            placeholder="admin@example.com"
-                            required
-                            type="email"
-                            value={email}
-                        />
-                    </div>
+            <section className="ad-login-card sv-page">
+                <Link href="/" aria-label="Skill-Verse home"><Brand /></Link>
+                <span className="ad-login-icon"><AdminIcon name="shield" size={22} /></span>
+                <h1>Admin sign in</h1>
+                <p>This area is for Skill-Verse administrators only.</p>
 
-                    <div>
-                        <label htmlFor="admin-password">Password</label>
+                <form onSubmit={handleSubmit}>
+                    <label htmlFor="admin-email">Email address</label>
+                    <input
+                        autoComplete="username"
+                        id="admin-email"
+                        onChange={(event) => setEmail(event.target.value)}
+                        placeholder="admin@example.com"
+                        required
+                        type="email"
+                        value={email}
+                    />
+
+                    <label htmlFor="admin-password">Password</label>
+                    <div className="ad-login-password">
                         <input
                             autoComplete="current-password"
                             id="admin-password"
                             onChange={(event) => setPassword(event.target.value)}
                             placeholder="Enter your password"
                             required
-                            type="password"
+                            type={showPassword ? "text" : "password"}
                             value={password}
                         />
+                        <button
+                            type="button"
+                            aria-label={showPassword ? "Hide password" : "Show password"}
+                            onClick={() => setShowPassword((value) => !value)}
+                        >
+                            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
                     </div>
 
-                    {error && (
-                        <p aria-live="polite" className="admin-login-error">
-                            {error}
-                        </p>
-                    )}
+                    {error && <p aria-live="polite" className="ad-login-error">{error}</p>}
 
-                    <button
-                        className="admin-login-submit"
-                        disabled={loading}
-                        type="submit"
-                    >
-                        {loading ? <><Loader2 className="animate-spin" size={17} /> Signing in...</> : "Sign in to admin panel"}
+                    <button className="ad-btn ad-btn-primary ad-login-submit" disabled={loading} type="submit">
+                        {loading ? <><Loader2 className="animate-spin" size={17} /> Signing in...</> : "Sign in"}
                     </button>
                 </form>
-
-                <p className="admin-login-footnote">
-                    Administrator access is verified with Supabase.
-                </p>
             </section>
         </main>
     );

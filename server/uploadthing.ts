@@ -1,4 +1,5 @@
-import { createUploadthing, type FileRouter } from "uploadthing/next-legacy";
+import { createServerClient } from "@supabase/ssr";
+import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError } from "uploadthing/server";
 
 const f = createUploadthing();
@@ -10,17 +11,32 @@ export const ourFileRouter = {
       maxFileCount: 1,
     },
   })
-    .middleware(async ({ req, res }) => {
-      // Since cookie-based Supabase auth can fail in UploadThing's background request context,
-      // you can pass metadata or perform a lightweight check here. 
-      // For profile setup, you can allow the upload and let your client-side 
-      // callback immediately secure/save the URL to the authenticated user's profile row in Supabase.
-      
-      return { userId: "authenticated-upload" };
+    .middleware(async ({ req }) => {
+      // Reads the cookies from this request directly. UploadThing runs this inside
+      // Effect, which can lose the request context that next/headers relies on.
+      // The proxy has already refreshed the session, so nothing needs writing back.
+      const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+        {
+          cookies: {
+            getAll: () => req.cookies.getAll(),
+            setAll: () => {},
+          },
+        },
+      );
+
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        throw new UploadThingError({ code: "FORBIDDEN", message: "Please sign in to upload a photo." });
+      }
+
+      return { userId: user.id };
     })
-    .onUploadComplete(async ({ metadata, file }) => {
-      console.log("Upload complete, file URL:", file.ufsUrl);
-      // Return the file URL back to the client-side onClientUploadComplete callback
+    .onUploadComplete(async ({ file }) => {
       return { url: file.ufsUrl };
     }),
 } satisfies FileRouter;

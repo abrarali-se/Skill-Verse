@@ -1,42 +1,63 @@
 import { NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { createClient } from "@/lib/server";
+import * as z from "zod";
 
-const serviceClient = createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-);
+import { endUserSessions, refuseUserAction, requireAdmin } from "@/lib/admin-auth";
+import { LOG_WARNING, writeAdminLog } from "@/lib/admin-log";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+const bodySchema = z.object({
+    userId: z.uuid(),
+    status: z.enum(["Active", "Suspended"]),
+    reason: z.string().trim().min(3).max(500),
+});
 
 export async function PATCH(request: Request) {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    const actor = await requireAdmin("editor");
+    if (actor instanceof NextResponse) return actor;
 
-    const { data: adminProfile, error: adminError } = await serviceClient.from("profiles").select("role").eq("id", user.id).single();
-    if (adminError || adminProfile?.role !== "admin") {
-        return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
+    const body = bodySchema.safeParse(await request.json().catch(() => null));
+    if (!body.success) {
+        return NextResponse.json({ error: "A user, a status and a reason are required." }, { status: 400 });
     }
 
-    const body = await request.json() as { userId?: string; status?: "Active" | "Suspended" };
-    if (!body.userId || !body.status) {
-        return NextResponse.json({ error: "A user ID and status are required." }, { status: 400 });
-    }
+    const { userId, status, reason } = body.data;
+    const refusal = await refuseUserAction(actor, userId);
+    if (refusal) return refusal;
 
-    const isBanned = body.status === "Suspended";
-    const { error: authError } = await serviceClient.auth.admin.updateUserById(body.userId, {
+    const service = createAdminClient();
+    const isBanned = status === "Suspended";
+
+    const { data: target, error: authError } = await service.auth.admin.updateUserById(userId, {
         ban_duration: isBanned ? "876000h" : "none",
     });
     if (authError) {
         console.error("Failed to update Supabase Auth user status.", authError);
-        return NextResponse.json({ error: "Unable to update authentication status." }, { status: 500 });
+        return NextResponse.json({ error: "Unable to update the account." }, { status: 500 });
     }
 
-    const { error: profileError } = await serviceClient.from("profiles").update({ is_banned: isBanned }).eq("id", body.userId);
-    if (profileError) {
-        console.error("Failed to update profile status.", profileError);
-        return NextResponse.json({ error: "Authentication status changed, but profile status failed to update." }, { status: 500 });
+    const [{ error: profileError }, { error: accountError }] = await Promise.all([
+        service.from("profiles").update({ is_banned: isBanned }).eq("id", userId),
+        service.from("user_auth_management").update({ account_status: isBanned ? "suspended" : "active" }).eq("user_id", userId),
+    ]);
+    if (profileError || accountError) {
+        console.error("Failed to update account status.", profileError ?? accountError);
+        return NextResponse.json({ error: "The sign-in ban changed, but the account record didn't update. Please try again." }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true });
+    if (isBanned) {
+        const ended = await endUserSessions(userId);
+        if (!ended) {
+            return NextResponse.json({ error: "The account was suspended, but their active sessions couldn't be ended. Please use End all sessions." }, { status: 500 });
+        }
+    }
+
+    const logged = await writeAdminLog({
+        actor,
+        action: isBanned ? "user_suspended" : "user_reinstated",
+        targetUserId: userId,
+        targetLabel: target.user?.email,
+        reason,
+    });
+
+    return NextResponse.json({ success: true, warning: logged ? undefined : LOG_WARNING });
 }
