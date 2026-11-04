@@ -1,6 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 
+import { REMEMBER_COOKIE, withSessionLifetime } from '@/lib/supabase/session-cookies'
+
 /**
  * If using Fluid compute: Don't put this client in a global variable. Always create a new client within each
  * function when using it.
@@ -17,12 +19,14 @@ export async function createClient() {
           return cookieStore.getAll()
         },
         setAll(cookiesToSet) {
+          const remember = cookieStore.get(REMEMBER_COOKIE)?.value === '1'
+
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
+              cookieStore.set(name, value, withSessionLifetime(options, remember))
             )
           } catch {
-           console.error("Failed to set cookies in the cookie store.")
+            // Server Components cannot mutate the request cookie store.
           }
         },
       },

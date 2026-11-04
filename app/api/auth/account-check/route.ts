@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import type { User } from "@supabase/supabase-js";
+import * as z from "zod";
 
-import { allowAuthRequest } from "@/lib/auth-rate-limit";
+import { allowAuthRequest, clientAddress } from "@/lib/auth-rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type AccountStatus =
@@ -9,7 +9,7 @@ type AccountStatus =
   | "email_exists"
   | "google_exists"
   | "unverified_exists"
-  | "admin_exists";
+  | "account_unavailable";
 
 function response(
   status: AccountStatus,
@@ -22,40 +22,19 @@ function response(
   );
 }
 
-async function findUserByEmail(email: string): Promise<User | null> {
-  const supabase = createAdminClient();
-
-  for (let page = 1; page <= 10; page += 1) {
-    const { data, error } = await supabase.auth.admin.listUsers({
-      page,
-      perPage: 1000,
-    });
-
-    if (error) throw error;
-
-    const user = data.users.find(
-      (candidate) => candidate.email?.toLowerCase() === email,
-    );
-
-    if (user || data.users.length < 1000) return user ?? null;
-  }
-
-  return null;
-}
-
 export async function GET(request: NextRequest) {
-  const email = request.nextUrl.searchParams.get("email")?.trim().toLowerCase();
+  const parsedEmail = z.email().safeParse(request.nextUrl.searchParams.get("email")?.trim().toLowerCase());
   const purpose = request.nextUrl.searchParams.get("purpose") ?? "signup";
-  const address = request.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown";
+  const isReset = purpose === "password-reset";
 
-  if (!allowAuthRequest(`account-check:${address}`)) {
+  if (!(await allowAuthRequest(`account-check:${clientAddress(request)}`))) {
     return NextResponse.json(
-      { status: "rate_limited", message: "Please wait before trying again." },
+      { status: "rate_limited", message: "Too many requests. Please wait a minute and try again." },
       { status: 429, headers: { "Retry-After": "60" } },
     );
   }
 
-  if (!email || !email.includes("@")) {
+  if (!parsedEmail.success) {
     return NextResponse.json(
       { status: "invalid", message: "Enter a valid email address." },
       { status: 400 },
@@ -63,56 +42,60 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const user = await findUserByEmail(email);
-
-    if (!user) {
-      return response(
-        "available",
-        purpose === "password-reset"
-          ? "No account was found for this email."
-          : "Email is available.",
-      );
-    }
-
-    const providers = user.identities?.map((identity) => identity.provider) ?? [];
     const supabase = createAdminClient();
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
+    const { data: account, error } = await supabase
+      .from("user_auth_management")
+      .select("account_status, email_verified, providers")
+      .eq("email", parsedEmail.data)
       .maybeSingle();
 
-    if (profile?.role === "admin") {
-      return response(
-        "admin_exists",
-        "This account already exists. Please sign in.",
-        purpose === "password-reset",
+    if (error) {
+      console.error("Unable to read auth management record.", error);
+      return NextResponse.json(
+        { status: "unavailable", message: "We can't check this email right now. Please try again soon." },
+        { status: 503 },
       );
     }
 
-    if (!user.email_confirmed_at) {
+    if (!account) {
+      return response(
+        "available",
+        isReset ? "No account found for this email." : "Email is available.",
+      );
+    }
+
+    const providers: string[] = account.providers ?? [];
+
+    if (account.account_status !== "active") {
+      return response(
+        "account_unavailable",
+        "This account has been suspended. Please contact support.",
+      );
+    }
+
+    if (!account.email_verified) {
       return response(
         "unverified_exists",
-        "This email already has an account. Verify it or sign in.",
+        "This email hasn't been verified yet. Please verify it first.",
       );
     }
 
-    if (providers.length === 1 && providers[0] === "google") {
+    if (!providers.includes("email") && providers.includes("google")) {
       return response(
         "google_exists",
-        "This email uses Google sign-in. Continue with Google.",
+        "This email uses Google sign-in, so it has no password to reset. Please continue with Google.",
       );
     }
 
     return response(
       "email_exists",
-      "Email already exists. Sign in instead.",
-      purpose === "password-reset",
+      "An account with this email already exists.",
+      isReset,
     );
   } catch (error) {
     console.error("Unable to check account availability.", error);
     return NextResponse.json(
-      { status: "unavailable", message: "Unable to check this email right now." },
+      { status: "unavailable", message: "We can't check this email right now. Please try again soon." },
       { status: 503 },
     );
   }

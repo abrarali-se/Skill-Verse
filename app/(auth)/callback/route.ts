@@ -1,6 +1,8 @@
+import { cookies } from 'next/headers'
 import { NextResponse, type NextRequest } from 'next/server'
 
 import { createClient } from '@/lib/server'
+import { REMEMBER_COOKIE, rememberCookieOptions } from '@/lib/supabase/session-cookies'
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
@@ -8,40 +10,38 @@ export async function GET(request: NextRequest) {
   const requestedNext = searchParams.get('next')
   const next = requestedNext?.startsWith('/') &&
     !requestedNext.startsWith('//') &&
+    !requestedNext.startsWith('/\\') &&
     requestedNext !== '/'
     ? requestedNext
     : '/skill-swap'
 
-  if (!code) {
-    return NextResponse.redirect(`${origin}/auth/login?error=missing_code`)
+  if (searchParams.get('error_code') === 'user_banned') {
+    return NextResponse.redirect(`${origin}/login?error=account_suspended`)
   }
+
+  if (!code) {
+    return NextResponse.redirect(`${origin}/login?error=oauth_cancelled`)
+  }
+
+  // Google sign-in has no checkbox, so it stays signed in like "Remember me".
+  const cookieStore = await cookies()
+  cookieStore.set(REMEMBER_COOKIE, '1', rememberCookieOptions(true))
 
   const supabase = await createClient()
   const { error } = await supabase.auth.exchangeCodeForSession(code)
 
   if (error) {
-    return NextResponse.redirect(`${origin}/auth/login?error=oauth_callback_failed`)
+    const reason = error.code === 'user_banned' ? 'account_suspended' : 'oauth_callback_failed'
+    return NextResponse.redirect(`${origin}/login?error=${reason}`)
   }
 
   const { data: userData, error: userError } = await supabase.auth.getUser()
 
   if (userError || !userData.user) {
-    return NextResponse.redirect(`${origin}/auth/login?error=oauth_user_failed`)
+    return NextResponse.redirect(`${origin}/login?error=oauth_callback_failed`)
   }
 
-  const user = userData.user
-  const hasGoogleIdentity = user.identities?.some(
-    (identity) => identity.provider === 'google',
-  )
-
-  if (!hasGoogleIdentity) {
-    await supabase.auth.signOut()
-    return NextResponse.redirect(
-      `${origin}/login?error=google_requires_email_password`,
-    )
-  }
-
-  const profileIsComplete = user.user_metadata?.profile_completed === true
+  const profileIsComplete = userData.user.user_metadata?.profile_completed === true
   const destination = profileIsComplete ? next : '/profile/complete'
 
   return NextResponse.redirect(`${origin}${destination}`)

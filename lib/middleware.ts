@@ -1,6 +1,25 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+import { REMEMBER_COOKIE, withSessionLifetime } from '@/lib/supabase/session-cookies'
+
+const PUBLIC_PATHS = new Set([
+  '/',
+  '/admin',
+  '/login',
+  '/signup',
+  '/forgot-password',
+  '/reset-password',
+  '/signup-success',
+  '/callback',
+  '/confirm',
+  '/error',
+  '/terms',
+  '/privacy',
+])
+
+const REVOKED_SESSION_CODES = new Set(['session_not_found', 'user_banned', 'user_not_found', 'bad_jwt'])
+
 export async function updateSession(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith('/auth/')) {
     const url = request.nextUrl.clone()
@@ -23,12 +42,14 @@ export async function updateSession(request: NextRequest) {
           return request.cookies.getAll()
         },
         setAll(cookiesToSet) {
+          const remember = request.cookies.get(REMEMBER_COOKIE)?.value === '1'
+
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
           supabaseResponse = NextResponse.next({
             request,
           })
           cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
+            supabaseResponse.cookies.set(name, value, withSessionLifetime(options, remember))
           )
         },
       },
@@ -42,41 +63,48 @@ export async function updateSession(request: NextRequest) {
   // IMPORTANT: If you remove getClaims() and you use server-side rendering
   // with the Supabase client, your users may be randomly logged out.
   const { data } = await supabase.auth.getClaims()
-  const user = data?.claims
+  const signedIn = Boolean(data?.claims)
   const pathname = request.nextUrl.pathname
-  const isAdminApi = pathname.startsWith('/api/admin/users')
-  const publicPaths = new Set([
-    '/',
-    '/admin',
-    '/login',
-    '/signup',
-    '/forgot-password',
-    '/reset-password',
-    '/signup-success',
-    '/callback',
-    '/confirm',
-    '/error',
-  ])
+  const isApiRoute = pathname.startsWith('/api/')
+  // Every admin page checks access itself, and shows the admin sign-in when needed.
+  const isPublicPath = PUBLIC_PATHS.has(pathname) || pathname.startsWith('/admin/')
 
-  if (
-    !user &&
-    !publicPaths.has(pathname) &&
-    !isApiRoute &&
-    // the OAuth consent route sends unauthenticated visitors to the login page
-    // itself, so that it can preserve the authorization in the `next` parameter
-    pathname !== '/oauth/consent' &&
-    !isAdminApi
-  ) {
+  // A redirect must carry any refreshed session cookies with it.
+  const redirectTo = (path: string, search = '') => {
     const url = request.nextUrl.clone()
-    url.pathname = '/login'
-    return NextResponse.redirect(url)
+    url.pathname = path
+    url.search = search
+    const redirect = NextResponse.redirect(url)
+    supabaseResponse.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
+    return redirect
   }
 
-  if (user && pathname === '/login') {
-    const url = request.nextUrl.clone()
-    url.pathname = '/protected'
-    url.search = ''
-    return NextResponse.redirect(url)
+  if (!signedIn && !isPublicPath && !isApiRoute) {
+    return redirectTo('/login', `?next=${encodeURIComponent(`${pathname}${request.nextUrl.search}`)}`)
+  }
+
+  if (signedIn && !isPublicPath && !isApiRoute) {
+    // getClaims only checks the token's signature. Private pages also ask Supabase,
+    // so a suspended user or an ended session loses access straight away.
+    const { data: userData, error } = await supabase.auth.getUser()
+
+    if (error && REVOKED_SESSION_CODES.has(error.code ?? '')) {
+      await supabase.auth.signOut({ scope: 'local' })
+      return redirectTo('/login', '?notice=session_ended')
+    }
+
+    // Stored by the profile setup page; it only decides which page to show.
+    if (
+      userData.user &&
+      pathname.startsWith('/skill-swap') &&
+      userData.user.user_metadata?.profile_completed !== true
+    ) {
+      return redirectTo('/profile/complete')
+    }
+  }
+
+  if (signedIn && (pathname === '/' || pathname === '/login' || pathname === '/signup')) {
+    return redirectTo('/skill-swap')
   }
 
   // IMPORTANT: You *must* return the supabaseResponse object as it is.

@@ -1,22 +1,27 @@
 import type { Metadata } from "next";
-import { DM_Sans, Manrope, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { ThemeProvider } from "@/providers/theme-provider";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/sonner"
+import { appThemeBootScript } from "@/lib/theme/themes";
 
-const inter = Inter({subsets:['latin'],variable:'--font-sans'});
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  variable: "--font-body",
-  weight: ["400", "500", "600", "700"],
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "100 900",
+  variable: "--font-sans",
 });
 
-const manrope = Manrope({
-  subsets: ["latin"],
+const dmSans = localFont({
+  src: "./fonts/dm-sans-latin.woff2",
+  weight: "400 700",
+  variable: "--font-body",
+});
+
+const manrope = localFont({
+  src: "./fonts/manrope-latin.woff2",
+  weight: "600 800",
   variable: "--font-heading",
-  weight: ["600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -31,16 +36,19 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning className={cn("font-sans", inter.variable)}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: appThemeBootScript }} />
+      </head>
       <body className={`${dmSans.variable} ${manrope.variable} font-body antialiased `}>
         <ThemeProvider
             attribute="class"
-            defaultTheme="light"
-            enableSystem={false}
+            defaultTheme="system"
+            enableSystem
             disableTransitionOnChange
           >
         {children}
+        <Toaster />
         </ThemeProvider>
-        <Toaster position="bottom-right" closeButton richColors expand visibleToasts={5} />
       </body>
     </html>
   );

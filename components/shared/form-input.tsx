@@ -61,14 +61,14 @@ export function FormInput<T extends FieldValues>({
     iconPosition === "right" ? leftIcon : rightIcon;
 
   return (
-    <Field data-invalid={fieldState.invalid}>
+    <Field className="gap-1.5" data-invalid={fieldState.invalid}>
       {label && (
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <FieldLabel className="text-[13.5px] font-semibold text-(--text)" htmlFor={id}>{label}</FieldLabel>
       )}
 
       <div className="relative">
         {startIcon && (
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground [&_svg]:size-4">
+          <span className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground [&_svg]:size-4">
             {startIcon}
           </span>
         )}
@@ -89,7 +89,7 @@ export function FormInput<T extends FieldValues>({
         />
 
         {endIcon && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground [&_svg]:size-4">
+          <span className="absolute right-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground [&_svg]:size-4">
             {endIcon}
           </span>
         )}
@@ -102,7 +102,7 @@ export function FormInput<T extends FieldValues>({
       )}
 
       {fieldState.error && (
-        <FieldError errors={[fieldState.error]} />
+        <FieldError className="animate-in text-[12.5px] text-(--danger) duration-200 fade-in slide-in-from-top-1" errors={[fieldState.error]} />
       )}
     </Field>
   );

@@ -1,31 +1,84 @@
 import { NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { createClient } from "@/lib/server";
+import * as z from "zod";
 
-const serviceClient = createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-);
+import { initialsFor, isRootEmail, refuseUserAction, requireAdmin } from "@/lib/admin-auth";
+import { getAuditRows, LOG_WARNING, writeAdminLog } from "@/lib/admin-log";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 async function deleteRows(table: string, column: string, ids: string[]) {
     if (!ids.length) return;
-    const { error } = await serviceClient.from(table).delete().in(column, ids);
+    const { error } = await createAdminClient().from(table).delete().in(column, ids);
     if (error) throw error;
 }
 
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+const bodySchema = z.object({ reason: z.string().trim().min(3).max(500) });
 
-    const { data: adminProfile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-    if (adminProfile?.role !== "admin") {
-        return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
-    }
+export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+    const actor = await requireAdmin("viewer");
+    if (actor instanceof NextResponse) return actor;
 
-    const { id } = await context.params;
-    if (id === user.id) return NextResponse.json({ error: "You cannot delete your own administrator account." }, { status: 400 });
+    const parsedId = z.uuid().safeParse((await context.params).id);
+    if (!parsedId.success) return NextResponse.json({ error: "A valid user ID is required." }, { status: 400 });
+    const id = parsedId.data;
+
+    const service = createAdminClient();
+    const { data: auth, error: authError } = await service.auth.admin.getUserById(id);
+    if (authError || !auth.user) return NextResponse.json({ error: "This user was not found." }, { status: 404 });
+
+    const [{ data: profile }, { data: skills, error: skillsError }, { count: offers }, { count: sessions }] = await Promise.all([
+        service.from("profiles").select("display_name, username, bio, avatar_url, role, trust_score, is_banned").eq("id", id).maybeSingle(),
+        service.from("user_skills").select("type, skills(name)").eq("user_id", id),
+        service.from("swap_offers").select("id", { count: "exact", head: true }).eq("user_id", id),
+        service.from("swap_sessions").select("id", { count: "exact", head: true }).or(`user_a_id.eq.${id},user_b_id.eq.${id}`),
+    ]);
+    if (skillsError) console.error("Failed to load user skills.", skillsError.message);
+
+    const user = auth.user;
+    const name = profile?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || "Unnamed user";
+    const skillNames = (type: string) => ((skills ?? []) as unknown as { type: string; skills: { name: string } | null }[])
+        .filter((row) => row.type === type && row.skills)
+        .map((row) => row.skills!.name);
+
+    return NextResponse.json({
+        id,
+        name,
+        email: user.email ?? "",
+        username: profile?.username ?? null,
+        bio: profile?.bio ?? null,
+        initials: initialsFor(name),
+        avatarUrl: profile?.avatar_url ?? user.user_metadata?.avatar_url ?? null,
+        role: profile?.role === "admin" ? "Admin" : "User",
+        isRoot: isRootEmail(user.email),
+        status: profile?.is_banned ? "Suspended" : "Active",
+        verified: Boolean(user.email_confirmed_at),
+        providers: user.app_metadata?.providers ?? [],
+        profileComplete: user.user_metadata?.profile_completed === true,
+        trust: Number(profile?.trust_score ?? 0),
+        joinedAt: user.created_at,
+        lastSignInAt: user.last_sign_in_at ?? null,
+        skills: { teach: skillNames("teach"), learn: skillNames("learn") },
+        counts: { offers: offers ?? 0, sessions: sessions ?? 0 },
+        history: await getAuditRows({ limit: 30, targetUserId: id }).catch(() => []),
+    }, { headers: { "Cache-Control": "no-store" } });
+}
+
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
+    const actor = await requireAdmin("editor");
+    if (actor instanceof NextResponse) return actor;
+
+    const { id: rawId } = await context.params;
+    const parsedId = z.uuid().safeParse(rawId);
+    if (!parsedId.success) return NextResponse.json({ error: "A valid user ID is required." }, { status: 400 });
+    const id = parsedId.data;
+
+    const body = bodySchema.safeParse(await request.json().catch(() => null));
+    if (!body.success) return NextResponse.json({ error: "A reason is required." }, { status: 400 });
+
+    const refusal = await refuseUserAction(actor, id);
+    if (refusal) return refusal;
+
+    const serviceClient = createAdminClient();
+    const { data: target } = await serviceClient.auth.admin.getUserById(id);
 
     try {
         const { data: sessions, error: sessionsError } = await serviceClient
@@ -58,8 +111,6 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
         await deleteRows("reports", "reporter_id", [id]);
         await deleteRows("reports", "reported_user_id", [id]);
         await deleteRows("reports", "admin_id", [id]);
-        await deleteRows("admin_logs", "admin_id", [id]);
-        await deleteRows("admin_logs", "target_user_id", [id]);
 
         const { error: profileError } = await serviceClient.from("profiles").delete().eq("id", id);
         if (profileError) throw profileError;
@@ -71,5 +122,13 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
         return NextResponse.json({ error: "Unable to remove the user and linked records." }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true });
+    // The account is gone, so its email is kept as a label and the log row stays.
+    const logged = await writeAdminLog({
+        actor,
+        action: "user_deleted",
+        targetLabel: target.user?.email,
+        reason: body.data.reason,
+    });
+
+    return NextResponse.json({ success: true, warning: logged ? undefined : LOG_WARNING });
 }

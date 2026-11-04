@@ -1,15 +1,17 @@
 import * as z from 'zod';
 
+export const passwordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+  .regex(/[0-9]/, "Password must contain at least one number")
+  .regex(/[^A-Za-z0-9]/, "Password must contain at least one special character");
+
 export const signUpSchema = z.object({
-  fullName: z.string().min(2, "Name is too short"),
+  firstName: z.string().trim().min(1, "First name is required"),
+  lastName: z.string().trim().min(1, "Last name is required"),
    email: z.string().email('Please enter a valid email address'),
-  password: z
-    .string()
-    .min(8, "At least 8 characters required")
-    .regex(/[A-Z]/, "One uppercase letter required")
-    .regex(/[a-z]/, "One lowercase letter required")
-    .regex(/[0-9]/, "One number required")
-    .regex(/[^A-Za-z0-9]/, "One special character required"),
+  password: passwordSchema,
 });
 
 export const loginSchema = z.object({
@@ -23,15 +25,7 @@ export const forgotPasswordSchema = z.object({
 
 export const resetPasswordSchema = z
   .object({
-    password: z
-      .string()
-      .min(8, "Password must be at least 8 characters")
-      .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-      .regex(/[0-9]/, "Password must contain at least one number")
-      .regex(
-        /[^A-Za-z0-9]/,
-        "Password must contain at least one special character",
-      ),
+    password: passwordSchema,
 
     confirmPassword: z
       .string()

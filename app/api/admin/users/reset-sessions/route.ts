@@ -1,31 +1,37 @@
 import { NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { createClient } from "@/lib/server";
+import * as z from "zod";
 
-const serviceClient = createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-);
+import { endUserSessions, refuseUserAction, requireAdmin } from "@/lib/admin-auth";
+import { LOG_WARNING, writeAdminLog } from "@/lib/admin-log";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+const bodySchema = z.object({
+    userId: z.uuid(),
+    reason: z.string().trim().max(500).optional(),
+});
 
 export async function POST(request: Request) {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    const actor = await requireAdmin("editor");
+    if (actor instanceof NextResponse) return actor;
 
-    const { data: adminProfile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-    if (adminProfile?.role !== "admin") {
-        return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
+    const body = bodySchema.safeParse(await request.json().catch(() => null));
+    if (!body.success) return NextResponse.json({ error: "A user ID is required." }, { status: 400 });
+
+    const refusal = await refuseUserAction(actor, body.data.userId);
+    if (refusal) return refusal;
+
+    if (!(await endUserSessions(body.data.userId))) {
+        return NextResponse.json({ error: "Unable to end this user's sessions." }, { status: 500 });
     }
 
-    const body = await request.json() as { userId?: string };
-    if (!body.userId) return NextResponse.json({ error: "A user ID is required." }, { status: 400 });
+    const { data: target } = await createAdminClient().auth.admin.getUserById(body.data.userId);
+    const logged = await writeAdminLog({
+        actor,
+        action: "sessions_ended",
+        targetUserId: body.data.userId,
+        targetLabel: target.user?.email,
+        reason: body.data.reason || null,
+    });
 
-    const { error } = await serviceClient.auth.admin.signOut(body.userId, "global");
-    if (error) {
-        console.error("Failed to reset user sessions.", error);
-        return NextResponse.json({ error: "Unable to reset user sessions." }, { status: 500 });
-    }
-
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, warning: logged ? undefined : LOG_WARNING });
 }

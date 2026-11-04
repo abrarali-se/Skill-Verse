@@ -1,13 +1,7 @@
-import AdminPanel from "../_components/admin-panel";
-import { getAdminUser } from "@/lib/admin-auth";
+import { OverviewView } from "@/app/(admin)/_components/views/overview-view";
 
-export const metadata = {
-    title: "Admin Portal | Skill-Verse",
-    description: "Skill-Verse Administration Panel and User Directory.",
-};
+export const metadata = { title: { absolute: "Overview | Skill-Verse Admin" } };
 
-export default async function AdminPage() {
-    const adminUser = await getAdminUser();
-
-    return <AdminPanel initialAuthenticated={Boolean(adminUser)} />;
+export default function Page() {
+  return <OverviewView />;
 }

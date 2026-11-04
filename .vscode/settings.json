@@ -3,5 +3,6 @@
   "css.validate": false,
   "tailwindCSS.experimental.classRegex": [
     ["cn\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"]
-  ]
+  ],
+  "git.ignoreLimitWarning": true
 }
