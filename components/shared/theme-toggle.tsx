@@ -1,65 +1,63 @@
 "use client"
 
 import { Laptop, Moon, Sun } from "lucide-react"
+import { motion } from "motion/react"
 import { useTheme } from "next-themes"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { cn } from "@/lib/utils"
 import { useSyncExternalStore } from "react"
+
+import { withViewTransition } from "@/components/shared/motion"
+import { cn } from "@/lib/utils"
+
+const OPTIONS = [
+  { value: "light", label: "Light theme", icon: Sun },
+  { value: "dark", label: "Dark theme", icon: Moon },
+  { value: "system", label: "System theme", icon: Laptop },
+]
+
+const subscribe = () => () => {}
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
   const mounted = useSyncExternalStore(
-    () => () => {},
+    subscribe,
     () => true,
     () => false,
   )
 
   if (!mounted) {
-    return (
-      <div className="h-9 w-26 rounded-full border border-border/50 bg-background" />
-    )
+    return <div aria-hidden="true" className="h-9 w-[6.25rem] rounded-lg border border-(--line)" />
   }
 
   return (
-    <Tabs 
-      value={theme} 
-      onValueChange={setTheme} 
-      className="w-auto"
+    <div
+      aria-label="Colour theme"
+      className="inline-grid h-9 auto-cols-[1.875rem] grid-flow-col rounded-lg border border-(--line) bg-(--surface) p-0.5"
+      role="radiogroup"
     >
-      <TabsList className="theme-toggle-list flex h-9 items-center gap-1 rounded-full border border-border/50 bg-background/50 p-1 backdrop-blur-sm">
-        <TabsTrigger
-          value="light"
+      {OPTIONS.map(({ value, label, icon: Icon }) => (
+        <button
+          aria-checked={theme === value}
+          aria-label={label}
           className={cn(
-            "theme-toggle-trigger flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 data-[state=active]:bg-muted data-[state=active]:shadow-sm",
-            "hover:bg-muted/50 hover:text-foreground"
+            "relative grid place-items-center rounded-md transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--primary-solid)",
+            theme === value ? "text-(--on-primary-soft)" : "text-(--text-subtle) hover:text-(--text)",
           )}
-          aria-label="Light theme"
+          key={value}
+          onClick={() => withViewTransition(() => setTheme(value))}
+          role="radio"
+          title={label}
+          type="button"
         >
-          <Sun className="h-4 w-4" />
-        </TabsTrigger>
-        
-        <TabsTrigger
-          value="dark"
-          className={cn(
-            "theme-toggle-trigger flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 data-[state=active]:bg-muted data-[state=active]:shadow-sm",
-            "hover:bg-muted/50 hover:text-foreground"
+          {theme === value && (
+            <motion.span
+              className="absolute inset-0 rounded-md bg-(--primary-soft)"
+              layoutId="theme-toggle-thumb"
+              transition={{ type: "spring", stiffness: 420, damping: 34 }}
+            />
           )}
-          aria-label="Dark theme"
-        >
-          <Moon className="h-4 w-4" />
-        </TabsTrigger>
-
-        <TabsTrigger
-          value="system"
-          className={cn(
-            "theme-toggle-trigger flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 data-[state=active]:bg-muted data-[state=active]:shadow-sm",
-            "hover:bg-muted/50 hover:text-foreground"
-          )}
-          aria-label="System theme"
-        >
-          <Laptop className="h-4 w-4" />
-        </TabsTrigger>
-      </TabsList>
-    </Tabs>
+          <Icon className="relative" size={15} />
+        </button>
+      ))}
+    </div>
   )
 }

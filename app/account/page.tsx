@@ -49,6 +49,7 @@ export default function AccountPage() {
         setSaving(true);
         const { data: { user } } = await client.auth.getUser();
         if (!user) {
+            setSaving(false);
             router.replace("/login");
             return;
         }

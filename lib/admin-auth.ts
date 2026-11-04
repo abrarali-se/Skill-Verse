@@ -1,15 +1,44 @@
 import type { User } from "@supabase/supabase-js";
+import { NextResponse } from "next/server";
 
+import {
+  hasAccess,
+  parseAssignableAccess,
+  userActionRefusal,
+  type AdminAccess,
+} from "@/lib/admin-permissions";
 import { createClient } from "@/lib/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export async function getAdminUser(): Promise<User | null> {
+/** Key in app_metadata, which users can't edit themselves, that stores the access level. */
+export const ADMIN_ACCESS_KEY = "admin_access";
+
+export const rootAdminEmail = (process.env.ROOT_ADMIN_EMAIL || "abrarali.se@gmail.com").toLowerCase();
+
+export interface AdminActor {
+  user: User;
+  access: AdminAccess;
+}
+
+export function isRootEmail(email: string | undefined) {
+  return email?.toLowerCase() === rootAdminEmail;
+}
+
+export function accessForUser(user: Pick<User, "email" | "app_metadata">): AdminAccess {
+  return isRootEmail(user.email) ? "root" : parseAssignableAccess(user.app_metadata?.[ADMIN_ACCESS_KEY]);
+}
+
+type ActorResult =
+  | { actor: AdminActor; failure?: undefined }
+  | { actor?: undefined; failure: "unauthenticated" | "forbidden" };
+
+async function resolveActor(): Promise<ActorResult> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return null;
+  if (!user) return { failure: "unauthenticated" };
 
   const { data: profile, error } = await createAdminClient()
     .from("profiles")
@@ -17,19 +46,117 @@ export async function getAdminUser(): Promise<User | null> {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (error || profile?.role !== "admin") return null;
+  if (error || profile?.role !== "admin") return { failure: "forbidden" };
 
   if (process.env.ADMIN_REQUIRE_MFA === "true") {
     const { data: assurance, error: assuranceError } =
       await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
 
-    if (
-      assuranceError ||
-      assurance?.currentLevel !== "aal2"
-    ) {
-      return null;
+    if (assuranceError || assurance?.currentLevel !== "aal2") {
+      return { failure: "forbidden" };
     }
   }
 
-  return user;
+  return { actor: { user, access: accessForUser(user) } };
+}
+
+export async function getAdminUser(): Promise<User | null> {
+  return (await resolveActor()).actor?.user ?? null;
+}
+
+export interface AdminProfile {
+  id: string;
+  name: string;
+  email: string;
+  initials: string;
+  avatarUrl: string | null;
+  username: string;
+  bio: string;
+  access: AdminAccess;
+  hasPassword: boolean;
+}
+
+export function initialsFor(name: string) {
+  return name.split(/\s+/).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase();
+}
+
+/** The signed-in administrator's details, or null when they aren't an administrator. */
+export async function getAdminProfile(): Promise<AdminProfile | null> {
+  const { actor } = await resolveActor();
+  if (!actor) return null;
+
+  const { user, access } = actor;
+  const { data: profile } = await createAdminClient()
+    .from("profiles")
+    .select("display_name, username, avatar_url, bio")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const name = profile?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || profile?.username || user.email || "Administrator";
+
+  return {
+    id: user.id,
+    name,
+    email: user.email ?? "",
+    initials: initialsFor(name),
+    avatarUrl: profile?.avatar_url ?? user.user_metadata?.avatar_url ?? null,
+    username: profile?.username ?? "",
+    bio: profile?.bio ?? "",
+    access,
+    hasPassword: (user.identities ?? []).some((identity) => identity.provider === "email"),
+  };
+}
+
+/** Returns the signed-in administrator, or the error response to send back. */
+export async function requireAdmin(minimum: AdminAccess = "viewer"): Promise<AdminActor | NextResponse> {
+  const { actor, failure } = await resolveActor();
+
+  if (failure === "unauthenticated") {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  }
+
+  if (!actor) {
+    return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
+  }
+
+  if (!hasAccess(actor.access, minimum)) {
+    return NextResponse.json({ error: "Your access level doesn't allow this action." }, { status: 403 });
+  }
+
+  return actor;
+}
+
+/** Checks that this administrator may act on the target account. Null means allowed. */
+export async function refuseUserAction(actor: AdminActor, targetId: string): Promise<NextResponse | null> {
+  const service = createAdminClient();
+  const [{ data: target, error: targetError }, { data: profile, error: profileError }] = await Promise.all([
+    service.auth.admin.getUserById(targetId),
+    service.from("profiles").select("role").eq("id", targetId).maybeSingle(),
+  ]);
+
+  if (targetError || profileError || !target.user) {
+    return NextResponse.json({ error: "User account was not found." }, { status: 404 });
+  }
+
+  const refusal = userActionRefusal({
+    actorId: actor.user.id,
+    actorAccess: actor.access,
+    targetId,
+    targetIsAdmin: profile?.role === "admin",
+    targetIsRoot: isRootEmail(target.user.email),
+  });
+
+  return refusal ? NextResponse.json({ error: refusal }, { status: 403 }) : null;
+}
+
+/** Deletes every session of a user, so they are signed out on all devices. */
+export async function endUserSessions(userId: string) {
+  const { error } = await createAdminClient().rpc("admin_end_user_sessions", { p_user_id: userId });
+
+  if (error) {
+    console.error("Failed to end user sessions.", error);
+    return false;
+  }
+
+  return true;
 }
