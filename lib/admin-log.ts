@@ -30,3 +30,45 @@ export async function writeAdminLog({ actor, action, targetUserId, targetLabel, 
 }
 
 export const LOG_WARNING = "The action worked, but it couldn't be added to the audit log.";
+
+export interface AuditRow {
+  id: string;
+  action: string;
+  reason: string | null;
+  actor: string;
+  target: string;
+  createdAt: string;
+}
+
+/** Reads the audit log with readable names. Pass a user ID for one account's history. */
+export async function getAuditRows({ limit = 200, targetUserId }: { limit?: number; targetUserId?: string } = {}) {
+  const service = createAdminClient();
+  let query = service
+    .from("admin_logs")
+    .select("id, action, reason, admin_id, target_user_id, target_label, created_at")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (targetUserId) query = query.eq("target_user_id", targetUserId);
+
+  const [{ data: logs, error }, { data: users, error: usersError }] = await Promise.all([
+    query,
+    service.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+  ]);
+
+  if (error || usersError) throw error ?? usersError;
+
+  const nameFor = (id: string | null) => {
+    const user = users.users.find((item) => item.id === id);
+    return user ? user.user_metadata?.display_name || user.user_metadata?.full_name || user.email || null : null;
+  };
+
+  return logs.map((row): AuditRow => ({
+    id: row.id,
+    action: row.action,
+    reason: row.reason,
+    actor: nameFor(row.admin_id) ?? "Removed administrator",
+    target: nameFor(row.target_user_id) ?? row.target_label ?? "Removed account",
+    createdAt: row.created_at,
+  }));
+}

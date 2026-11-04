@@ -3,19 +3,19 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Mail } from "lucide-react";
+import { LockKeyhole, Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { AuthAlert, type AuthAlertProps } from "@/components/shared/auth-alert";
 import { BackButton } from "@/components/shared/back-button";
 import { FormInput } from "@/components/shared";
-import { Icon } from "@/components/shared/icons";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { authErrorMessage } from "@/lib/auth-messages";
 import { createClient } from "@/lib/client";
 import { ForgotPasswordInput, forgotPasswordSchema } from "@/schemas/auth";
+import { useAuthFlow } from "./auth-flow-context";
 
 const RESEND_COOLDOWN = 60;
 
@@ -23,6 +23,7 @@ export function ForgotForm() {
   const router = useRouter();
   const [alert, setAlert] = useState<AuthAlertProps | null>(null);
   const [cooldown, setCooldown] = useState(0);
+  const { setResetEmail } = useAuthFlow();
   const {
     control,
     handleSubmit,
@@ -80,6 +81,7 @@ export function ForgotForm() {
       if (error) throw error;
 
       setCooldown(RESEND_COOLDOWN);
+      setResetEmail(email);
       setAlert({ tone: "success", message: `Reset link sent to ${email}. Check your inbox and spam folder.` });
     } catch (error) {
       setAlert({ tone: "error", message: authErrorMessage(error, "We couldn't send the reset link. Please try again.") });
@@ -89,9 +91,9 @@ export function ForgotForm() {
   return (
     <>
       <BackButton onClick={() => router.push("/login")} />
-      <form className="au-form" onSubmit={handleSubmit(onSubmit)}>
+      <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
         {alert && <AuthAlert {...alert} />}
-        <FieldGroup>
+        <FieldGroup className="gap-4">
           <FormInput
             control={control}
             name="email"
@@ -103,7 +105,7 @@ export function ForgotForm() {
           />
         </FieldGroup>
         <Field>
-          <Button type="submit" disabled={isPending || cooldown > 0}>
+          <Button className="h-11 w-full" type="submit" disabled={isPending || cooldown > 0}>
             {isPending ? (
               <>
                 <Spinner /> Sending...
@@ -115,10 +117,10 @@ export function ForgotForm() {
             )}
           </Button>
         </Field>
-        <div className="au-note">
-          <Icon name="lock" size={17} />
+        <p className="flex items-center gap-2.5 text-[13px] text-(--text-muted)">
+          <LockKeyhole className="shrink-0" size={15} />
           For your security, the reset link expires automatically.
-        </div>
+        </p>
       </form>
     </>
   );

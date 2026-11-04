@@ -2,11 +2,14 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "./theme/tokens.css";
-@import "./theme/motion.css";
 
 @config "../tailwind.config.ts";
 
 @custom-variant dark (&:is(.dark *));
+
+@theme {
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -82,5 +85,23 @@
   ::-webkit-scrollbar-thumb {
     border-radius: 8px;
     background: var(--line-strong);
+  }
+}
+
+/* Theme changes crossfade instead of snapping. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
   }
 }

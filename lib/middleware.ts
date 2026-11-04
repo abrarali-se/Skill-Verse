@@ -66,7 +66,8 @@ export async function updateSession(request: NextRequest) {
   const signedIn = Boolean(data?.claims)
   const pathname = request.nextUrl.pathname
   const isApiRoute = pathname.startsWith('/api/')
-  const isPublicPath = PUBLIC_PATHS.has(pathname)
+  // Every admin page checks access itself, and shows the admin sign-in when needed.
+  const isPublicPath = PUBLIC_PATHS.has(pathname) || pathname.startsWith('/admin/')
 
   // A redirect must carry any refreshed session cookies with it.
   const redirectTo = (path: string, search = '') => {

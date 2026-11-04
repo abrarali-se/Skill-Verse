@@ -38,7 +38,7 @@ export function LandingFooter() {
   const wordmarkY = useTransform(scrollYProgress, [0, 1], ["42%", "0%"]);
 
   return (
-    <footer className="relative overflow-hidden rounded-t-[2.5rem] border-t border-(--line) bg-(--surface)" ref={footerRef}>
+    <footer className="relative overflow-hidden rounded-t-xl border-t border-(--line) bg-(--surface)" ref={footerRef}>
       <div className="mx-auto max-w-7xl px-5 pt-16 sm:px-8 sm:pt-20">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr] lg:gap-12">
           <div>
@@ -49,7 +49,7 @@ export function LandingFooter() {
               {contact.socials.map(({ id, label, href }) => (
                 <a
                   aria-label={label}
-                  className="grid size-10 place-items-center rounded-full border border-(--line) text-(--text-muted) transition duration-200 hover:-translate-y-1 hover:border-(--primary-solid) hover:text-(--primary-text)"
+                  className="grid size-10 place-items-center rounded-lg border border-(--line) text-(--text-muted) transition duration-200 hover:-translate-y-1 hover:border-(--primary-solid) hover:text-(--primary-text)"
                   href={href}
                   key={id}
                   rel="noreferrer"

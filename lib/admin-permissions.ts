@@ -59,6 +59,7 @@ export const AUDIT_ACTIONS = {
   admin_added: { label: "Administrator added", category: "Admins", tone: "good" },
   admin_access_changed: { label: "Administrator access changed", category: "Admins", tone: "neutral" },
   admin_removed: { label: "Administrator removed", category: "Admins", tone: "danger" },
+  admin_password_changed: { label: "Administrator changed their password", category: "Admins", tone: "neutral" },
 } as const satisfies Record<string, { label: string; category: AuditCategory; tone: string }>;
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

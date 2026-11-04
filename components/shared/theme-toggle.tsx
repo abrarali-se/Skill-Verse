@@ -1,10 +1,12 @@
 "use client"
 
 import { Laptop, Moon, Sun } from "lucide-react"
+import { motion } from "motion/react"
 import { useTheme } from "next-themes"
 import { useSyncExternalStore } from "react"
 
 import { withViewTransition } from "@/components/shared/motion"
+import { cn } from "@/lib/utils"
 
 const OPTIONS = [
   { value: "light", label: "Light theme", icon: Sun },
@@ -12,39 +14,48 @@ const OPTIONS = [
   { value: "system", label: "System theme", icon: Laptop },
 ]
 
+const subscribe = () => () => {}
+
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
   const mounted = useSyncExternalStore(
-    () => () => {},
+    subscribe,
     () => true,
     () => false,
   )
 
   if (!mounted) {
-    return <div aria-hidden="true" className="theme-toggle-placeholder" />
+    return <div aria-hidden="true" className="h-9 w-[6.25rem] rounded-lg border border-(--line)" />
   }
-
-  const index = Math.max(OPTIONS.findIndex((option) => option.value === theme), 0)
 
   return (
     <div
-      className="theme-toggle"
-      role="radiogroup"
       aria-label="Colour theme"
-      style={{ "--index": index } as React.CSSProperties}
+      className="inline-grid h-9 auto-cols-[1.875rem] grid-flow-col rounded-lg border border-(--line) bg-(--surface) p-0.5"
+      role="radiogroup"
     >
-      <span aria-hidden="true" className="theme-toggle-thumb" />
       {OPTIONS.map(({ value, label, icon: Icon }) => (
         <button
-          key={value}
-          type="button"
-          role="radio"
           aria-checked={theme === value}
           aria-label={label}
-          title={label}
+          className={cn(
+            "relative grid place-items-center rounded-md transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--primary-solid)",
+            theme === value ? "text-(--on-primary-soft)" : "text-(--text-subtle) hover:text-(--text)",
+          )}
+          key={value}
           onClick={() => withViewTransition(() => setTheme(value))}
+          role="radio"
+          title={label}
+          type="button"
         >
-          <Icon size={15} />
+          {theme === value && (
+            <motion.span
+              className="absolute inset-0 rounded-md bg-(--primary-soft)"
+              layoutId="theme-toggle-thumb"
+              transition={{ type: "spring", stiffness: 420, damping: 34 }}
+            />
+          )}
+          <Icon className="relative" size={15} />
         </button>
       ))}
     </div>

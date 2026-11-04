@@ -20,8 +20,9 @@ import type { ModuleId } from "../landing-data";
 
 gsap.registerPlugin(ScrollTrigger);
 
-/** Survives client navigation, so the preloader only plays on a full page load. */
+/** Survives client navigation. Session storage also covers a page refresh. */
 let preloaderPlayed = false;
+export const INTRO_STORAGE_KEY = "sv-intro-played";
 
 interface LandingContextValue {
   /** True once the preloader has opened enough for the page to start animating. */
@@ -86,6 +87,11 @@ export function LandingProvider({ children }: { children: ReactNode }) {
 
   const markReady = useCallback(() => {
     preloaderPlayed = true;
+    try {
+      window.sessionStorage.setItem(INTRO_STORAGE_KEY, "1");
+    } catch {
+      // Storage can be blocked. The intro just plays again next time.
+    }
     setReady(true);
     lenisRef.current?.start();
     requestAnimationFrame(() => ScrollTrigger.refresh());
@@ -102,7 +108,7 @@ export function LandingProvider({ children }: { children: ReactNode }) {
   const goToModule = useCallback(
     (id: ModuleId) => {
       setActiveModule(id);
-      scrollToSection("#module-explorer", -36); // Clears the floating nav.
+      scrollToSection("#module-explorer", -96); // Clears the floating nav.
     },
     [scrollToSection],
   );

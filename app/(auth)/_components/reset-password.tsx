@@ -17,6 +17,7 @@ import { authErrorMessage } from "@/lib/auth-messages";
 import { createClient } from "@/lib/client";
 import { hardNavigate } from "@/lib/hard-navigate";
 import { ResetPasswordInput, resetPasswordSchema } from "@/schemas/auth";
+import { useAuthFlow } from "./auth-flow-context";
 
 const RECOVERY_FLAG = "sv-password-recovery";
 
@@ -38,6 +39,7 @@ export function ResetForm() {
   const router = useRouter();
   const [linkState, setLinkState] = useState<LinkState>("checking");
   const [formError, setFormError] = useState("");
+  const { setPassword } = useAuthFlow();
 
   const {
     control,
@@ -56,6 +58,10 @@ export function ResetForm() {
     control,
     name: "password",
   });
+
+  useEffect(() => {
+    setPassword(password);
+  }, [password, setPassword]);
 
   useEffect(() => {
     let active = true;
@@ -106,21 +112,21 @@ export function ResetForm() {
 
   if (linkState === "checking") {
     return (
-      <div className="au-fallback" role="status" aria-label="Checking your reset link">
-        <span className="sv-skeleton" />
-        <span className="sv-skeleton" />
+      <div aria-label="Checking your reset link" className="grid animate-pulse gap-3.5" role="status">
+        <span className="h-11 rounded-lg bg-(--surface-3)" />
+        <span className="h-11 rounded-lg bg-(--surface-3)" />
       </div>
     );
   }
 
   if (linkState === "invalid") {
     return (
-      <div className="au-actions">
+      <div className="grid gap-2.5">
         <AuthAlert
           tone="error"
           message="This reset link is invalid or has expired. Links must be opened in the browser you requested them from."
         />
-        <Button onClick={() => router.push("/forgot-password")}>Request a new link</Button>
+        <Button className="h-11" onClick={() => router.push("/forgot-password")}>Request a new link</Button>
         <BackButton onClick={() => router.push("/login")} />
       </div>
     );
@@ -129,9 +135,9 @@ export function ResetForm() {
   return (
     <>
       <BackButton onClick={() => router.push("/login")} />
-      <form className="au-form" onSubmit={handleSubmit(onSubmit)}>
+      <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
         {formError && <AuthAlert tone="error" message={formError} />}
-        <FieldGroup>
+        <FieldGroup className="gap-4">
           <FormPassword
             control={control}
             name="password"
@@ -152,7 +158,7 @@ export function ResetForm() {
         </FieldGroup>
 
         <Field>
-          <Button type="submit" disabled={isPending}>
+          <Button className="h-11 w-full" type="submit" disabled={isPending}>
             {isPending ? (
               <>
                 <Spinner /> Changing password...

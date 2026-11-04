@@ -64,6 +64,49 @@ export async function getAdminUser(): Promise<User | null> {
   return (await resolveActor()).actor?.user ?? null;
 }
 
+export interface AdminProfile {
+  id: string;
+  name: string;
+  email: string;
+  initials: string;
+  avatarUrl: string | null;
+  username: string;
+  bio: string;
+  access: AdminAccess;
+  hasPassword: boolean;
+}
+
+export function initialsFor(name: string) {
+  return name.split(/\s+/).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase();
+}
+
+/** The signed-in administrator's details, or null when they aren't an administrator. */
+export async function getAdminProfile(): Promise<AdminProfile | null> {
+  const { actor } = await resolveActor();
+  if (!actor) return null;
+
+  const { user, access } = actor;
+  const { data: profile } = await createAdminClient()
+    .from("profiles")
+    .select("display_name, username, avatar_url, bio")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const name = profile?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || profile?.username || user.email || "Administrator";
+
+  return {
+    id: user.id,
+    name,
+    email: user.email ?? "",
+    initials: initialsFor(name),
+    avatarUrl: profile?.avatar_url ?? user.user_metadata?.avatar_url ?? null,
+    username: profile?.username ?? "",
+    bio: profile?.bio ?? "",
+    access,
+    hasPassword: (user.identities ?? []).some((identity) => identity.provider === "email"),
+  };
+}
+
 /** Returns the signed-in administrator, or the error response to send back. */
 export async function requireAdmin(minimum: AdminAccess = "viewer"): Promise<AdminActor | NextResponse> {
   const { actor, failure } = await resolveActor();

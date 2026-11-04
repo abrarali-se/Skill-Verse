@@ -71,12 +71,9 @@ export async function GET() {
             month: "short",
             year: "numeric",
         }),
-        activity: new Date(profile?.updated_at ?? authUser.last_sign_in_at ?? authUser.created_at).toLocaleDateString("en-GB", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-        }),
-        color: "sage",
+        activity: authUser.last_sign_in_at
+            ? new Date(authUser.last_sign_in_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+            : "Never",
         };
     });
 

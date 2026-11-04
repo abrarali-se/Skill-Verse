@@ -1,19 +1,18 @@
 import { Suspense } from "react";
 import { AuthLayoutClient } from "./_components/auth-layout";
-import "./auth.css";
 
 function AuthFallback() {
   return (
-    <div className="au-shell">
-      <div className="au-story" />
-      <main className="au-main">
-        <div className="au-page au-fallback" aria-hidden="true">
-          <span className="sv-skeleton" />
-          <span className="sv-skeleton" />
-          <span className="sv-skeleton" />
-          <span className="sv-skeleton" />
+    <div className="grid min-h-svh bg-(--bg) lg:grid-cols-2">
+      <div className="hidden border-r border-(--line) bg-(--panel-bg) lg:block" />
+      <div className="flex items-center justify-center px-4">
+        <div aria-hidden="true" className="grid w-full max-w-md animate-pulse gap-4">
+          <span className="h-9 w-2/3 rounded-lg bg-(--surface-3)" />
+          <span className="h-11 rounded-lg bg-(--surface-3)" />
+          <span className="h-11 rounded-lg bg-(--surface-3)" />
+          <span className="h-11 rounded-lg bg-(--surface-3)" />
         </div>
-      </main>
+      </div>
     </div>
   );
 }

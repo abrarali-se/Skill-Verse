@@ -9,6 +9,7 @@ import { ArrowRight, Mail } from "lucide-react";
 
 import { AuthAlert, type AuthAlertProps } from "@/components/shared/auth-alert";
 import { AuthButton } from "@/components/shared/auth-button";
+import { authLinkClass } from "@/components/shared/auth-link";
 import { Divider } from "@/components/shared/divider";
 import { FormInput, FormPassword } from "@/components/shared";
 import { GoogleIcon } from "@/components/shared/google-icon";
@@ -104,10 +105,10 @@ export default function LoginForm() {
   }
 
   return (
-    <form className="au-form" onSubmit={handleSubmit(onSubmit)}>
+    <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
       {alert && <AuthAlert {...alert} />}
 
-      <FieldGroup>
+      <FieldGroup className="gap-4">
         <FormInput
           control={control}
           name="email"
@@ -127,26 +128,26 @@ export default function LoginForm() {
         />
       </FieldGroup>
 
-      <div className="au-row">
-        <div className="au-check">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
           <Checkbox id="remember" checked={remember} onCheckedChange={(value) => setRemember(value === true)} />
-          <Label htmlFor="remember">Remember me for 30 days</Label>
+          <Label className="text-[13.5px] font-medium text-(--text-muted)" htmlFor="remember">Remember me for 30 days</Label>
         </div>
 
-        <Link href="/forgot-password" className="au-link">
+        <Link href="/forgot-password" className={`${authLinkClass} text-[13.5px]`}>
           Forgot password?
         </Link>
       </div>
 
       <Field className="gap-2">
-        <Button type="submit" disabled={isEmailPending || isGooglePending}>
+        <Button className="h-11 w-full" type="submit" disabled={isEmailPending || isGooglePending}>
           {isEmailPending ? (
             <>
               <Spinner /> Signing in...
             </>
           ) : (
             <>
-              Sign in <ArrowRight />
+              Sign in <ArrowRight className="transition-transform duration-200 group-hover/button:translate-x-0.5" />
             </>
           )}
         </Button>
@@ -164,12 +165,6 @@ export default function LoginForm() {
         Continue with Google
       </AuthButton>
 
-      <p className="au-foot">
-        New to Skill-Verse?{" "}
-        <Link href="/signup" className="au-link">
-          Create account
-        </Link>
-      </p>
     </form>
   );
 }

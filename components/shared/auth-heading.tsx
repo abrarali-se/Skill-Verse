@@ -1,15 +1,13 @@
 interface AuthHeadingProps {
-    eyebrow: string;
     title: string;
     description: string;
 }
 
-export function AuthHeading({ eyebrow, title, description }: AuthHeadingProps) {
+export function AuthHeading({ title, description }: AuthHeadingProps) {
     return (
-        <div className="au-heading">
-            <span>{eyebrow}</span>
-            <h1>{title}</h1>
-            <p>{description}</p>
+        <div className="mb-6">
+            <h1 className="font-heading text-[clamp(1.65rem,3vw,2.1rem)] leading-tight font-extrabold tracking-[-0.025em]">{title}</h1>
+            <p className="mt-1.5 text-[15px] leading-relaxed text-(--text-muted)">{description}</p>
         </div>
     );
 }

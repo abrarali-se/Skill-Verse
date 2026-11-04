@@ -5,9 +5,11 @@ import { usePathname } from "next/navigation";
 
 import { AuthHeading } from "@/components/shared/auth-heading";
 import { Brand } from "@/components/shared/brand";
-import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { AUTH_SCREEN_META, type AuthScreen } from "@/types/auth";
-import { StoryPanel } from "./story-panel";
+import { AuthAside } from "./auth-aside";
+import { AnimatedHeight } from "./animated-height";
+import { AuthFlowProvider } from "./auth-flow-context";
+import { AuthTabs } from "./auth-tabs";
 
 const AUTH_SCREENS: AuthScreen[] = [
   "login",
@@ -34,22 +36,28 @@ export function AuthLayoutClient({ children }: { children: React.ReactNode }) {
   const meta = AUTH_SCREEN_META[screen];
 
   return (
-    <div className="au-shell">
-      <StoryPanel screen={screen} />
+    <AuthFlowProvider>
+      <div className="relative grid min-h-svh bg-(--bg) text-(--text) lg:grid-cols-2">
+        <AuthAside screen={screen} />
 
-      <main className="au-main">
-        <header className="au-topbar">
-          <Link href="/" aria-label="Skill-Verse home" className="au-topbar-brand">
-            <Brand tile />
-          </Link>
-          <ThemeToggle />
-        </header>
+        <main className="flex min-w-0 flex-col items-center px-4 pt-4 pb-10 sm:px-8 lg:h-svh lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
+          <header className="flex w-full items-center border-b border-(--line) pb-3.5 lg:hidden">
+            <Link aria-label="Skill-Verse home" className="rounded-lg" href="/">
+              <Brand tile />
+            </Link>
+          </header>
 
-        <div className="au-page sv-page" data-screen={screen} key={pathname}>
-          <AuthHeading eyebrow={meta.eyebrow} title={meta.title} description={meta.description} />
-          {children}
-        </div>
-      </main>
-    </div>
+          <div className="my-auto w-full max-w-md py-8">
+            {(screen === "login" || screen === "signup") && <AuthTabs pathname={`/${screen}`} />}
+            <AnimatedHeight>
+              <div className="animate-in duration-300 fade-in" key={pathname}>
+                <AuthHeading description={meta.description} title={meta.title} />
+                {children}
+              </div>
+            </AnimatedHeight>
+          </div>
+        </main>
+      </div>
+    </AuthFlowProvider>
   );
 }

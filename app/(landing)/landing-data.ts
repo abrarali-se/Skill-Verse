@@ -1,70 +1,10 @@
-import { BookOpen, Handshake, Layers3, Sparkles, type LucideIcon } from "lucide-react";
-
-export type ModuleId = "swap" | "mentor" | "projects" | "ai";
-
-export interface LandingModule {
-  id: ModuleId;
-  label: string;
-  summary: string;
-  title: string;
-  description: string;
-  points: string[];
-  action: string;
-  icon: LucideIcon;
-}
-
-export const modules: LandingModule[] = [
-  {
-    id: "swap",
-    label: "Skill Swap",
-    summary: "Trade skills with peers, free",
-    title: "Teach what you know. Learn what you need.",
-    description:
-      "Get matched with someone whose skills mirror yours, then learn from each other over chat and live video. Money never stands between you and a new skill.",
-    points: ["Two-way skill matching", "Private chat with AI help", "Video calls with a shared whiteboard"],
-    action: "Start swapping",
-    icon: Handshake,
-  },
-  {
-    id: "mentor",
-    label: "Mentoring",
-    summary: "Learn from working professionals",
-    title: "Learn current skills from people doing the job.",
-    description:
-      "Follow structured courses and live classes from verified instructors when you want a clear path instead of outdated theory.",
-    points: ["Verified instructor badges", "Free preview lessons", "Live classes and recordings"],
-    action: "Find a mentor",
-    icon: BookOpen,
-  },
-  {
-    id: "projects",
-    label: "Projects",
-    summary: "Build real work in a team",
-    title: "Get the hands-on experience a degree leaves out.",
-    description:
-      "Join instructor-led projects on real repositories, work the way an industry team works, and finish with something worth showing.",
-    points: ["Real GitHub repositories", "Shared progress checklist", "Group calls with your team"],
-    action: "Join a project",
-    icon: Layers3,
-  },
-  {
-    id: "ai",
-    label: "AI Tutor",
-    summary: "On-demand help that knows you",
-    title: "A tutor that knows where you are.",
-    description:
-      "Ask anything about your skill, generate a quiz on demand and follow a roadmap shaped to your goal, at any hour of the day.",
-    points: ["Quizzes with instant feedback", "Personal learning roadmaps", "Guidance based on your profile"],
-    action: "Meet the tutor",
-    icon: Sparkles,
-  },
-];
+export { modules, type ModuleId, type PlatformModule as LandingModule } from "@/lib/platform-modules";
 
 /** Figures come from the team's project proposal, which cites P@SHA 2025-26. */
 export const gapStats = [
-  { value: 18.3, decimals: 1, suffix: "%", label: "of IT/CS graduates get hired in a relevant field" },
-  { value: 31.2, decimals: 1, suffix: "%", label: "graduate unemployment, against 6.5% in general" },
-  { value: 65, decimals: 0, suffix: "k+", label: "new IT/CS graduates enter the market each year" },
+  { value: 18.3, decimals: 1, suffix: "%", bar: 18.3, label: "of IT/CS graduates get hired in a relevant field" },
+  { value: 31.2, decimals: 1, suffix: "%", bar: 31.2, label: "graduate unemployment, against 6.5% in general" },
+  { value: 65, decimals: 0, suffix: "k+", bar: null, label: "new IT/CS graduates enter the market each year" },
 ];
 
 /** An illustrative story. It is labelled as an example wherever it is shown. */
@@ -146,15 +86,13 @@ export const faqs = [
   },
 ];
 
-export const swapSkills = ["React", "Python", "UI Design", "Java", "Figma", "Data Science", "English", "Video Editing"];
-
 /**
  * Footer contact details. The GitHub link is the project's repository. The other
  * values are placeholders until the team has real accounts to point to.
  */
 export const contact = {
   email: "contact@skillverse.example",
-  location: "Riphah International University, Islamabad",
+  location: "Islamabad, Pakistan",
   socials: [
     { id: "github", label: "GitHub", href: "https://github.com/abrarali-se/Skill-Verse" },
     { id: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/" },
