@@ -42,7 +42,7 @@ export default function RootLayout({
       <body className={`${dmSans.variable} ${manrope.variable} font-body antialiased `}>
         <ThemeProvider
             attribute="class"
-            defaultTheme="system"
+            defaultTheme="dark"
             enableSystem
             disableTransitionOnChange
           >

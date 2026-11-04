@@ -4,8 +4,8 @@ import { ArrowRight, CheckCircle2, Mail } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { Drawer } from "../ui/drawer";
-import { Avatar, Badge, StatusBadge } from "../ui/primitives";
+import { Drawer } from "@/components/app-ui/drawer";
+import { Avatar, Badge, StatusBadge } from "@/components/app-ui/primitives";
 import type { User } from "../types";
 
 function Fact({ label, value }: { label: string; value: string }) {
