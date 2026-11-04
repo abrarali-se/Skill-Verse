@@ -1,18 +1,15 @@
-import { Icon } from "@/components/shared/icons";
+import { ArrowLeft } from "lucide-react";
 
 interface BackButtonProps {
     onClick: () => void;
+    label?: string;
 }
 
-export function BackButton({ onClick }: BackButtonProps) {
+export function BackButton({ onClick, label = "Back to sign in" }: BackButtonProps) {
     return (
-        <button
-            type="button"
-            onClick={onClick}
-            className="mb-6 flex items-center gap-[5px] border-0 bg-transparent text-[12px] font-bold text-auth-muted"
-        >
-            <Icon name="chevron" size={18} />
-            Back
+        <button type="button" onClick={onClick} className="au-back">
+            <ArrowLeft size={15} />
+            {label}
         </button>
     );
 }

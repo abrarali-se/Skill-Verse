@@ -1,12 +1,13 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowRight, Mail } from "lucide-react";
 
+import { AuthAlert, type AuthAlertProps } from "@/components/shared/auth-alert";
 import { AuthButton } from "@/components/shared/auth-button";
 import { Divider } from "@/components/shared/divider";
 import { FormInput, FormPassword } from "@/components/shared";
@@ -16,39 +17,21 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGroup } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
+import { authErrorMessage, LOGIN_NOTICES } from "@/lib/auth-messages";
 import { createClient } from "@/lib/client";
+import { hardNavigate } from "@/lib/hard-navigate";
 import { safeNextPath } from "@/lib/safe-next-path";
 import { LoginInput, loginSchema } from "@/schemas/auth";
-import { ArrowRight, Mail } from "lucide-react";
-
-type AccountCheck = {
-  status: string;
-  message: string;
-};
 
 export default function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isGooglePending, setIsGooglePending] = useState(false);
-  const [isResendingVerification, setIsResendingVerification] = useState(false);
-  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!searchParams) return;
-
-    const error = searchParams.get("error");
-    const messages: Record<string, string> = {
-      google_requires_email_password:
-        "This account uses email and password. Sign in with your password.",
-      oauth_callback_failed: "Google sign-in could not be completed.",
-      oauth_user_failed: "Google sign-in could not identify your account.",
-      missing_code: "Google sign-in was cancelled or expired.",
-    };
-
-    if (error && messages[error]) {
-      toast.error(messages[error]);
-    }
-  }, [searchParams]);
+  const [remember, setRemember] = useState(false);
+  const [alert, setAlert] = useState<AuthAlertProps | null>(() => {
+    const notice = LOGIN_NOTICES[searchParams?.get("error") ?? searchParams?.get("notice") ?? ""];
+    return notice ?? null;
+  });
 
   const {
     control,
@@ -59,101 +42,55 @@ export default function LoginForm() {
     defaultValues: { email: "", password: "" },
   });
 
-  async function checkAccount(email: string): Promise<AccountCheck | null> {
-    const response = await fetch(
-      `/api/auth/account-check?purpose=login&email=${encodeURIComponent(email)}`,
-      { cache: "no-store" },
-    );
-
-    if (!response.ok) return null;
-    return (await response.json()) as AccountCheck;
-  }
-
-  async function handleResendVerification() {
-    if (!unverifiedEmail) return;
-
-    const supabase = createClient();
-    setIsResendingVerification(true);
-
-    try {
-      const { error } = await supabase.auth.resend({
-        type: "signup",
-        email: unverifiedEmail,
-      });
-
-      if (error) throw error;
-      toast.success("Verification email sent. Check your inbox.");
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Unable to resend verification email.",
-      );
-    } finally {
-      setIsResendingVerification(false);
-    }
-  }
-
   async function onSubmit(data: LoginInput) {
-    const normalizedEmail = data.email.trim().toLowerCase();
-    setUnverifiedEmail(null);
+    const email = data.email.trim().toLowerCase();
+    setAlert(null);
 
     try {
-      const account = await checkAccount(normalizedEmail);
-
-      if (account?.status === "unverified_exists") {
-        router.replace(
-          `/signup-success?email=${encodeURIComponent(normalizedEmail)}`,
-        );
-        return;
-      }
-
-      if (account?.status === "google_exists") {
-        toast.error("This account uses Google sign-in.");
-        return;
-      }
-
-      if (account?.status === "available") {
-        toast.error("No account found. Please sign up first.");
-        return;
-      }
-
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({
-        email: normalizedEmail,
-        password: data.password,
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password: data.password, remember }),
       });
+      const result = (await response.json()) as {
+        code?: string;
+        message?: string;
+        profileComplete?: boolean;
+      };
 
-      if (error) {
-        if (error.message.toLowerCase().includes("email not confirmed")) {
-          setUnverifiedEmail(normalizedEmail);
-          router.replace(
-            `/signup-success?email=${encodeURIComponent(normalizedEmail)}`,
-          );
+      if (!response.ok) {
+        if (result.code === "email_not_confirmed") {
+          router.replace(`/signup-success?email=${encodeURIComponent(email)}`);
           return;
         }
 
-        if (error.message.toLowerCase().includes("invalid login credentials")) {
-          throw new Error("Invalid email or password.");
-        }
-
-        throw error;
+        setAlert({
+          tone: result.code === "no_account" || result.code === "account_locked" ? "warning" : "error",
+          message: result.message ?? "We couldn't sign you in. Please try again.",
+          action:
+            result.code === "no_account"
+              ? { href: "/signup", label: "Create an account" }
+              : result.code === "account_locked"
+                ? { href: "/forgot-password", label: "Reset password" }
+                : undefined,
+        });
+        return;
       }
 
-      toast.success("Logged in successfully.");
-      const requestedNext = new URLSearchParams(window.location.search).get("next");
-      const next =
-        requestedNext && requestedNext !== "/"
-          ? safeNextPath(requestedNext, "/skill-swap")
-          : "/skill-swap";
-      router.replace(next);
+      const next = safeNextPath(searchParams?.get("next"), "/skill-swap");
+      const destination = result.profileComplete ? (next === "/" ? "/skill-swap" : next) : "/profile/complete";
+
+      hardNavigate(destination);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to sign in.");
+      setAlert({ tone: "error", message: authErrorMessage(error, "We couldn't sign you in. Please try again.") });
     }
   }
 
   async function handleWithGoogle() {
     setIsGooglePending(true);
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOAuth({
+    setAlert(null);
+
+    const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/callback?next=/skill-swap`,
@@ -162,12 +99,14 @@ export default function LoginForm() {
 
     if (error) {
       setIsGooglePending(false);
-      toast.error("Google sign-in could not be started.");
+      setAlert({ tone: "error", message: authErrorMessage(error, "Google sign-in couldn't be started.") });
     }
   }
 
   return (
-    <form className="flex flex-col gap-4.5" onSubmit={handleSubmit(onSubmit)}>
+    <form className="au-form" onSubmit={handleSubmit(onSubmit)}>
+      {alert && <AuthAlert {...alert} />}
+
       <FieldGroup>
         <FormInput
           control={control}
@@ -188,18 +127,13 @@ export default function LoginForm() {
         />
       </FieldGroup>
 
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          <Checkbox id="remember" />
-          <Label htmlFor="remember" className="text-[12px] font-medium leading-none">
-            Remember me
-          </Label>
+      <div className="au-row">
+        <div className="au-check">
+          <Checkbox id="remember" checked={remember} onCheckedChange={(value) => setRemember(value === true)} />
+          <Label htmlFor="remember">Remember me for 30 days</Label>
         </div>
 
-        <Link
-          href="/forgot-password"
-          className="text-[12px] font-bold text-auth-link hover:underline"
-        >
+        <Link href="/forgot-password" className="au-link">
           Forgot password?
         </Link>
       </div>
@@ -216,17 +150,6 @@ export default function LoginForm() {
             </>
           )}
         </Button>
-
-        {unverifiedEmail && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void handleResendVerification()}
-            disabled={isEmailPending || isResendingVerification}
-          >
-            {isResendingVerification ? <Spinner /> : "Verify email"}
-          </Button>
-        )}
       </Field>
 
       <Divider text="or" />
@@ -241,9 +164,9 @@ export default function LoginForm() {
         Continue with Google
       </AuthButton>
 
-      <p className="mt-px text-center text-[12px] text-auth-muted">
+      <p className="au-foot">
         New to Skill-Verse?{" "}
-        <Link href="/signup" className="font-bold text-auth-link hover:underline">
+        <Link href="/signup" className="au-link">
           Create account
         </Link>
       </p>

@@ -1,9 +1,12 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import { Brand } from "@/components/shared/brand";
+import { usePresence } from "@/components/shared/motion";
+import { ACCESS_LABELS, type AdminAccess } from "@/lib/admin-permissions";
+import { AdminAvatar } from "./admin-avatar";
 import { AdminIcon, type AdminIconName } from "./admin-icon";
 import { type View } from "./data-store";
-import { useState } from "react";
-import { toast } from "sonner";
 
 interface SidebarProps {
     view: View;
@@ -12,124 +15,78 @@ interface SidebarProps {
     onClose: () => void;
     onSignOut: () => void;
     adminName: string;
-    adminEmail: string;
     adminInitials: string;
     adminAvatarUrl: string | null;
+    adminAccess: AdminAccess;
 }
 
-export function Sidebar({ view, onView, open, onClose, onSignOut, adminName, adminEmail, adminInitials, adminAvatarUrl }: SidebarProps) {
+const LINKS: { id: View; label: string; icon: AdminIconName }[] = [
+    { id: "directory", label: "User directory", icon: "users" },
+    { id: "audit", label: "Audit log", icon: "audit" },
+    { id: "admins", label: "Admin management", icon: "shield" },
+];
+
+export function Sidebar({ view, onView, open, onClose, onSignOut, adminName, adminInitials, adminAvatarUrl, adminAccess }: SidebarProps) {
     const [accountOpen, setAccountOpen] = useState(false);
-    const links: { id: View; label: string; icon: AdminIconName }[] = [
-        { id: "directory", label: "User directory", icon: "users" },
-        { id: "audit", label: "User audit log", icon: "audit" },
-        { id: "admins", label: "Admin management", icon: "shield" },
-    ];
+    const account = usePresence(accountOpen, 140);
+    const backdrop = usePresence(open);
+    const footerRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!accountOpen) return;
+
+        function handleClick(event: MouseEvent) {
+            if (!footerRef.current?.contains(event.target as Node)) setAccountOpen(false);
+        }
+
+        document.addEventListener("mousedown", handleClick);
+        return () => document.removeEventListener("mousedown", handleClick);
+    }, [accountOpen]);
 
     return (
         <>
-            {/* Mobile Drawer Overlay Backdrop */}
-            {open && (
-                <button
-                    aria-label="Close navigation"
-                    className="admin-backdrop"
-                    onClick={onClose}
-                />
+            {backdrop.mounted && (
+                <button aria-label="Close navigation" className="sv-backdrop ad-sidebar-backdrop" data-state={backdrop.status} onClick={onClose} />
             )}
 
-            <aside
-                className={`admin-sidebar fixed inset-y-0 left-0 z-50 flex w-[244px] flex-col border-r border-white/5 bg-[#123b2b] p-6 text-white transition-transform duration-300 ease-in-out ${open ? "is-open" : ""
-                    }`}
-            >
-                {/* Brand/Logo Area */}
-                <div className="admin-brand flex items-center gap-2.5 px-2 pb-6">
-                    <span>
-                        <AdminIcon name="shield" size={18} />
-                    </span>
-                    <div>
-                        Skill<span className="text-[#89c9a5]">Verse</span>
-                        <small>
-                            Admin
-                        </small>
-                    </div>
+            <aside className="ad-sidebar" data-open={open}>
+                <div className="ad-sidebar-brand">
+                    <Brand />
+                    <small>Admin</small>
                 </div>
 
-                {/* Workspace Card */}
-                <div className="admin-workspace flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 p-2.5 mb-6">
-                    <span className="admin-workspace-avatar">
-                        SV
-                    </span>
-                    <span>
-                        <strong>Skill-Verse</strong>
-                        <small>
-                            Administration
-                        </small>
-                    </span>
-                </div>
-
-                {/* Navigation Elements */}
-                <nav className="admin-sidebar-nav">
-                    <p>
-                        User Management
-                    </p>
-                    {links.map((link) => {
-                        const isActive = view === link.id;
-                        return (
-                            <button
-                                key={link.id}
-                                className={isActive ? "active" : ""}
-                                onClick={() => {
-                                    onView(link.id);
-                                    onClose();
-                                }}
-                            >
-                                <span>
-                                    <AdminIcon name={link.icon} size={15} />
-                                </span>
-                                <span>{link.label}</span>
-                            </button>
-                        );
-                    })}
+                <nav aria-label="Administration" className="ad-nav" style={{ "--active": LINKS.findIndex((link) => link.id === view) } as React.CSSProperties}>
+                    <span aria-hidden="true" className="ad-nav-thumb" />
+                    {LINKS.map((link) => (
+                        <button
+                            key={link.id}
+                            aria-current={view === link.id ? "page" : undefined}
+                            onClick={() => {
+                                onView(link.id);
+                                onClose();
+                            }}
+                        >
+                            <AdminIcon name={link.icon} size={17} />
+                            {link.label}
+                        </button>
+                    ))}
                 </nav>
 
-                {/* Sidebar Profile Card Footer */}
-                <div className="admin-sidebar-footer">
-                    {accountOpen && (
-                        <>
-                            <button aria-label="Close account menu" className="account-menu-backdrop" onClick={() => setAccountOpen(false)} />
-                            <div className="account-menu">
-                                <div className="account-menu-heading">
-                                    <span>Administrator account</span>
-                                    <b>Full access</b>
-                                </div>
-                                <div className="account-menu-identity">
-                                    <span>
-                                        {adminAvatarUrl ? <img src={adminAvatarUrl} alt="" /> : adminInitials}
-                                    </span>
-                                    <div>
-                                        <strong>{adminName}</strong>
-                                        <small>{adminEmail}</small>
-                                    </div>
-                                </div>
-                                <button onClick={() => {
-                                    setAccountOpen(false);
-                                    toast.info("Administrator details are managed by your account permissions.");
-                                }}>
-                                    <AdminIcon name="shield" size={14} /> Admin details
-                                </button>
-                                <button onClick={onSignOut}>
-                                    <AdminIcon name="logout" size={14} /> Sign out
-                                </button>
-                            </div>
-                        </>
-                    )}
-                    <button className="admin-user" aria-expanded={accountOpen} onClick={() => setAccountOpen((current) => !current)}>
-                        <span>
-                            {adminAvatarUrl ? <img src={adminAvatarUrl} alt="" /> : adminInitials}
-                        </span>
-                        <div>
-                            <strong>{adminName}</strong>
-                            <small>{adminEmail}</small>
+                <div className="ad-sidebar-foot" ref={footerRef}>
+                    {account.mounted && (
+                        <div className="ad-account-menu sv-pop" data-state={account.status}>
+                            <button onClick={onSignOut}>
+                                <AdminIcon name="logout" size={15} /> Sign out
+                            </button>
                         </div>
+                    )}
+                    <button className="ad-account" aria-expanded={accountOpen} onClick={() => setAccountOpen((current) => !current)}>
+                        <AdminAvatar url={adminAvatarUrl} initials={adminInitials} />
+                        <span>
+                            <strong>{adminName}</strong>
+                            <small>{ACCESS_LABELS[adminAccess]}</small>
+                        </span>
+                        <AdminIcon name="more" size={18} />
                     </button>
                 </div>
             </aside>

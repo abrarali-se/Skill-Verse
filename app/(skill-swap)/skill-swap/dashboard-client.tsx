@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import Image from "next/image";
-import { ArrowLeft, Bell, BookOpen, ChevronRight, Clock3, Moon, Settings, UserRound, X } from "lucide-react";
+import { ArrowLeft, Bell, BookOpen, ChevronRight, Clock3, Moon, Palette, Settings, UserRound, X } from "lucide-react";
 import { useTheme } from "next-themes";
+import { ThemeSelect } from "@/components/shared/theme-select";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { createClient } from "@/lib/client";
 import "./dashboard.css";
@@ -88,6 +89,7 @@ export function DashboardClient({ user }: { user: DashboardUser }) {
                     <a className="active" href="#dashboard">Dashboard</a>
                     <button onClick={() => comingSoon("Discover matches is coming soon.")}>Discover</button>
                     <button onClick={() => comingSoon("Your swaps are coming soon.")}>My swaps</button>
+                    <Link href="/skill-swap/offers">My offers</Link>
                     <button onClick={() => comingSoon("Messages are coming soon.")}>Messages</button>
                 </nav>
                 <div className="peer-account">
@@ -126,13 +128,17 @@ export function DashboardClient({ user }: { user: DashboardUser }) {
                 <nav className="drawer-account-nav">
                     <span>YOUR ACCOUNT</span>
                     <button onClick={() => router.push("/account")}><i><Settings size={17} /></i><p><strong>Account details</strong><small>Email, password, photo and preferences</small></p><ChevronRight size={17} /></button>
-                    <button onClick={() => router.push("/profile/complete")}><i><BookOpen size={17} /></i><p><strong>My skill profile</strong><small>Teaching and learning interests</small></p><ChevronRight size={17} /></button>
+                    <button onClick={() => router.push("/skill-swap/offers")}><i><BookOpen size={17} /></i><p><strong>Manage skill offers</strong><small>Create, edit, and control what you teach</small></p><ChevronRight size={17} /></button>
                     <button onClick={() => comingSoon("Learning history is coming soon.")}><i><Clock3 size={17} /></i><p><strong>Learning history</strong><small>Sessions, reviews and progress</small></p><ChevronRight size={17} /></button>
                     <button onClick={() => comingSoon("Notification settings are coming soon.")}><i><Bell size={17} /></i><p><strong>Notification settings</strong><small>Choose what reaches you</small></p><ChevronRight size={17} /></button>
                 </nav>
                 <div className="drawer-theme-row">
                     <span><Moon size={18} /><p><strong>Appearance</strong><small>{themeMounted && resolvedTheme === "dark" ? "Dark mode" : "Light mode"}</small></p></span>
                     <button aria-label="Toggle appearance" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}><i /></button>
+                </div>
+                <div className="drawer-theme-row drawer-colour-row">
+                    <span><Palette size={18} /><p><strong>Colour theme</strong><small>Saved to your account</small></p></span>
+                    <ThemeSelect />
                 </div>
                 <footer>
                     <button onClick={() => void signOut()}><ArrowLeft size={17} /> Sign out</button>

@@ -1,4 +1,4 @@
-export type View = "directory" | "admins" | "verification" | "moderation" | "audit";
+export type View = "directory" | "audit" | "admins";
 export type UserStatus = "Active" | "Pending" | "Suspended";
 export type UserRole = "User" | "Admin";
 
@@ -12,7 +12,6 @@ export interface User {
     status: UserStatus;
     verified: boolean;
     profileCompletion: number;
-    university: boolean;
     trust: number;
     trustBreakdown: {
         skillSwaps: number;
@@ -24,5 +23,3 @@ export interface User {
     activity: string;
     color: string;
 }
-
-export const users: User[] = [];

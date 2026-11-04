@@ -7,7 +7,9 @@ export type AdminIconName =
     | "bell"
     | "check"
     | "chevron"
+    | "close"
     | "copy"
+    | "eye"
     | "filter"
     | "logout"
     | "menu"
@@ -40,10 +42,17 @@ export function AdminIcon({ name, size = 19, className, ...props }: AdminIconPro
         ),
         check: <path d="m5 12 4 4L19 6" />,
         chevron: <path d="m9 18 6-6-6-6" />,
+        close: <path d="M6 6l12 12M18 6 6 18" />,
         copy: (
             <>
                 <rect x="9" y="9" width="11" height="11" rx="2" />
                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </>
+        ),
+        eye: (
+            <>
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
             </>
         ),
         filter: <path d="M4 5h16M7 12h10M10 19h4" />,

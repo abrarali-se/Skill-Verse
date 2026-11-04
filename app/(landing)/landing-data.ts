@@ -1,54 +1,65 @@
-import { BookOpen, Check, Layers3, Sparkles, Users } from "lucide-react";
+import { BookOpen, Compass, Handshake, Layers3, Sparkles, UserRoundCheck, type LucideIcon } from "lucide-react";
 
-export const possibilities = [
+export const swapSkills = ["React", "Python", "UI Design", "Java", "Figma", "Data Science", "English", "Video Editing"];
+
+export const steps: { title: string; description: string; icon: LucideIcon }[] = [
   {
-    title: "Swap a skill with someone who wants yours.",
-    label: "Peer learning",
-    description:
-      "Match with a peer, agree on a learning plan, and grow together through focused one-to-one sessions.",
-    icon: Users,
-    featured: true,
+    title: "Tell us what you know",
+    description: "List the skills you can teach and the ones you want to learn. That is your whole profile to start.",
+    icon: UserRoundCheck,
   },
   {
-    title: "Get unstuck with a mentor.",
-    label: "Expert guidance",
-    description:
-      "Find practical guidance from people who have already solved the challenges in front of you.",
+    title: "Pick how you want to learn",
+    description: "Swap with a peer, follow a mentor, join a project or practise with AI. Mix them however you like.",
+    icon: Compass,
+  },
+  {
+    title: "Build real proof",
+    description: "Every session and project adds to one Trust Score that follows you across the platform.",
+    icon: Handshake,
+  },
+];
+
+export type WayId = "swap" | "mentor" | "build" | "ai";
+
+export const ways: { id: WayId; label: string; title: string; description: string; points: string[]; icon: LucideIcon }[] = [
+  {
+    id: "swap",
+    label: "Skill swap",
+    title: "Teach what you know. Learn what you need. No fees.",
+    description: "Get matched with someone whose skills mirror yours, then learn together over chat and live video.",
+    points: ["Two-way skill matching", "Private chat with @AI help", "Video calls with a shared whiteboard"],
+    icon: Handshake,
+  },
+  {
+    id: "mentor",
+    label: "Mentoring",
+    title: "Learn from people who have done it.",
+    description: "Follow structured courses and live classes from verified instructors when you want a clear path.",
+    points: ["Verified instructor badges", "Free preview lessons", "Live classes and recordings"],
     icon: BookOpen,
   },
   {
-    title: "Build work worth showing.",
-    label: "Real collaboration",
-    description:
-      "Join instructor-led teams, contribute your strengths, and gain meaningful project experience.",
+    id: "build",
+    label: "Projects",
+    title: "Build work that is worth showing.",
+    description: "Join instructor-led projects on real repositories and finish with something for your portfolio.",
+    points: ["Real GitHub repositories", "Shared progress checklist", "Group calls with your team"],
     icon: Layers3,
   },
   {
-    title: "Follow a path made for you.",
-    label: "AI self-learning",
-    description:
-      "Turn a goal into clear milestones, useful resources, and practice adapted to your pace.",
+    id: "ai",
+    label: "AI tutor",
+    title: "A tutor that knows where you are.",
+    description: "Ask anything about your skill, generate quizzes on demand and follow a roadmap shaped to your goal.",
+    points: ["Quizzes with instant feedback", "Personal learning roadmaps", "Difficulty that adapts to you"],
     icon: Sparkles,
   },
 ];
 
-export const steps = [
-  {
-    number: "01",
-    title: "Share your goals",
-    description: "Tell us what you know and what you’re ready to learn next.",
-    icon: Sparkles,
-  },
-  {
-    number: "02",
-    title: "Choose your support",
-    description: "Meet a peer, work with a mentor, join a project, or learn with AI.",
-    icon: Users,
-  },
-  {
-    number: "03",
-    title: "Learn by doing",
-    description: "Build confidence through sessions, feedback, and real progress.",
-    icon: Check,
-  },
+export const trustSignals = [
+  { id: "swap", label: "Complete a skill swap", points: 18 },
+  { id: "review", label: "Receive a strong review", points: 22 },
+  { id: "project", label: "Finish a team project", points: 26 },
+  { id: "course", label: "Practise with the AI tutor", points: 12 },
 ];

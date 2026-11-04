@@ -1,31 +1,35 @@
 import { NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { createClient } from "@/lib/server";
+import * as z from "zod";
 
-const serviceClient = createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-);
+import { refuseUserAction, requireAdmin } from "@/lib/admin-auth";
+import { LOG_WARNING, writeAdminLog } from "@/lib/admin-log";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 async function deleteRows(table: string, column: string, ids: string[]) {
     if (!ids.length) return;
-    const { error } = await serviceClient.from(table).delete().in(column, ids);
+    const { error } = await createAdminClient().from(table).delete().in(column, ids);
     if (error) throw error;
 }
 
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+const bodySchema = z.object({ reason: z.string().trim().min(3).max(500) });
 
-    const { data: adminProfile } = await serviceClient.from("profiles").select("role").eq("id", user.id).single();
-    if (adminProfile?.role !== "admin") {
-        return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
-    }
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
+    const actor = await requireAdmin("editor");
+    if (actor instanceof NextResponse) return actor;
 
-    const { id } = await context.params;
-    if (id === user.id) return NextResponse.json({ error: "You cannot delete your own administrator account." }, { status: 400 });
+    const { id: rawId } = await context.params;
+    const parsedId = z.uuid().safeParse(rawId);
+    if (!parsedId.success) return NextResponse.json({ error: "A valid user ID is required." }, { status: 400 });
+    const id = parsedId.data;
+
+    const body = bodySchema.safeParse(await request.json().catch(() => null));
+    if (!body.success) return NextResponse.json({ error: "A reason is required." }, { status: 400 });
+
+    const refusal = await refuseUserAction(actor, id);
+    if (refusal) return refusal;
+
+    const serviceClient = createAdminClient();
+    const { data: target } = await serviceClient.auth.admin.getUserById(id);
 
     try {
         const { data: sessions, error: sessionsError } = await serviceClient
@@ -58,8 +62,6 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
         await deleteRows("reports", "reporter_id", [id]);
         await deleteRows("reports", "reported_user_id", [id]);
         await deleteRows("reports", "admin_id", [id]);
-        await deleteRows("admin_logs", "admin_id", [id]);
-        await deleteRows("admin_logs", "target_user_id", [id]);
 
         const { error: profileError } = await serviceClient.from("profiles").delete().eq("id", id);
         if (profileError) throw profileError;
@@ -71,5 +73,13 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
         return NextResponse.json({ error: "Unable to remove the user and linked records." }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true });
+    // The account is gone, so its email is kept as a label and the log row stays.
+    const logged = await writeAdminLog({
+        actor,
+        action: "user_deleted",
+        targetLabel: target.user?.email,
+        reason: body.data.reason,
+    });
+
+    return NextResponse.json({ success: true, warning: logged ? undefined : LOG_WARNING });
 }

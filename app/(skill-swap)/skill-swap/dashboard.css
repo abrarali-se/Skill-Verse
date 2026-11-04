@@ -921,17 +921,17 @@
 }
 
 .user-dashboard {
-  --peer-primary: #247b50;
-  --peer-text: #203229;
-  --peer-muted: #78877f;
-  --peer-line: #dce5e0;
-  --peer-surface: #fff;
-  --peer-soft: #f3f7f4;
+  --peer-primary: var(--primary-text);
+  --peer-text: var(--text);
+  --peer-muted: var(--text-muted);
+  --peer-line: var(--line);
+  --peer-surface: var(--surface);
+  --peer-soft: var(--surface-2);
   min-height: 100vh;
   color: var(--peer-text);
   background:
-    radial-gradient(circle at 92% 4%, rgb(226 220 250 / 45%), transparent 22%),
-    #f6f8f6;
+    radial-gradient(circle at 92% 4%, var(--glow), transparent 22%),
+    var(--bg);
   font-family: var(--font-body), sans-serif;
 }
 
@@ -1109,18 +1109,6 @@
 .dashboard-account-menu a:hover,
 .dashboard-account-menu button:hover {
   background: var(--peer-soft);
-}
-
-.dark .user-dashboard {
-  --peer-primary: #d5dbe3;
-  --peer-text: #edf2f6;
-  --peer-muted: #aebdca;
-  --peer-line: #34414d;
-  --peer-surface: #142532;
-  --peer-soft: #1b2f3c;
-  background:
-    radial-gradient(circle at 92% 4%, rgb(87 74 139 / 20%), transparent 24%),
-    #0c1721;
 }
 
 .dark .user-dashboard .peer-header {
@@ -1562,4 +1550,9 @@ body.account-drawer-open {
   .dashboard-account-drawer {
     border-radius: 20px 0 0 20px;
   }
+}
+
+.drawer-colour-row {
+  margin-top: 0;
+  border-top: 0;
 }
