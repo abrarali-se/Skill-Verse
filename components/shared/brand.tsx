@@ -3,9 +3,11 @@ import { cn } from "@/lib/utils";
 
 interface BrandProps {
   light?: boolean;
+  /** Shows the book icon inside a solid rounded square. */
+  tile?: boolean;
 }
 
-export function Brand({ light = false }: BrandProps) {
+export function Brand({ light = false, tile = false }: BrandProps) {
   return (
     <div
       className={cn(
@@ -13,16 +15,22 @@ export function Brand({ light = false }: BrandProps) {
         light ? "text-white" : "text-foreground"
       )}
     >
-      <BookOpen 
-        className={cn(
-          "h-7 w-7", 
-          light ? "text-white" : "text-primary"
-        )} 
-        strokeWidth={2.5}
-      />
+      {tile ? (
+        <span className="grid size-9.5 place-items-center rounded-[11px] bg-primary text-primary-foreground">
+          <BookOpen className="size-5" strokeWidth={2.25} />
+        </span>
+      ) : (
+        <BookOpen
+          className={cn(
+            "h-7 w-7",
+            light ? "text-white" : "text-primary"
+          )}
+          strokeWidth={2.5}
+        />
+      )}
       <span>
         Skill
-        <span className={cn(light ? "text-accent" : "text-primary")}>
+        <span className={cn(light ? "text-[var(--deep-accent)]" : "text-[var(--primary-text)]")}>
           Verse
         </span>
       </span>

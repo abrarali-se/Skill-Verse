@@ -54,7 +54,7 @@ export function SkillTagField({
         .limit(10);
 
       if (!error && data) {
-        setOptions(data.map((item: any) => item.name));
+        setOptions(data.map((item: { name: string }) => item.name));
       }
       setIsLoading(false);
     }, 300);

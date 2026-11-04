@@ -28,7 +28,7 @@ export function AuthButton({
       variant="outline"
       onClick={onClick}
       disabled={disabled || isPending}
-      className="w-full"
+      className="h-11 w-full"
     >
       {isPending ? (
         <>

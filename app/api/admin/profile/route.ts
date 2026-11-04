@@ -1,35 +1,69 @@
 import { NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { createClient } from "@/lib/server";
+import * as z from "zod";
 
-const serviceClient = createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-);
+import { getAdminProfile, requireAdmin } from "@/lib/admin-auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+const updateSchema = z.object({
+    name: z.string().trim().min(2).max(60),
+    username: z.string().trim().regex(/^[A-Za-z0-9._]{3,30}$/),
+    bio: z.string().trim().max(500),
+});
+
+const UPLOAD_HOST = /^https:\/\/([a-z0-9-]+\.ufs\.sh|utfs\.io)\//i;
+const avatarSchema = z.object({ avatarUrl: z.string().url().regex(UPLOAD_HOST).nullable() });
 
 export async function GET() {
-    const supabase = await createClient();
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-    if (userError || !user) {
-        return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    const profile = await getAdminProfile();
+    if (!profile) return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
+
+    return NextResponse.json(profile, { headers: { "Cache-Control": "no-store" } });
+}
+
+/** Sets the photo from a finished upload, or removes it with null. */
+export async function PUT(request: Request) {
+    const actor = await requireAdmin("viewer");
+    if (actor instanceof NextResponse) return actor;
+
+    const body = avatarSchema.safeParse(await request.json().catch(() => null));
+    if (!body.success) return NextResponse.json({ error: "That photo couldn't be used." }, { status: 400 });
+
+    const service = createAdminClient();
+    const { error } = await service.from("profiles").update({ avatar_url: body.data.avatarUrl }).eq("id", actor.user.id);
+    if (error) {
+        console.error("Failed to update administrator photo.", error);
+        return NextResponse.json({ error: "Unable to save your photo." }, { status: 500 });
     }
 
-    const { data: profile, error: profileError } = await serviceClient
+    await service.auth.admin.updateUserById(actor.user.id, { user_metadata: { avatar_url: body.data.avatarUrl } });
+
+    return NextResponse.json({ success: true });
+}
+
+export async function PATCH(request: Request) {
+    const actor = await requireAdmin("viewer");
+    if (actor instanceof NextResponse) return actor;
+
+    const body = updateSchema.safeParse(await request.json().catch(() => null));
+    if (!body.success) {
+        return NextResponse.json({ error: "Enter a name, and a username of 3 to 30 letters, numbers, dots or underscores." }, { status: 400 });
+    }
+
+    const service = createAdminClient();
+    const { error } = await service
         .from("profiles")
-        .select("id, display_name, username, avatar_url, role")
-        .eq("id", user.id)
-        .single();
-    if (profileError || profile?.role !== "admin") {
-        return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
+        .update({ display_name: body.data.name, username: body.data.username, bio: body.data.bio || null })
+        .eq("id", actor.user.id);
+
+    if (error) {
+        if (error.code === "23505") return NextResponse.json({ error: "That username is already taken." }, { status: 409 });
+        console.error("Failed to update administrator profile.", error);
+        return NextResponse.json({ error: "Unable to save your profile." }, { status: 500 });
     }
 
-    const name = profile.display_name || user.user_metadata?.full_name || user.user_metadata?.name || profile.username || user.email || "Administrator";
-    return NextResponse.json({
-        id: user.id,
-        name,
-        email: user.email ?? "",
-        avatarUrl: profile.avatar_url ?? user.user_metadata?.avatar_url ?? null,
-        initials: name.split(/\s+/).map((part: string) => part[0] ?? "").join("").slice(0, 2).toUpperCase(),
+    await service.auth.admin.updateUserById(actor.user.id, {
+        user_metadata: { display_name: body.data.name, username: body.data.username },
     });
+
+    return NextResponse.json({ success: true });
 }

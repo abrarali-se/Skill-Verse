@@ -1,15 +1,11 @@
 interface DividerProps {
   text?: string;
-  className?: string;
 }
 
-export function Divider({ text = "or continue with", className }: DividerProps) {
+export function Divider({ text = "or continue with" }: DividerProps) {
   return (
-    <div className={`relative text-center text-sm ${className}`}>
-      <span className="bg-background text-muted-foreground px-2">
-        {text }
-      </span>
-      <div className="absolute inset-0 top-1/2 -z-10 border-t" />
+    <div className="flex items-center gap-3 text-[13px] text-(--text-subtle) before:flex-1 before:border-t before:border-(--line) after:flex-1 after:border-t after:border-(--line)">
+      {text}
     </div>
   );
 }
