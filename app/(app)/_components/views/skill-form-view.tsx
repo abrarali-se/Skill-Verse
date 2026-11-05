@@ -229,14 +229,18 @@ function PreviewCard({ type, skillName, category, details }: { type: SkillType; 
 interface FormProps {
   listing?: SkillListing;
   initialType: SkillType;
+  initialSkillId?: string;
   catalog: SkillCatalog | null;
 }
 
-function SkillForm({ listing, initialType, catalog }: FormProps) {
+function SkillForm({ listing, initialType, initialSkillId, catalog }: FormProps) {
   const router = useRouter();
   const editing = Boolean(listing);
   const [type, setType] = useState<SkillType>(listing?.type ?? initialType);
-  const [picked, setPicked] = useState<PickedSkill | null>(null);
+  const [picked, setPicked] = useState<PickedSkill | null>(() => {
+    const skill = catalog?.skills.find((item) => item.id === initialSkillId);
+    return skill ? { id: skill.id, name: skill.name, category: skill.category } : null;
+  });
   const [categoryId, setCategoryId] = useState("");
   const [details, setDetails] = useState<SkillDetails>({
     level: listing?.level ?? "intermediate",
@@ -375,7 +379,7 @@ function SkillForm({ listing, initialType, catalog }: FormProps) {
   );
 }
 
-export function NewSkillView({ initialType }: { initialType: SkillType }) {
+export function NewSkillView({ initialType, initialSkillId }: { initialType: SkillType; initialSkillId?: string }) {
   const load = useCallback(() => appFetch<SkillCatalog>("/api/me/skills/catalog"), []);
   const { data, error } = useApiData(load);
 
@@ -386,7 +390,7 @@ export function NewSkillView({ initialType }: { initialType: SkillType }) {
       </Link>
       <PageHeader description="Clear listings get better matches." title="Add a skill" />
       {error && <ErrorNote message={error} />}
-      <SkillForm catalog={data} initialType={initialType} />
+      <SkillForm catalog={data} initialSkillId={initialSkillId} initialType={initialType} key={data ? "ready" : "loading"} />
     </>
   );
 }

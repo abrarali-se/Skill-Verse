@@ -10,6 +10,7 @@ import { Brand } from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
+import { GlobalSearch } from "./global-search";
 import { activeNavItem, NAV_SECTIONS } from "./nav-config";
 import { NotificationBell } from "./notification-bell";
 
@@ -80,21 +81,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const title = activeNavItem(pathname)?.label ?? "Skill-Verse";
+  const fullBleed = pathname.startsWith("/messages");
 
   return (
     <div className="relative isolate min-h-svh bg-(--bg) text-(--text)">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 lg:left-64">
+      <div aria-hidden="true" className={cn("pointer-events-none fixed inset-0 -z-10", !fullBleed && "lg:left-64")}>
         <div className="absolute inset-0 bg-[radial-gradient(var(--line-strong)_1px,transparent_1px)] bg-size-[28px_28px] opacity-25" />
         <div className="absolute inset-x-0 top-0 h-72 bg-linear-to-b from-(--primary-soft) to-transparent opacity-60 dark:hidden" />
       </div>
 
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-(--line) bg-(--surface) lg:block">
-        <SidebarContent onNavigate={closeMenu} pathname={pathname} />
-      </aside>
+      {!fullBleed && (
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-(--line) bg-(--surface) lg:block">
+          <SidebarContent onNavigate={closeMenu} pathname={pathname} />
+        </aside>
+      )}
 
       <AnimatePresence>
         {menuOpen && (
-          <div className="fixed inset-0 z-60 lg:hidden">
+          <div className={cn("fixed inset-0 z-60", !fullBleed && "lg:hidden")}>
             <motion.button
               animate={{ opacity: 1 }}
               aria-label="Close navigation"
@@ -118,12 +122,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       </AnimatePresence>
 
-      <div className="min-w-0 lg:pl-64">
+      <div className={cn("min-w-0", !fullBleed && "lg:pl-64")}>
         <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-(--line) bg-(--surface-glass) px-4 backdrop-blur-xl sm:px-6">
           <Button
             aria-expanded={menuOpen}
             aria-label={menuOpen ? "Close navigation" : "Open navigation"}
-            className="lg:hidden"
+            className={cn(!fullBleed && "lg:hidden")}
             onClick={() => setMenuOpen((value) => !value)}
             size="icon"
             type="button"
@@ -131,14 +135,21 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
           </Button>
-          <strong className="hidden truncate text-sm font-semibold text-(--text-muted) sm:block">{title}</strong>
+          {fullBleed ? (
+            <Link aria-label="Dashboard" className="hidden rounded-lg lg:block" href="/dashboard">
+              <Brand tile />
+            </Link>
+          ) : (
+            <strong className="hidden truncate text-sm font-semibold text-(--text-muted) xl:block">{title}</strong>
+          )}
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+            <GlobalSearch />
             <NotificationBell />
             <AccountMenu />
           </div>
         </header>
 
-        <main className="mx-auto max-w-6xl animate-in px-4 py-6 duration-300 fade-in slide-in-from-bottom-1 sm:px-6 lg:py-8" key={pathname}>
+        <main className={cn("animate-in duration-300 fade-in", fullBleed ? "overflow-hidden" : "mx-auto max-w-6xl px-4 py-6 slide-in-from-bottom-1 sm:px-6 lg:py-8")} key={pathname}>
           {children}
         </main>
       </div>

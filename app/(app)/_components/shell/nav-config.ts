@@ -1,4 +1,5 @@
 import {
+  Bot,
   BookOpenCheck,
   CalendarClock,
   LayoutDashboard,
@@ -33,9 +34,13 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/skills", label: "My skills", icon: BookOpenCheck },
       { href: "/matches", label: "Find matches", icon: Search, soon: true },
-      { href: "/messages", label: "Messages", icon: MessagesSquare, soon: true },
+      { href: "/messages", label: "Messages", icon: MessagesSquare },
       { href: "/sessions", label: "Sessions", icon: CalendarClock, soon: true },
     ],
+  },
+  {
+    title: "Learning",
+    items: [{ href: "/ai-tutor", label: "AI Tutor", icon: Bot, soon: true }],
   },
   {
     title: "Account",
