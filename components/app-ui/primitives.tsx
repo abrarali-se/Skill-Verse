@@ -1,0 +1,180 @@
+"use client";
+
+import { FlaskConical, type LucideIcon } from "lucide-react";
+import { motion } from "motion/react";
+import Image from "next/image";
+import type { ComponentProps, ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
+
+export function PageHeader({ title, description, actions }: { title: string; description: string; actions?: ReactNode }) {
+  return (
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="font-heading text-[clamp(1.5rem,2.6vw,1.9rem)] leading-tight font-extrabold tracking-[-0.02em]">{title}</h1>
+        <p className="mt-1 text-[15px] text-(--text-muted)">{description}</p>
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </header>
+  );
+}
+
+export function Card({ className, ...props }: ComponentProps<"section">) {
+  return <section className={cn("min-w-0 rounded-xl border border-(--line) bg-(--surface) shadow-(--shadow-sm)", className)} {...props} />;
+}
+
+export function CardHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--line) px-5 py-4">
+      <div className="min-w-0">
+        <h2 className="font-heading text-base font-extrabold">{title}</h2>
+        {description && <p className="mt-0.5 text-[13.5px] text-(--text-muted)">{description}</p>}
+      </div>
+      {actions}
+    </div>
+  );
+}
+
+export function StatCard({ label, value, note, icon: Icon, tone }: { label: string; value: number; note: string; icon: LucideIcon; tone?: "danger" }) {
+  return (
+    <article className="group relative flex items-start justify-between gap-3 overflow-hidden rounded-xl border border-(--line) bg-(--surface) p-4 shadow-(--shadow-sm) transition duration-200 ease-smooth hover:-translate-y-0.5 hover:border-(--primary-soft-line) hover:shadow-(--shadow-md) dark:hover:border-(--line-strong)">
+      <span aria-hidden="true" className={cn("pointer-events-none absolute inset-0 opacity-70 transition-opacity duration-200 group-hover:opacity-100 dark:hidden", tone === "danger" ? "bg-[linear-gradient(150deg,var(--danger-soft),transparent_42%)]" : "bg-[linear-gradient(150deg,var(--primary-soft),transparent_42%)]")} />
+      <div className="relative min-w-0">
+        <p className="text-[13.5px] font-medium text-(--text-muted)">{label}</p>
+        <p className="mt-1.5 font-heading text-[1.75rem] leading-none font-extrabold">{value.toLocaleString()}</p>
+        <p className="mt-2 text-[12.5px] text-(--text-subtle)">{note}</p>
+      </div>
+      <span
+        className={cn(
+          "relative grid size-9 shrink-0 place-items-center rounded-lg",
+          tone === "danger" ? "bg-(--danger-soft) text-(--danger)" : "bg-(--primary-soft) text-(--on-primary-soft)",
+        )}
+      >
+        <Icon size={17} />
+      </span>
+    </article>
+  );
+}
+
+const BADGE_TONES = {
+  success: "border-(--success-line) bg-(--success-soft) text-(--success)",
+  danger: "border-(--danger-line) bg-(--danger-soft) text-(--danger)",
+  warning: "border-(--warning-line) bg-(--warning-soft) text-(--warning)",
+  info: "border-(--info-line) bg-(--info-soft) text-(--info)",
+  primary: "border-(--primary-soft-line) bg-(--primary-soft) text-(--on-primary-soft)",
+  neutral: "border-(--line) bg-(--surface-2) text-(--text-muted)",
+};
+
+export function Badge({ tone = "neutral", children }: { tone?: keyof typeof BADGE_TONES; children: ReactNode }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold whitespace-nowrap", BADGE_TONES[tone])}>
+      {children}
+    </span>
+  );
+}
+
+export function StatusBadge({ status }: { status: string }) {
+  return <Badge tone={status === "Suspended" ? "danger" : status === "Pending" ? "warning" : "success"}>{status}</Badge>;
+}
+
+export function Avatar({ url, initials, size = "md" }: { url: string | null; initials: string; size?: "sm" | "md" | "lg" }) {
+  return (
+    <span
+      className={cn(
+        "relative grid shrink-0 place-items-center overflow-hidden rounded-lg bg-(--primary-soft) font-bold text-(--on-primary-soft)",
+        size === "lg" ? "size-16 text-lg" : size === "sm" ? "size-8 text-[11px]" : "size-9 text-xs",
+      )}
+    >
+      {url ? <Image alt="" className="object-cover" fill sizes="64px" src={url} unoptimized /> : initials}
+    </span>
+  );
+}
+
+export function EmptyState({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) {
+  return (
+    <div className="grid animate-in justify-items-center gap-1 px-4 py-12 text-center duration-200 fade-in">
+      <Icon className="mb-1.5 text-(--text-subtle)" size={22} />
+      <strong className="text-[15px] font-bold">{title}</strong>
+      <p className="text-[13.5px] text-(--text-muted)">{text}</p>
+    </div>
+  );
+}
+
+export function RowsSkeleton({ rows = 5, label }: { rows?: number; label: string }) {
+  return (
+    <div aria-label={label} className="grid animate-pulse gap-2.5 p-4" role="status">
+      {Array.from({ length: rows }, (_, index) => (
+        <span className="h-11 rounded-lg bg-(--surface-3)" key={index} />
+      ))}
+    </div>
+  );
+}
+
+export function ErrorNote({ message }: { message: string }) {
+  return (
+    <p className="m-4 animate-in rounded-lg border border-(--danger-line) bg-(--danger-soft) px-3.5 py-3 text-[13.5px] text-(--danger) duration-200 fade-in" role="alert">
+      {message}
+    </p>
+  );
+}
+
+/** Marks a page that shows example records until its backend is connected. */
+export function SampleNote({ children }: { children?: ReactNode }) {
+  return (
+    <p className="mb-4 flex items-center gap-2.5 rounded-lg border border-(--warning-line) bg-(--warning-soft) px-3.5 py-2.5 text-[13.5px] text-(--warning)">
+      <FlaskConical className="shrink-0" size={16} />
+      <span>
+        <strong className="font-semibold">Sample data.</strong> {children ?? "Real records will appear here once this page's backend is connected."}
+      </span>
+    </p>
+  );
+}
+
+export function SegmentedTabs<T extends string>({
+  id,
+  tabs,
+  value,
+  onChange,
+  label,
+}: {
+  id: string;
+  tabs: readonly T[] | T[];
+  value: T;
+  onChange: (value: T) => void;
+  label: string;
+}) {
+  return (
+    <div aria-label={label} className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-(--surface-2) p-1" role="tablist">
+      {tabs.map((tab) => (
+        <button
+          aria-selected={value === tab}
+          className={cn(
+            "relative h-8 shrink-0 rounded-md px-3 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--primary-solid)",
+            value === tab ? "text-(--text)" : "text-(--text-muted) hover:text-(--text)",
+          )}
+          key={tab}
+          onClick={() => onChange(tab)}
+          role="tab"
+          type="button"
+        >
+          {value === tab && (
+            <motion.span
+              className="absolute inset-0 rounded-md bg-(--surface) shadow-(--shadow-sm)"
+              layoutId={`tabs-${id}`}
+              transition={{ type: "spring", stiffness: 420, damping: 36 }}
+            />
+          )}
+          <span className="relative">{tab}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function formatDateTime(value: string) {
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+}
+
+export function formatDate(value: string) {
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(value));
+}

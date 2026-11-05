@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useAdminData } from "@/lib/admin-api";
 import { cn } from "@/lib/utils";
 import { fetchNotifications, type NotificationKind, type NotificationRow } from "../sample-data";
-import { formatDateTime } from "../ui/primitives";
+import { formatDateTime } from "@/components/app-ui/primitives";
 
 const KIND_ICONS: Record<NotificationKind, LucideIcon> = {
   Report: Flag,

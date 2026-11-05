@@ -12,10 +12,10 @@ import { adminFetch, useAdminData } from "@/lib/admin-api";
 import { ACCESS_DESCRIPTIONS, ACCESS_LABELS, type AdminAccess, type AssignableAccess } from "@/lib/admin-permissions";
 import { cn } from "@/lib/utils";
 import { useAdmin } from "../shell/admin-context";
-import { ConfirmDialog, type ConfirmRequest } from "../ui/confirm-dialog";
-import { Modal } from "../ui/modal";
-import { Avatar, Badge, Card, EmptyState, ErrorNote, PageHeader, RowsSkeleton } from "../ui/primitives";
-import { Select } from "../ui/select";
+import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
+import { Modal } from "@/components/app-ui/modal";
+import { Avatar, Badge, Card, EmptyState, ErrorNote, PageHeader, RowsSkeleton } from "@/components/app-ui/primitives";
+import { Select } from "@/components/app-ui/select";
 
 interface Administrator {
   id: string;

@@ -6,7 +6,7 @@ import { useCallback, useState } from "react";
 
 import { adminFetch, useAdminData } from "@/lib/admin-api";
 import { AUDIT_ACTIONS, type AuditAction } from "@/lib/admin-permissions";
-import { Card, CardHeader, EmptyState, ErrorNote, formatDateTime, PageHeader, RowsSkeleton, StatCard } from "../ui/primitives";
+import { Card, CardHeader, EmptyState, ErrorNote, formatDateTime, PageHeader, RowsSkeleton, StatCard } from "@/components/app-ui/primitives";
 import type { Overview } from "../types";
 
 function SignupsChart({ days }: { days: Overview["signups"] }) {

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { adminFetch, useAdminData } from "@/lib/admin-api";
 import type { AuditRow } from "@/lib/admin-log";
 import { AUDIT_ACTIONS, type AuditAction } from "@/lib/admin-permissions";
-import { Badge, Card, EmptyState, ErrorNote, formatDateTime, PageHeader, RowsSkeleton, SegmentedTabs } from "../ui/primitives";
+import { Badge, Card, EmptyState, ErrorNote, formatDateTime, PageHeader, RowsSkeleton, SegmentedTabs } from "@/components/app-ui/primitives";
 
 const TABS = ["All", "Accounts", "Access", "Admins"] as const;
 type Tab = (typeof TABS)[number];

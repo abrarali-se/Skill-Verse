@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/button";
 import { adminFetch, useAdminData } from "@/lib/admin-api";
 import { AUDIT_ACTIONS, hasAccess, userActionRefusal, type AuditAction } from "@/lib/admin-permissions";
 import { useAdmin } from "../shell/admin-context";
-import { ConfirmDialog, type ConfirmRequest } from "../ui/confirm-dialog";
-import { Avatar, Badge, Card, CardHeader, EmptyState, ErrorNote, formatDate, formatDateTime, RowsSkeleton, SampleNote, SegmentedTabs, StatusBadge } from "../ui/primitives";
+import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
+import { Avatar, Badge, Card, CardHeader, EmptyState, ErrorNote, formatDate, formatDateTime, RowsSkeleton, SampleNote, SegmentedTabs, StatusBadge } from "@/components/app-ui/primitives";
 import type { UserDetails } from "../types";
 import { fetchUserActivity, type ActivityRow } from "../sample-data";
 

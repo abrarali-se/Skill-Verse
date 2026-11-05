@@ -1,26 +1,21 @@
 "use client";
 
-import { generateReactHelpers } from "@uploadthing/react";
-import { Camera, ChevronRight, Eye, EyeOff, KeyRound, ShieldCheck, Trash2, UploadCloud, UserRoundPen, type LucideIcon } from "lucide-react";
+import { Camera, ChevronRight, KeyRound, ShieldCheck, UserRoundPen, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 import { AuthAlert } from "@/components/shared/auth-alert";
-import { getPasswordRules, PasswordRules } from "@/components/shared/password-rules";
+import { PasswordChangeForm } from "@/components/app-ui/password-change-form";
+import { PhotoPicker } from "@/components/app-ui/photo-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { adminFetch } from "@/lib/admin-api";
 import { ACCESS_DESCRIPTIONS, ACCESS_LABELS } from "@/lib/admin-permissions";
-import type { OurFileRouter } from "@/server/uploadthing";
 import { useAdmin } from "../shell/admin-context";
-import { Modal } from "../ui/modal";
-import { Avatar, Badge, Card, CardHeader, PageHeader } from "../ui/primitives";
-
-const { useUploadThing } = generateReactHelpers<OurFileRouter>();
-
-const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
+import { Modal } from "@/components/app-ui/modal";
+import { Avatar, Badge, Card, CardHeader, PageHeader } from "@/components/app-ui/primitives";
 
 type Option = "profile" | "photo" | "password";
 
@@ -90,133 +85,29 @@ function ProfileForm({ onDone, onCancel }: FormProps) {
 
 function PhotoForm({ onDone, onCancel }: FormProps) {
   const admin = useAdmin();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  async function savePhoto(avatarUrl: string | null) {
-    setSaving(true);
-    setError("");
-
-    try {
-      await adminFetch("/api/admin/profile", { method: "PUT", body: { avatarUrl } });
-      onDone(avatarUrl ? "Your profile picture was changed." : "Your profile picture was removed.");
-    } catch (saveError) {
-      setError(errorText(saveError));
-      setSaving(false);
-    }
-  }
-
-  const { startUpload, isUploading } = useUploadThing("profileAvatar", {
-    onUploadError: (uploadError) => setError(uploadError.message || "The upload failed. Please try again."),
-    onClientUploadComplete: (files) => {
-      const url = files?.[0]?.ufsUrl;
-
-      if (url) void savePhoto(url);
-      else setError("The upload finished, but no image came back. Please try again.");
-    },
-  });
-
-  function handleFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-
-    if (!["image/png", "image/jpeg"].includes(file.type)) {
-      setError("Choose a PNG or JPG image.");
-      return;
-    }
-
-    if (file.size > MAX_PHOTO_BYTES) {
-      setError("Choose an image smaller than 4 MB.");
-      return;
-    }
-
-    setError("");
-    void startUpload([file]);
-  }
-
-  const busy = saving || isUploading;
 
   return (
-    <div className="grid gap-4">
-      {error && <AuthAlert message={error} tone="error" />}
-
-      <div className="flex items-center gap-4">
-        <Avatar initials={admin.initials} size="lg" url={admin.avatarUrl} />
-        <p className="text-[13.5px] text-(--text-muted)">PNG or JPG, up to 4 MB.</p>
-      </div>
-
-      <input accept="image/png,image/jpeg" className="sr-only" onChange={handleFile} ref={inputRef} tabIndex={-1} type="file" />
-
-      <div className="flex flex-wrap justify-end gap-2">
-        {admin.avatarUrl && (
-          <Button className="mr-auto" disabled={busy} onClick={() => void savePhoto(null)} type="button" variant="ghost">
-            <Trash2 size={16} /> Remove
-          </Button>
-        )}
-        <Button onClick={onCancel} type="button" variant="outline">Cancel</Button>
-        <Button disabled={busy} onClick={() => inputRef.current?.click()} type="button">
-          {busy ? <Spinner /> : <UploadCloud size={16} />}
-          {busy ? "Uploading..." : "Choose a photo"}
-        </Button>
-      </div>
-    </div>
+    <PhotoPicker
+      avatarUrl={admin.avatarUrl}
+      initials={admin.initials}
+      onCancel={onCancel}
+      onSave={async (avatarUrl) => {
+        await adminFetch("/api/admin/profile", { method: "PUT", body: { avatarUrl } });
+        onDone(avatarUrl ? "Your profile picture was changed." : "Your profile picture was removed.");
+      }}
+    />
   );
 }
 
 function PasswordForm({ onDone, onCancel }: FormProps) {
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [show, setShow] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const strong = getPasswordRules(next).every((rule) => rule.valid);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!strong) return;
-
-    setSaving(true);
-    setError("");
-
-    try {
-      await adminFetch("/api/admin/account/password", { method: "POST", body: { currentPassword: current, newPassword: next } });
-      onDone("Your password was changed.");
-    } catch (saveError) {
-      setError(errorText(saveError));
-      setSaving(false);
-    }
-  }
-
   return (
-    <form className="grid gap-4" onSubmit={handleSubmit}>
-      {error && <AuthAlert message={error} tone="error" />}
-
-      <div className="grid gap-1.5">
-        <Label className="text-[13.5px] font-semibold" htmlFor="account-current">Current password</Label>
-        <Input autoComplete="current-password" autoFocus id="account-current" onChange={(event) => setCurrent(event.target.value)} required type={show ? "text" : "password"} value={current} />
-      </div>
-      <div className="grid gap-1.5">
-        <Label className="text-[13.5px] font-semibold" htmlFor="account-new">New password</Label>
-        <div className="relative">
-          <Input autoComplete="new-password" className="pr-11" id="account-new" onChange={(event) => setNext(event.target.value)} required type={show ? "text" : "password"} value={next} />
-          <Button aria-label={show ? "Hide passwords" : "Show passwords"} className="absolute top-1.5 right-1.5" onClick={() => setShow((value) => !value)} size="icon-sm" type="button" variant="ghost">
-            {show ? <EyeOff size={16} /> : <Eye size={16} />}
-          </Button>
-        </div>
-      </div>
-
-      {next && <PasswordRules password={next} />}
-
-      <div className="flex justify-end gap-2">
-        <Button onClick={onCancel} type="button" variant="outline">Cancel</Button>
-        <Button disabled={saving || !strong || !current} type="submit">
-          {saving && <Spinner />}
-          Change password
-        </Button>
-      </div>
-    </form>
+    <PasswordChangeForm
+      onCancel={onCancel}
+      onSave={async (body) => {
+        await adminFetch("/api/admin/account/password", { method: "POST", body });
+        onDone("Your password was changed.");
+      }}
+    />
   );
 }
 

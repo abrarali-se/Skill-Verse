@@ -7,8 +7,8 @@ import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminFetch, useAdminData } from "@/lib/admin-api";
-import { Avatar, Badge, Card, EmptyState, ErrorNote, PageHeader, RowsSkeleton, StatusBadge } from "../ui/primitives";
-import { Select } from "../ui/select";
+import { Avatar, Badge, Card, EmptyState, ErrorNote, PageHeader, RowsSkeleton, StatusBadge } from "@/components/app-ui/primitives";
+import { Select } from "@/components/app-ui/select";
 import { UserQuickView } from "./user-quick-view";
 import type { User } from "../types";
 

@@ -125,7 +125,7 @@ export function SignupForm() {
         email: normalizedEmail,
         password: data.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/confirm?next=${encodeURIComponent("/profile/complete")}`,
+          emailRedirectTo: `${window.location.origin}/confirm?next=${encodeURIComponent("/dashboard")}`,
           data: {
             full_name: `${data.firstName} ${data.lastName}`.trim(),
           },
@@ -143,12 +143,12 @@ export function SignupForm() {
 
       toast.success(
         authData.session
-          ? "Account created. Complete your profile."
+          ? "Account created. Welcome to Skill-Verse."
           : "Account created. Check your inbox to verify your email.",
       );
       router.push(
         authData.session
-          ? "/profile/complete"
+          ? "/dashboard"
           : `/signup-success?email=${encodeURIComponent(normalizedEmail)}`,
       );
     } catch (error) {
@@ -163,7 +163,7 @@ export function SignupForm() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/callback?next=/profile/complete`,
+        redirectTo: `${window.location.origin}/callback?next=/dashboard`,
       },
     });
 

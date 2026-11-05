@@ -78,10 +78,9 @@ export default function LoginForm() {
         return;
       }
 
-      const next = safeNextPath(searchParams?.get("next"), "/skill-swap");
-      const destination = result.profileComplete ? (next === "/" ? "/skill-swap" : next) : "/profile/complete";
+      const next = safeNextPath(searchParams?.get("next"), "/dashboard");
 
-      hardNavigate(destination);
+      hardNavigate(next === "/" ? "/dashboard" : next);
     } catch (error) {
       setAlert({ tone: "error", message: authErrorMessage(error, "We couldn't sign you in. Please try again.") });
     }
@@ -94,7 +93,7 @@ export default function LoginForm() {
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/callback?next=/skill-swap`,
+        redirectTo: `${window.location.origin}/callback?next=/dashboard`,
       },
     });
 

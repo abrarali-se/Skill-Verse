@@ -86,25 +86,17 @@ export async function updateSession(request: NextRequest) {
   if (signedIn && !isPublicPath && !isApiRoute) {
     // getClaims only checks the token's signature. Private pages also ask Supabase,
     // so a suspended user or an ended session loses access straight away.
-    const { data: userData, error } = await supabase.auth.getUser()
+    const { error } = await supabase.auth.getUser()
 
     if (error && REVOKED_SESSION_CODES.has(error.code ?? '')) {
       await supabase.auth.signOut({ scope: 'local' })
       return redirectTo('/login', '?notice=session_ended')
     }
 
-    // Stored by the profile setup page; it only decides which page to show.
-    if (
-      userData.user &&
-      pathname.startsWith('/skill-swap') &&
-      userData.user.user_metadata?.profile_completed !== true
-    ) {
-      return redirectTo('/profile/complete')
-    }
   }
 
   if (signedIn && (pathname === '/' || pathname === '/login' || pathname === '/signup')) {
-    return redirectTo('/skill-swap')
+    return redirectTo('/dashboard')
   }
 
   // IMPORTANT: You *must* return the supabaseResponse object as it is.
