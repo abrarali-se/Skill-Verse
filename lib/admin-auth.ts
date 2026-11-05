@@ -8,6 +8,7 @@ import {
   type AdminAccess,
 } from "@/lib/admin-permissions";
 import { createClient } from "@/lib/server";
+import { initialsFor } from "@/lib/initials";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** Key in app_metadata, which users can't edit themselves, that stores the access level. */
@@ -76,9 +77,7 @@ export interface AdminProfile {
   hasPassword: boolean;
 }
 
-export function initialsFor(name: string) {
-  return name.split(/\s+/).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase();
-}
+export { initialsFor };
 
 /** The signed-in administrator's details, or null when they aren't an administrator. */
 export async function getAdminProfile(): Promise<AdminProfile | null> {
