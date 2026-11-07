@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
   const service = createAdminClient();
 
   const [{ data: account, error: accountError }, { data: attempts, error: attemptsError }] = await Promise.all([
-    service.from("user_auth_management").select("account_status, email_verified, providers").eq("email", email).maybeSingle(),
+    service.from("user_auth_management").select("user_id, account_status, email_verified, providers").eq("email", email).maybeSingle(),
     service.from("auth_login_attempts").select("locked_until").eq("email", email).maybeSingle(),
   ]);
 
