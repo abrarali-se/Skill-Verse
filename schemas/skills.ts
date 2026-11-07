@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-import { MAX_DESCRIPTION_LENGTH } from "@/lib/skills";
+import { MAX_DESCRIPTION_LENGTH, MAX_EXCHANGE_SKILLS } from "@/lib/skills";
 
 const detailsShape = {
   level: z.enum(["beginner", "intermediate", "advanced", "expert"]),
@@ -9,6 +9,10 @@ const detailsShape = {
   availability: z.array(z.enum(["weekdays", "weeknights", "weekends", "flexible"])).max(4),
   format: z.enum(["video", "chat", "either"]),
   visibility: z.enum(["public", "hidden"]),
+  exchangeSkillIds: z.array(z.uuid()).max(MAX_EXCHANGE_SKILLS),
+  openToAny: z.boolean(),
+  languages: z.array(z.enum(["english", "urdu"])).min(1, "Choose at least one language.").max(2),
+  sessionMinutes: z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(90), z.literal(120)]),
 };
 
 /** A listing picks a skill from the catalog, or names a new one with a category. */

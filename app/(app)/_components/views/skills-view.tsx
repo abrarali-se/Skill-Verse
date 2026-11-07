@@ -1,13 +1,13 @@
 "use client";
 
-import { BookOpenCheck, Eye, EyeOff, GraduationCap, Pencil, Plus, Search, Sparkles, Trash2, Users } from "lucide-react";
+import { Archive, ArrowLeftRight, BookOpenCheck, Eye, EyeOff, GraduationCap, Pause, Pencil, Plus, RotateCcw, Search, ShieldAlert, Sparkles, Trash2, Users } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
-import { Badge, Card, EmptyState, ErrorNote, PageHeader, RowsSkeleton, SegmentedTabs, StatCard } from "@/components/app-ui/primitives";
+import { Badge, Card, EmptyState, ErrorNote, formatDate, PageHeader, RowsSkeleton, SegmentedTabs, StatCard } from "@/components/app-ui/primitives";
 import { Select } from "@/components/app-ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,7 @@ import { useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
 import { labelFor, listingStrength, SKILL_LEVELS, type SkillListing } from "@/lib/skills";
 
-const TABS = ["All", "Teaching", "Learning", "Hidden"] as const;
+const TABS = ["All", "Teaching", "Learning", "Paused", "Archived"] as const;
 type Tab = (typeof TABS)[number];
 
 const SORTS = [
@@ -64,11 +64,23 @@ function SkillCard({ item, onToggle, onDelete }: SkillCardProps) {
               <strong className="truncate text-[15px] font-bold">{item.skillName}</strong>
               <small className="truncate text-[12.5px] text-(--text-muted)">{item.category}</small>
             </span>
-            <Badge tone={teaching ? "primary" : "info"}>{teaching ? "Teaching" : "Learning"}</Badge>
+            {item.moderation.status === "removed" ? (
+              <Badge tone="danger"><ShieldAlert size={12} /> Taken down</Badge>
+            ) : (
+              <Badge tone={teaching ? "primary" : "info"}>{teaching ? "Offer" : "Request"}</Badge>
+            )}
           </div>
 
           <p className="mt-3 line-clamp-2 min-h-10 text-[13.5px] leading-5 text-(--text-muted)">
             {item.description || (teaching ? "No description yet. Add one so learners know what to expect." : "No goal yet. Add one so teachers can help you better.")}
+          </p>
+
+          <p className="mt-2 flex items-start gap-1.5 text-[12.5px]">
+            <ArrowLeftRight className="mt-0.5 shrink-0 text-(--primary-text)" size={13} />
+            <span className="min-w-0 truncate">
+              <span className="text-(--text-subtle)">{teaching ? "Wants: " : "Offers: "}</span>
+              <strong className="font-semibold">{item.exchange.length ? item.exchange.map((skill) => skill.name).join(", ") : item.openToAny ? "Anything" : "Not set"}</strong>
+            </span>
           </p>
 
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-(--text-muted)">
@@ -85,11 +97,19 @@ function SkillCard({ item, onToggle, onDelete }: SkillCardProps) {
 
         <footer className="flex items-center justify-between gap-2 border-t border-(--line) px-4 py-2.5">
           <label className="flex cursor-pointer items-center gap-2 text-[12.5px] font-medium text-(--text-muted)">
-            <Switch aria-label={`Show ${item.skillName} to others`} checked={item.visibility === "public"} onCheckedChange={() => onToggle(item)} size="sm" />
-            {item.visibility === "public" ? (
-              <span className="inline-flex items-center gap-1"><Eye size={13} /> Visible</span>
+            <Switch
+              aria-label={item.visibility === "public" ? `Pause ${item.skillName}` : `Make ${item.skillName} active`}
+              checked={item.visibility === "public" && item.moderation.status === "active"}
+              disabled={item.moderation.status === "removed"}
+              onCheckedChange={() => onToggle(item)}
+              size="sm"
+            />
+            {item.moderation.status === "removed" ? (
+              <span className="inline-flex items-center gap-1 text-(--danger)" title={item.moderation.reason ?? undefined}><ShieldAlert size={13} /> Taken down by an admin</span>
+            ) : item.visibility === "public" ? (
+              <span className="inline-flex items-center gap-1"><Eye size={13} /> Active</span>
             ) : (
-              <span className="inline-flex items-center gap-1"><EyeOff size={13} /> Hidden</span>
+              <span className="inline-flex items-center gap-1"><Pause size={13} /> Paused</span>
             )}
           </label>
           <span className="flex items-center gap-0.5">
@@ -108,9 +128,53 @@ function SkillCard({ item, onToggle, onDelete }: SkillCardProps) {
   );
 }
 
+/** Skills the user removed. They keep their history, and can come back with one click. */
+function ArchivedList({ query, onRestored }: { query: string; onRestored: () => void }) {
+  const load = useCallback(() => appFetch<SkillListing[]>("/api/me/skills?archived=1"), []);
+  const { data, error, loading, reload } = useApiData(load, "/api/me/skills?archived=1");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const search = query.trim().toLowerCase();
+  const items = (data ?? []).filter((item) => !search || `${item.skillName} ${item.category}`.toLowerCase().includes(search));
+
+  async function restore(item: SkillListing) {
+    setBusyId(item.id);
+    try {
+      await appFetch(`/api/me/skills/${item.id}/restore`, { method: "POST" });
+      toast.success(`${item.skillName} is back in your skills.`);
+      await reload();
+      onRestored();
+    } catch (restoreError) {
+      toast.error(restoreError instanceof Error ? restoreError.message : "That didn't work. Please try again.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  if (error) return <ErrorNote message={error} />;
+  if (loading && !data) return <Card><RowsSkeleton label="Loading archived skills" rows={3} /></Card>;
+  if (items.length === 0) return <Card><EmptyState icon={Archive} text="Skills you remove are kept here, with their history." title="Nothing archived" /></Card>;
+
+  return (
+    <Card>
+      <ul className="divide-y divide-(--line)">
+        {items.map((item) => (
+          <li className="flex items-center gap-3 px-4 py-3" key={item.id}>
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--surface-3) text-(--text-muted)">{item.type === "teach" ? <Sparkles size={16} /> : <GraduationCap size={16} />}</span>
+            <span className="grid min-w-0 flex-1">
+              <strong className="truncate text-sm font-bold">{item.skillName}</strong>
+              <small className="text-[12.5px] text-(--text-muted)">{item.type === "teach" ? "Teaching" : "Learning"} · archived {item.archivedAt ? formatDate(item.archivedAt) : ""}</small>
+            </span>
+            <Button disabled={busyId === item.id} onClick={() => void restore(item)} size="sm" type="button" variant="outline"><RotateCcw size={14} /> Restore</Button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 export function SkillsView() {
   const load = useCallback(() => appFetch<SkillListing[]>("/api/me/skills"), []);
-  const { data, setData, error, loading } = useApiData(load);
+  const { data, setData, error, loading, reload } = useApiData(load, "/api/me/skills");
   const [tab, setTab] = useState<Tab>("All");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("newest");
@@ -124,8 +188,8 @@ export function SkillsView() {
       (item) =>
         (tab === "All" ||
           (tab === "Teaching" && item.type === "teach") ||
-          (tab === "Learning" && item.type === "learn") ||
-          (tab === "Hidden" && item.visibility === "hidden")) &&
+          (tab === "Learning" && (item.type === "learn" || item.exchangeSkillIds.length > 0 || item.openToAny)) ||
+          (tab === "Paused" && item.visibility === "hidden")) &&
         (!search || `${item.skillName} ${item.category}`.toLowerCase().includes(search)),
     );
 
@@ -154,14 +218,14 @@ export function SkillsView() {
   function askDelete(item: SkillListing) {
     setConfirm({
       title: `Remove ${item.skillName}?`,
-      description: "It will disappear from your skills and from matching. You can add it again later.",
+      description: "It moves to Archived, so swaps that used it keep their history. You can restore it at any time.",
       confirmLabel: "Remove skill",
       danger: true,
       onConfirm: async () => {
         try {
           await appFetch(`/api/me/skills/${item.id}`, { method: "DELETE" });
           setData((current) => (current ?? []).filter((row) => row.id !== item.id));
-          toast.success(`${item.skillName} was removed.`);
+          toast.success(`${item.skillName} was archived.`);
         } catch (deleteError) {
           toast.error(deleteError instanceof Error ? deleteError.message : "That didn't work. Please try again.");
         }
@@ -179,12 +243,12 @@ export function SkillsView() {
         actions={
           <Button asChild>
             <Link href="/skills/new">
-              <Plus size={16} /> Add a skill
+              <Plus size={16} /> Create a swap post
             </Link>
           </Button>
         }
-        description="What you can teach and what you want to learn. Matching uses these."
-        title="My skills"
+        description="Each post says what you teach and what you want to learn back. Matching uses both sides."
+        title="My swap posts"
       />
 
       {error && <ErrorNote message={error} />}
@@ -196,13 +260,10 @@ export function SkillsView() {
 
       {data && listings.length === 0 && (
         <Card>
-          <EmptyState icon={BookOpenCheck} text="Start with one thing you can teach, and one you want to learn." title="You haven't listed any skills" />
+          <EmptyState icon={BookOpenCheck} text="Say one thing you can teach, and what you would like to learn back. For example: teach Python, learn C++." title="No swap posts yet" />
           <div className="flex flex-wrap justify-center gap-2 pb-10">
             <Button asChild>
-              <Link href="/skills/new?type=teach"><Sparkles size={16} /> I can teach</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/skills/new?type=learn"><GraduationCap size={16} /> I want to learn</Link>
+              <Link href="/skills/new"><Plus size={16} /> Create your first post</Link>
             </Button>
           </div>
         </Card>
@@ -212,8 +273,8 @@ export function SkillsView() {
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
             <StatCard icon={Sparkles} label="Teaching" note="Skills you offer" value={teaching} />
-            <StatCard icon={GraduationCap} label="Learning" note="Skills you want" value={listings.length - teaching} />
-            <StatCard icon={EyeOff} label="Hidden" note="Not shown to others" value={hidden} />
+            <StatCard icon={GraduationCap} label="Learning" note="Skills you want back" value={new Set(listings.flatMap((item) => (item.type === "learn" ? [item.skillId] : item.exchangeSkillIds))).size} />
+            <StatCard icon={EyeOff} label="Paused" note="Not shown to others" value={hidden} />
             <StatCard icon={Users} label="In demand" note="People want what you teach" value={demand} />
           </div>
 
@@ -228,7 +289,9 @@ export function SkillsView() {
             </div>
           </div>
 
-          {visible.length === 0 ? (
+          {tab === "Archived" ? (
+            <ArchivedList onRestored={() => void reload()} query={query} />
+          ) : visible.length === 0 ? (
             <Card>
               <EmptyState icon={Search} text="Try a different search or filter." title="No skills found" />
             </Card>

@@ -34,8 +34,8 @@ interface Overview {
 
 function setupSteps(checklist: Overview["checklist"]) {
   return [
-    { done: checklist.hasTeachSkill, title: "List a skill you can teach", text: "This is what you offer in a swap.", href: "/skills/new?type=teach", action: "Add skill" },
-    { done: checklist.hasLearnSkill, title: "List a skill you want to learn", text: "This is how the right people find you.", href: "/skills/new?type=learn", action: "Add skill" },
+    { done: checklist.hasTeachSkill, title: "List a skill you can teach", text: "This is what you offer in a swap.", href: "/skills/new", action: "Create post" },
+    { done: checklist.hasLearnSkill, title: "Say what you want to learn back", text: "Matching pairs you with people who teach it.", href: "/skills", action: "Open posts" },
     { done: checklist.hasAvailability, title: "Say when you're free", text: "Add availability to one of your skills.", href: "/skills", action: "Open skills" },
     { done: checklist.hasAbout, title: "Introduce yourself", text: "A headline or short bio builds trust.", href: "/account/profile", action: "Edit profile" },
     { done: checklist.hasPhoto, title: "Add a profile picture", text: "People respond more to a real face.", href: "/account/profile", action: "Add photo" },
@@ -95,10 +95,10 @@ function SetupCard({ checklist }: { checklist: Overview["checklist"] }) {
 
 function JourneyCard({ hasSkills }: { hasSkills: boolean }) {
   const stages = [
-    { title: "List your skills", text: "What you can teach, and what you want to learn.", state: hasSkills ? "done" : "now" },
-    { title: "Find a match", text: "Get paired with someone whose skills mirror yours.", state: hasSkills ? "next" : "later" },
-    { title: "Chat and plan", text: "Agree on what to cover and when.", state: "later" },
-    { title: "Learn together", text: "Meet on video or audio, then rate the session.", state: "later" },
+    { title: "List your skills", text: "What you can teach, and what you want to learn.", state: hasSkills ? "done" : "now", href: "/skills" },
+    { title: "Find a match", text: "Get paired with someone whose skills mirror yours.", state: hasSkills ? "now" : "later", href: "/matches" },
+    { title: "Send a swap request", text: "Once they accept, your swap room opens.", state: "later", href: "/swaps" },
+    { title: "Learn together", text: "Chat, meet on video, then rate the session.", state: "later", href: undefined },
   ];
 
   return (
@@ -120,9 +120,12 @@ function JourneyCard({ hasSkills }: { hasSkills: boolean }) {
             </span>
             <span className="min-w-0">
               <span className="flex flex-wrap items-center gap-2">
-                <strong className={cn("text-sm font-bold", stage.state === "later" && "text-(--text-muted)")}>{stage.title}</strong>
+                {stage.href && stage.state !== "later" ? (
+                  <Link className="text-sm font-bold hover:underline" href={stage.href}>{stage.title}</Link>
+                ) : (
+                  <strong className={cn("text-sm font-bold", stage.state === "later" && "text-(--text-muted)")}>{stage.title}</strong>
+                )}
                 {stage.state === "now" && <Badge tone="primary">Start here</Badge>}
-                {stage.state === "next" && <Badge>Opening soon</Badge>}
               </span>
               <small className="mt-0.5 block text-[13px] text-(--text-muted)">{stage.text}</small>
             </span>
@@ -178,7 +181,7 @@ const firstName = (name: string) => name.split(/\s+/)[0];
 export function DashboardView() {
   const user = useAppUser();
   const load = useCallback(() => appFetch<Overview>("/api/me/overview"), []);
-  const { data, error, loading } = useApiData(load);
+  const { data, error, loading } = useApiData(load, "/api/me/overview");
   const hasSkills = Boolean(data && data.totals.teaching + data.totals.learning > 0);
   const allDone = data ? setupSteps(data.checklist).every((step) => step.done) : false;
 
@@ -212,8 +215,8 @@ export function DashboardView() {
         <div className="grid gap-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard icon={BookOpenCheck} label="Skills listed" note={`${data.totals.teaching} to teach, ${data.totals.learning} to learn`} value={data.totals.teaching + data.totals.learning} />
-            <StatCard icon={Users} label="Want your skills" note="People learning what you teach" value={data.totals.demand} />
-            <StatCard icon={Inbox} label="Swap requests" note="Waiting for your reply" value={data.totals.pendingRequests} />
+            <Link className="rounded-xl focus-visible:outline-2 focus-visible:outline-(--primary-solid)" href="/matches"><StatCard icon={Users} label="Want your skills" note="People learning what you teach" value={data.totals.demand} /></Link>
+            <Link className="rounded-xl focus-visible:outline-2 focus-visible:outline-(--primary-solid)" href="/swaps"><StatCard icon={Inbox} label="Swap requests" note="Waiting for your reply" value={data.totals.pendingRequests} /></Link>
             <StatCard icon={CalendarClock} label="Upcoming sessions" note="Already scheduled" value={data.totals.upcomingSessions} />
           </div>
 

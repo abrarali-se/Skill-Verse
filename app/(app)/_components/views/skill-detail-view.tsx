@@ -26,7 +26,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 export function SkillDetailView({ id }: { id: string }) {
   const router = useRouter();
   const load = useCallback(() => appFetch<SkillListing>(`/api/me/skills/${id}`), [id]);
-  const { data: item, setData, error, loading } = useApiData(load);
+  const { data: item, setData, error, loading } = useApiData(load, `/api/me/skills/${id}`);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
 
   async function toggleVisibility(listing: SkillListing) {
@@ -44,7 +44,7 @@ export function SkillDetailView({ id }: { id: string }) {
   function askDelete(listing: SkillListing) {
     setConfirm({
       title: `Remove ${listing.skillName}?`,
-      description: "It will disappear from your skills and from matching. You can add it again later.",
+      description: "It moves to Archived in My skills, so its history is kept. You can restore it at any time.",
       confirmLabel: "Remove skill",
       danger: true,
       onConfirm: async () => {
@@ -78,6 +78,11 @@ export function SkillDetailView({ id }: { id: string }) {
 
         return (
           <>
+            {item.moderation.status === "removed" && (
+              <p className="mb-4 rounded-lg border border-(--danger-line) bg-(--danger-soft) px-4 py-3 text-[13.5px] text-(--danger)" role="alert">
+                An admin took this skill down, so others can&apos;t see it.{item.moderation.reason ? ` Reason: ${item.moderation.reason}` : ""}
+              </p>
+            )}
             <Card className="mb-4 flex flex-wrap items-center justify-between gap-4 p-5">
               <div className="flex min-w-0 items-center gap-4">
                 <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-(--primary-soft) text-(--on-primary-soft)">
@@ -88,10 +93,12 @@ export function SkillDetailView({ id }: { id: string }) {
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <Badge tone={teaching ? "primary" : "info"}>{teaching ? "Teaching" : "Learning"}</Badge>
                     <Badge>{item.category}</Badge>
-                    {item.visibility === "public" ? (
-                      <Badge tone="success"><Eye size={12} /> Visible</Badge>
+                    {item.moderation.status === "removed" ? (
+                      <Badge tone="danger">Taken down by an admin</Badge>
+                    ) : item.visibility === "public" ? (
+                      <Badge tone="success"><Eye size={12} /> Active</Badge>
                     ) : (
-                      <Badge><EyeOff size={12} /> Hidden</Badge>
+                      <Badge><EyeOff size={12} /> Paused</Badge>
                     )}
                   </div>
                 </div>
@@ -99,8 +106,8 @@ export function SkillDetailView({ id }: { id: string }) {
 
               <div className="flex flex-wrap items-center gap-2">
                 <label className="mr-2 flex cursor-pointer items-center gap-2 text-[13px] font-medium text-(--text-muted)">
-                  <Switch aria-label="Show this skill to others" checked={item.visibility === "public"} onCheckedChange={() => void toggleVisibility(item)} />
-                  Show to others
+                  <Switch aria-label="Show this skill to others" checked={item.visibility === "public" && item.moderation.status === "active"} disabled={item.moderation.status === "removed"} onCheckedChange={() => void toggleVisibility(item)} />
+                  Active
                 </label>
                 <Button asChild variant="outline">
                   <Link href={`/skills/${item.id}/edit`}><Pencil size={15} /> Edit</Link>
@@ -124,6 +131,8 @@ export function SkillDetailView({ id }: { id: string }) {
                 <dl className="grid grid-cols-2 gap-4 p-5">
                   <Fact label="Level">{labelFor(SKILL_LEVELS, item.level)}</Fact>
                   {teaching && <Fact label="Experience">{item.years === null ? "Not added" : `${item.years} ${item.years === 1 ? "year" : "years"}`}</Fact>}
+                  <Fact label={teaching ? "Wants in return" : "Can teach in return"}>{item.exchange.length ? item.exchange.map((skill) => skill.name).join(", ") : item.openToAny ? "Anything" : "Not set"}{item.exchange.length > 0 && item.openToAny ? ", or anything" : ""}</Fact>
+                  <Fact label="Session length">{item.sessionMinutes} minutes</Fact>
                   <Fact label="Meets by">{labelFor(SESSION_FORMATS, item.format)}</Fact>
                   <Fact label="Free on">{item.availability.length ? item.availability.map((slot) => labelFor(SKILL_AVAILABILITY, slot)).join(", ") : "Not added"}</Fact>
                   <Fact label="Added">{formatDate(item.createdAt)}</Fact>

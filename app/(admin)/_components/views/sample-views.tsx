@@ -1,17 +1,14 @@
 "use client";
 
-import { Activity, BookOpenCheck, Check, Search, X } from "lucide-react";
+import { Activity, Search } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAdminData } from "@/lib/admin-api";
-import { hasAccess } from "@/lib/admin-permissions";
-import { useAdmin } from "../shell/admin-context";
-import { Badge, Card, EmptyState, formatDate, formatDateTime, PageHeader, RowsSkeleton, SampleNote, SegmentedTabs } from "@/components/app-ui/primitives";
+import { Badge, Card, EmptyState, formatDateTime, PageHeader, RowsSkeleton, SampleNote } from "@/components/app-ui/primitives";
 import { Select } from "@/components/app-ui/select";
-import { fetchAllActivity, fetchSkillOffers, SAMPLE_REQUESTS, SAMPLE_SESSIONS, type OfferStatus, type SkillOfferRow } from "../sample-data";
+import { fetchAllActivity, SAMPLE_REQUESTS, SAMPLE_SESSIONS } from "../sample-data";
 
 const CATEGORY_TONES = { Security: "warning", Skills: "primary", Swaps: "info", Account: "neutral" } as const;
 
@@ -62,67 +59,6 @@ export function ActivityLogsView() {
                 </p>
               </div>
               <small className="text-xs text-(--text-subtle)">{formatDateTime(row.createdAt)}</small>
-            </li>
-          ))}
-        </ul>
-      </Card>
-    </>
-  );
-}
-
-const OFFER_TABS = ["All", "Pending", "Approved", "Rejected"] as const;
-type OfferTab = (typeof OFFER_TABS)[number];
-const OFFER_TONES = { Pending: "warning", Approved: "success", Rejected: "danger" } as const;
-
-export function SkillOffersView() {
-  const admin = useAdmin();
-  const { data, loading } = useAdminData(fetchSkillOffers);
-  const [tab, setTab] = useState<OfferTab>("All");
-  // Local only while this page uses sample data. The backend replaces this with PATCH /api/admin/peer/offers.
-  const [changes, setChanges] = useState<Record<string, OfferStatus>>({});
-  const canEdit = hasAccess(admin.access, "editor");
-
-  const rows: SkillOfferRow[] = (data ?? [])
-    .map((row) => ({ ...row, status: changes[row.id] ?? row.status }))
-    .filter((row) => tab === "All" || row.status === tab);
-
-  return (
-    <>
-      <PageHeader description="Check what users offer before it reaches others." title="Skill offers" />
-      <SampleNote />
-
-      <div className="mb-4">
-        <SegmentedTabs id="offers" label="Offer status" onChange={setTab} tabs={OFFER_TABS} value={tab} />
-      </div>
-
-      <Card>
-        {loading && !data && <RowsSkeleton label="Loading offers" />}
-        {data && rows.length === 0 && <EmptyState icon={BookOpenCheck} text={`No ${tab.toLowerCase()} offers right now.`} title="Nothing here" />}
-
-        <ul className="divide-y divide-(--line)">
-          {rows.map((row) => (
-            <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-4 transition-colors duration-150 hover:bg-(--surface-2)" key={row.id}>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <strong className="text-sm font-semibold">{row.teach}</strong>
-                  <span className="text-[13px] text-(--text-subtle)">for</span>
-                  <strong className="text-sm font-semibold">{row.learn}</strong>
-                  <Badge tone={OFFER_TONES[row.status]}>{row.status}</Badge>
-                </div>
-                <p className="mt-0.5 text-[13px] text-(--text-muted)">
-                  {row.user} · {row.level} · {formatDate(row.createdAt)}
-                </p>
-              </div>
-              {canEdit && row.status === "Pending" && (
-                <div className="flex items-center gap-2">
-                  <Button onClick={() => setChanges((current) => ({ ...current, [row.id]: "Rejected" }))} size="sm" type="button" variant="outline">
-                    <X size={15} /> Reject
-                  </Button>
-                  <Button onClick={() => setChanges((current) => ({ ...current, [row.id]: "Approved" }))} size="sm" type="button">
-                    <Check size={15} /> Approve
-                  </Button>
-                </div>
-              )}
             </li>
           ))}
         </ul>
