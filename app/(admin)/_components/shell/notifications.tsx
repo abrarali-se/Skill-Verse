@@ -34,14 +34,22 @@ export function useNotifications() {
   return value;
 }
 
-/** Read state lives in the browser until the notifications backend is connected. */
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { data } = useAdminData(fetchNotifications);
   const [readIds, setReadIds] = useState<ReadonlySet<string>>(new Set());
 
-  const isRead = useCallback((id: string) => readIds.has(id), [readIds]);
-  const markRead = useCallback((id: string) => setReadIds((current) => new Set(current).add(id)), []);
-  const markAllRead = useCallback(() => setReadIds(new Set((data ?? []).map((item) => item.id))), [data]);
+  const isRead = useCallback((id: string) => readIds.has(id) || Boolean(data?.find((item) => item.id === id)?.read), [data, readIds]);
+
+  const markRead = useCallback(async (id: string) => {
+    setReadIds((current) => new Set(current).add(id));
+    const response = await fetch("/api/admin/notifications", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ notificationId: id }) });
+    if (!response.ok) console.error("Failed to mark notification as read.");
+  }, []);
+  const markAllRead = useCallback(async () => {
+    setReadIds(new Set((data ?? []).map((item) => item.id)));
+    const response = await fetch("/api/admin/notifications", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ all: true }) });
+    if (!response.ok) console.error("Failed to mark all notifications as read.");
+  }, [data]);
 
   const value = useMemo(
     () => ({

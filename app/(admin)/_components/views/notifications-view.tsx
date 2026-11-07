@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { NotificationItem, useNotifications } from "../shell/notifications";
-import { Card, EmptyState, PageHeader, RowsSkeleton, SampleNote, SegmentedTabs } from "@/components/app-ui/primitives";
+import { Card, EmptyState, PageHeader, RowsSkeleton, SegmentedTabs } from "@/components/app-ui/primitives";
 
 const TABS = ["All", "Unread", "Report", "Security", "Signup", "Admin"] as const;
 type Tab = (typeof TABS)[number];
@@ -27,8 +27,6 @@ export function NotificationsView() {
         description={unreadCount ? `${unreadCount} unread.` : "You're all caught up."}
         title="Notifications"
       />
-      <SampleNote />
-
       <div className="mb-4">
         <SegmentedTabs id="notifications" label="Notification type" onChange={setTab} tabs={TABS} value={tab} />
       </div>

@@ -5,6 +5,7 @@ import { allowAuthRequest } from "@/lib/auth-rate-limit";
 import { conversationFor } from "@/lib/chat-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/user-auth";
+import { createAdminNotification } from "@/lib/admin-notifications";
 
 const REPORTS_PER_HOUR = 5;
 
@@ -66,6 +67,13 @@ export async function POST(request: Request) {
     const detail = process.env.NODE_ENV === "production" ? "" : ` (${error.code}: ${error.message})`;
     return NextResponse.json({ error: `Your report couldn't be sent.${detail}` }, { status: 500 });
   }
+
+  await createAdminNotification({
+    kind: "Report",
+    title: "New user report",
+    detail: `${body.data.reason.replaceAll("_", " ")} report submitted for review.`,
+    href: "/admin/users/requests",
+  });
 
   return NextResponse.json({ success: true }, { status: 201 });
 }

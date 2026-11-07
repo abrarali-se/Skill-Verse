@@ -67,18 +67,8 @@ export interface NotificationRow {
   detail: string;
   href: string;
   createdAt: string;
+  read: boolean;
 }
-
-const NOTIFICATIONS: NotificationRow[] = [
-  { id: "n1", kind: "Report", title: "New user report", detail: "Example User Two reported a missed session", href: "/admin/users/requests", createdAt: hoursAgo(1) },
-  { id: "n2", kind: "Security", title: "Repeated failed sign-ins", detail: "Example User Four: three wrong passwords in a row", href: "/admin/users/activity", createdAt: hoursAgo(4) },
-  { id: "n3", kind: "Signup", title: "New account", detail: "Example User Five joined with Google", href: "/admin/users", createdAt: hoursAgo(9) },
-  { id: "n4", kind: "Admin", title: "Access changed", detail: "An administrator's level was changed to Editor", href: "/admin/logs", createdAt: hoursAgo(26) },
-  { id: "n5", kind: "Report", title: "Skill offer flagged", detail: "An offer was flagged as unrelated promotion", href: "/admin/peer/offers", createdAt: hoursAgo(40) },
-  { id: "n6", kind: "Signup", title: "New account", detail: "Example User Three verified their email", href: "/admin/users", createdAt: hoursAgo(70) },
-];
-
-/** Shameel: replace with adminFetch("/api/admin/notifications"). */
 export async function fetchNotifications(): Promise<NotificationRow[]> {
-  return NOTIFICATIONS;
+  return adminFetch<NotificationRow[]>("/api/admin/notifications");
 }

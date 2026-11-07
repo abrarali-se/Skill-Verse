@@ -7,6 +7,7 @@ import { allowAuthRequest, clientAddress } from "@/lib/auth-rate-limit";
 import { createClient } from "@/lib/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordActivity } from "@/lib/user-activity";
+import { createAdminNotification } from "@/lib/admin-notifications";
 import { REMEMBER_COOKIE, rememberCookieOptions } from "@/lib/supabase/session-cookies";
 
 const MAX_ATTEMPTS = 5;
@@ -103,6 +104,12 @@ export async function POST(request: NextRequest) {
     const record = Array.isArray(result) ? result[0] : null;
 
     if (record?.locked_until) {
+      await createAdminNotification({
+        kind: "Security",
+        title: "Repeated failed sign-ins",
+        detail: `${email} has been locked after repeated failed sign-in attempts.`,
+        href: "/admin/users/activity",
+      });
       const minutes = minutesUntil(record.locked_until);
       return failure(423, "account_locked", lockedMessage(minutes), { minutes });
     }

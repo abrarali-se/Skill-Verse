@@ -4,6 +4,7 @@ import { authErrorMessage } from "@/lib/auth-messages";
 import { createClient } from "@/lib/server";
 import { recordActivity } from "@/lib/user-activity";
 import { signUpSchema } from "@/schemas/auth";
+import { createAdminNotification } from "@/lib/admin-notifications";
 
 export async function POST(request: Request) {
   const body = signUpSchema.safeParse(await request.json().catch(() => null));
@@ -35,6 +36,12 @@ export async function POST(request: Request) {
 
   if (data.user) {
     await recordActivity(data.user.id, "Account", "Signed up", "Created an account with email and password.");
+    await createAdminNotification({
+      kind: "Signup",
+      title: "New account",
+      detail: `${normalizedEmail} created an account.`,
+      href: "/admin/users",
+    });
   }
 
   return NextResponse.json({
