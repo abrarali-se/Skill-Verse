@@ -9,8 +9,8 @@ import { Input } from "@/components/ui/input";
 import { useAdminData } from "@/lib/admin-api";
 import { hasAccess } from "@/lib/admin-permissions";
 import { useAdmin } from "../shell/admin-context";
-import { Badge, Card, EmptyState, formatDate, formatDateTime, PageHeader, RowsSkeleton, SampleNote, SegmentedTabs } from "../ui/primitives";
-import { Select } from "../ui/select";
+import { Badge, Card, EmptyState, formatDate, formatDateTime, PageHeader, RowsSkeleton, SampleNote, SegmentedTabs } from "@/components/app-ui/primitives";
+import { Select } from "@/components/app-ui/select";
 import { fetchAllActivity, fetchSkillOffers, SAMPLE_REQUESTS, SAMPLE_SESSIONS, type OfferStatus, type SkillOfferRow } from "../sample-data";
 
 const CATEGORY_TONES = { Security: "warning", Skills: "primary", Swaps: "info", Account: "neutral" } as const;

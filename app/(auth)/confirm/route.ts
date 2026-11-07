@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const _next = searchParams.get('next')
   const next = _next?.startsWith('/') && !_next.startsWith('//') && !_next.startsWith('/\\')
     ? _next
-    : '/profile/complete'
+    : '/dashboard'
 
   const supabase = await createClient()
 

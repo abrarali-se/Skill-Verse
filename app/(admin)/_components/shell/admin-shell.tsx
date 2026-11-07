@@ -14,7 +14,7 @@ import { ACCESS_LABELS } from "@/lib/admin-permissions";
 import { createClient } from "@/lib/client";
 import { hardNavigate } from "@/lib/hard-navigate";
 import { cn } from "@/lib/utils";
-import { Avatar } from "../ui/primitives";
+import { Avatar } from "@/components/app-ui/primitives";
 import { useAdmin } from "./admin-context";
 import { activeNavItem, NAV_SECTIONS, pageTitle } from "./nav-config";
 import { NotificationBell, NotificationsProvider } from "./notifications";
