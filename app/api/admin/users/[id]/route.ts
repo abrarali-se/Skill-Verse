@@ -27,9 +27,9 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 
     const [{ data: profile }, { data: skills, error: skillsError }, { count: offers }, { count: sessions }] = await Promise.all([
         service.from("profiles").select("display_name, username, bio, avatar_url, role, trust_score, is_banned").eq("id", id).maybeSingle(),
-        service.from("user_skills").select("type, skills(name)").eq("user_id", id),
-        service.from("swap_offers").select("id", { count: "exact", head: true }).eq("user_id", id),
-        service.from("swap_sessions").select("id", { count: "exact", head: true }).or(`user_a_id.eq.${id},user_b_id.eq.${id}`),
+        service.from("user_skills").select("type, skills(name)").eq("user_id", id).is("archived_at", null),
+        service.from("user_skills").select("id", { count: "exact", head: true }).eq("user_id", id).is("archived_at", null),
+        service.from("swap_requests").select("id", { count: "exact", head: true }).eq("status", "accepted").or(`sender_id.eq.${id},receiver_id.eq.${id}`),
     ]);
     if (skillsError) console.error("Failed to load user skills.", skillsError.message);
 
@@ -97,6 +97,13 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
         await deleteRows("chat_messages", "conversation_id", conversations.map((conversation) => conversation.id));
         await deleteRows("ratings", "session_id", sessionIds);
         await deleteRows("chat_conversations", "session_id", sessionIds);
+        const { data: ownChats, error: ownChatsError } = await serviceClient
+            .from("chat_conversations")
+            .select("id")
+            .or(`user_a_id.eq.${id},user_b_id.eq.${id}`);
+        if (ownChatsError) throw ownChatsError;
+        await deleteRows("chat_messages", "conversation_id", ownChats.map((chat) => chat.id));
+        await deleteRows("chat_conversations", "id", ownChats.map((chat) => chat.id));
         await deleteRows("swap_sessions", "id", sessionIds);
         await deleteRows("swap_requests", "id", requestIds);
         await deleteRows("swap_requests", "sender_id", [id]);

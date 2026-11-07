@@ -49,7 +49,7 @@ export function userActionRefusal({ actorId, actorAccess, targetId, targetIsAdmi
   return null;
 }
 
-export type AuditCategory = "Accounts" | "Access" | "Admins";
+export type AuditCategory = "Accounts" | "Access" | "Admins" | "Content" | "Safety";
 
 export const AUDIT_ACTIONS = {
   user_suspended: { label: "Account suspended", category: "Accounts", tone: "danger" },
@@ -60,6 +60,19 @@ export const AUDIT_ACTIONS = {
   admin_access_changed: { label: "Administrator access changed", category: "Admins", tone: "neutral" },
   admin_removed: { label: "Administrator removed", category: "Admins", tone: "danger" },
   admin_password_changed: { label: "Administrator changed their password", category: "Admins", tone: "neutral" },
+  listing_removed: { label: "Skill listing taken down", category: "Content", tone: "danger" },
+  listing_restored: { label: "Skill listing restored", category: "Content", tone: "good" },
+  swap_cancelled: { label: "Swap cancelled by an admin", category: "Content", tone: "danger" },
+  catalog_skill_added: { label: "Skill added to the catalog", category: "Content", tone: "good" },
+  catalog_skill_changed: { label: "Catalog skill changed", category: "Content", tone: "neutral" },
+  catalog_category_added: { label: "Skill category added", category: "Content", tone: "good" },
+  catalog_category_changed: { label: "Skill category changed", category: "Content", tone: "neutral" },
+  chat_locked: { label: "Chat paused", category: "Safety", tone: "danger" },
+  chat_unlocked: { label: "Chat resumed", category: "Safety", tone: "good" },
+  report_chat_viewed: { label: "Reported chat opened", category: "Safety", tone: "neutral" },
+  report_updated: { label: "Report status changed", category: "Safety", tone: "neutral" },
+  user_warned: { label: "Member warned", category: "Safety", tone: "danger" },
+  message_removed: { label: "Chat message removed", category: "Safety", tone: "danger" },
 } as const satisfies Record<string, { label: string; category: AuditCategory; tone: string }>;
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

@@ -95,10 +95,10 @@ function SetupCard({ checklist }: { checklist: Overview["checklist"] }) {
 
 function JourneyCard({ hasSkills }: { hasSkills: boolean }) {
   const stages = [
-    { title: "List your skills", text: "What you can teach, and what you want to learn.", state: hasSkills ? "done" : "now" },
-    { title: "Find a match", text: "Get paired with someone whose skills mirror yours.", state: hasSkills ? "next" : "later" },
-    { title: "Chat and plan", text: "Agree on what to cover and when.", state: "later" },
-    { title: "Learn together", text: "Meet on video or audio, then rate the session.", state: "later" },
+    { title: "List your skills", text: "What you can teach, and what you want to learn.", state: hasSkills ? "done" : "now", href: "/skills" },
+    { title: "Find a match", text: "Get paired with someone whose skills mirror yours.", state: hasSkills ? "now" : "later", href: "/matches" },
+    { title: "Send a swap request", text: "Once they accept, your swap room opens.", state: "later", href: "/swaps" },
+    { title: "Learn together", text: "Chat, meet on video, then rate the session.", state: "later", href: undefined },
   ];
 
   return (
@@ -120,9 +120,12 @@ function JourneyCard({ hasSkills }: { hasSkills: boolean }) {
             </span>
             <span className="min-w-0">
               <span className="flex flex-wrap items-center gap-2">
-                <strong className={cn("text-sm font-bold", stage.state === "later" && "text-(--text-muted)")}>{stage.title}</strong>
+                {stage.href && stage.state !== "later" ? (
+                  <Link className="text-sm font-bold hover:underline" href={stage.href}>{stage.title}</Link>
+                ) : (
+                  <strong className={cn("text-sm font-bold", stage.state === "later" && "text-(--text-muted)")}>{stage.title}</strong>
+                )}
                 {stage.state === "now" && <Badge tone="primary">Start here</Badge>}
-                {stage.state === "next" && <Badge>Opening soon</Badge>}
               </span>
               <small className="mt-0.5 block text-[13px] text-(--text-muted)">{stage.text}</small>
             </span>
@@ -212,8 +215,8 @@ export function DashboardView() {
         <div className="grid gap-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard icon={BookOpenCheck} label="Skills listed" note={`${data.totals.teaching} to teach, ${data.totals.learning} to learn`} value={data.totals.teaching + data.totals.learning} />
-            <StatCard icon={Users} label="Want your skills" note="People learning what you teach" value={data.totals.demand} />
-            <StatCard icon={Inbox} label="Swap requests" note="Waiting for your reply" value={data.totals.pendingRequests} />
+            <Link className="rounded-xl focus-visible:outline-2 focus-visible:outline-(--primary-solid)" href="/matches"><StatCard icon={Users} label="Want your skills" note="People learning what you teach" value={data.totals.demand} /></Link>
+            <Link className="rounded-xl focus-visible:outline-2 focus-visible:outline-(--primary-solid)" href="/swaps"><StatCard icon={Inbox} label="Swap requests" note="Waiting for your reply" value={data.totals.pendingRequests} /></Link>
             <StatCard icon={CalendarClock} label="Upcoming sessions" note="Already scheduled" value={data.totals.upcomingSessions} />
           </div>
 

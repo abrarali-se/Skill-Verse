@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
 import { GlobalSearch } from "./global-search";
+import { LiveUpdates } from "./live-updates";
 import { activeNavItem, NAV_SECTIONS } from "./nav-config";
 import { NotificationBell } from "./notification-bell";
 
@@ -85,6 +86,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative isolate min-h-svh bg-(--bg) text-(--text)">
+      <LiveUpdates />
       <div aria-hidden="true" className={cn("pointer-events-none fixed inset-0 -z-10", !fullBleed && "lg:left-64")}>
         <div className="absolute inset-0 bg-[radial-gradient(var(--line-strong)_1px,transparent_1px)] bg-size-[28px_28px] opacity-25" />
         <div className="absolute inset-x-0 top-0 h-72 bg-linear-to-b from-(--primary-soft) to-transparent opacity-60 dark:hidden" />

@@ -4,7 +4,8 @@ import { NextResponse } from "next/server";
 
 import { allowAuthRequest } from "@/lib/auth-rate-limit";
 import { MAX_LISTINGS_PER_USER } from "@/lib/skills";
-import { loadListings } from "@/lib/skills-server";
+import { loadListings, validExchange } from "@/lib/skills-server";
+import { notifyNewMatches } from "@/lib/swap-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/user-auth";
 import { createSkillSchema, type CreateSkillInput } from "@/schemas/skills";
@@ -12,12 +13,14 @@ import { createSkillSchema, type CreateSkillInput } from "@/schemas/skills";
 const NO_STORE = { "Cache-Control": "no-store" };
 const NEW_SKILLS_PER_HOUR = 10;
 
-export async function GET() {
+export async function GET(request: Request) {
   const user = await requireUser();
   if (user instanceof NextResponse) return user;
 
+  const archived = new URL(request.url).searchParams.get("archived") === "1";
+
   try {
-    return NextResponse.json(await loadListings(user.id), { headers: NO_STORE });
+    return NextResponse.json(await loadListings(user.id, { archived }), { headers: NO_STORE });
   } catch (error) {
     console.error("Failed to load skill listings.", error);
     return NextResponse.json({ error: "Unable to load your skills." }, { status: 500 });
@@ -70,7 +73,7 @@ export async function POST(request: Request) {
   const service = createAdminClient();
 
   try {
-    const { count } = await service.from("user_skills").select("id", { count: "exact", head: true }).eq("user_id", user.id);
+    const { count } = await service.from("user_skills").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("archived_at", null);
     if ((count ?? 0) >= MAX_LISTINGS_PER_USER) {
       return NextResponse.json({ error: `You can list up to ${MAX_LISTINGS_PER_USER} skills.` }, { status: 400 });
     }
@@ -78,12 +81,53 @@ export async function POST(request: Request) {
     const skill = await resolveSkillId(body.data, user.id);
     if ("error" in skill) return NextResponse.json({ error: skill.error }, { status: skill.status });
 
+    const exchange = await validExchange(body.data.exchangeSkillIds, skill.id);
+    if ("error" in exchange) return NextResponse.json({ error: exchange.error }, { status: 400 });
+
+    const details = {
+      exchange_skill_ids: exchange.ids,
+      open_to_any: body.data.type === "teach" && body.data.openToAny,
+      languages: body.data.languages,
+      session_minutes: body.data.sessionMinutes,
+      experience_level: body.data.level,
+      years_experience: body.data.years,
+      description: body.data.description || null,
+      availability: body.data.availability,
+      session_format: body.data.format,
+      visibility: body.data.visibility,
+    };
+
+    // Adding a skill you removed before brings back the same listing, with its history.
+    const { data: earlier } = await service
+      .from("user_skills")
+      .select("id, archived_at, moderation_status")
+      .eq("user_id", user.id)
+      .eq("skill_id", skill.id)
+      .eq("type", body.data.type)
+      .maybeSingle();
+
+    if (earlier && !earlier.archived_at) {
+      return NextResponse.json({ error: "You already have this skill listed in this direction." }, { status: 409 });
+    }
+
+    if (earlier) {
+      const { error: restoreError } = await service
+        .from("user_skills")
+        .update({ ...details, archived_at: null, updated_at: new Date().toISOString() })
+        .eq("id", earlier.id);
+      if (restoreError) throw restoreError;
+
+      if (body.data.visibility === "public" && earlier.moderation_status === "active") await notifyNewMatches(user.id, skill.id, body.data.type);
+      return NextResponse.json({ id: earlier.id }, { status: 201 });
+    }
+
     const { data, error } = await service
       .from("user_skills")
       .insert({
         user_id: user.id,
         skill_id: skill.id,
         type: body.data.type,
+        ...details,
         experience_level: body.data.level,
         years_experience: body.data.years,
         description: body.data.description || null,
@@ -100,6 +144,8 @@ export async function POST(request: Request) {
       }
       throw error;
     }
+
+    if (body.data.visibility === "public") await notifyNewMatches(user.id, skill.id, body.data.type);
 
     return NextResponse.json({ id: data.id }, { status: 201 });
   } catch (error) {

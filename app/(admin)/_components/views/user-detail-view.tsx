@@ -65,8 +65,8 @@ function ProfileTab({ user }: { user: UserDetails }) {
         <CardHeader title="On the platform" />
         <dl className="grid grid-cols-3 gap-4 p-5">
           <Fact label="Trust score">{user.trust}</Fact>
-          <Fact label="Skill offers">{user.counts.offers}</Fact>
-          <Fact label="Swap sessions">{user.counts.sessions}</Fact>
+          <Fact label="Skill listings">{user.counts.offers}</Fact>
+          <Fact label="Active swaps">{user.counts.sessions}</Fact>
         </dl>
         <div className="grid gap-4 border-t border-(--line) p-5 sm:grid-cols-2">
           <SkillList skills={user.skills.teach} title="Can teach" />

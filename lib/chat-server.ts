@@ -1,0 +1,134 @@
+import { messagePreview, toChatMessage, type ChatState, type ConversationSummary, type MessageRow } from "@/lib/chat";
+import { skillNames } from "@/lib/swap-requests";
+import { loadPeople } from "@/lib/swap-server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+type Service = ReturnType<typeof createAdminClient>;
+
+export interface ConversationRow {
+  id: string;
+  user_a_id: string;
+  user_b_id: string;
+  swap_request_id: string | null;
+  locked_at: string | null;
+  lock_reason: string | null;
+  created_at: string;
+  last_message_at: string | null;
+}
+
+export { toChatMessage, type MessageRow };
+
+export const CONVERSATION_COLUMNS = "id, user_a_id, user_b_id, swap_request_id, locked_at, lock_reason, created_at, last_message_at";
+export const MESSAGE_COLUMNS = "id, conversation_id, sender_id, content, message_type, media_url, created_at, delivered_at, read_at, deleted_at";
+
+export const otherParty = (conversation: ConversationRow, userId: string) => (conversation.user_a_id === userId ? conversation.user_b_id : conversation.user_a_id);
+
+/** Loads a conversation only if this user is one of its two people. */
+export async function conversationFor(service: Service, conversationId: string, userId: string) {
+  const { data } = await service
+    .from("chat_conversations")
+    .select(CONVERSATION_COLUMNS)
+    .eq("id", conversationId)
+    .or(`user_a_id.eq.${userId},user_b_id.eq.${userId}`)
+    .maybeSingle();
+
+  return (data as ConversationRow | null) ?? null;
+}
+
+/** Whether new messages are allowed, and if not, why. */
+export async function chatStates(service: Service, conversations: ConversationRow[], userId: string) {
+  const states = new Map<string, ChatState>();
+  if (conversations.length === 0) return states;
+
+  const swapIds = conversations.map((item) => item.swap_request_id).filter(Boolean) as string[];
+
+  const [{ data: swaps }, { data: blocks }] = await Promise.all([
+    swapIds.length ? service.from("swap_requests").select("id, status").in("id", swapIds) : Promise.resolve({ data: [] as { id: string; status: string }[] }),
+    service.from("blocks").select("blocker_id, blocked_user_id").or(`blocker_id.eq.${userId},blocked_user_id.eq.${userId}`),
+  ]);
+
+  const accepted = new Set((swaps ?? []).filter((swap) => swap.status === "accepted").map((swap) => swap.id));
+
+  for (const conversation of conversations) {
+    const other = otherParty(conversation, userId);
+    const blockedByMe = (blocks ?? []).some((row) => row.blocker_id === userId && row.blocked_user_id === other);
+    const blockedMe = (blocks ?? []).some((row) => row.blocker_id === other && row.blocked_user_id === userId);
+
+    states.set(
+      conversation.id,
+      blockedByMe ? "blocked_by_you"
+        : blockedMe ? "blocked_you"
+          : conversation.locked_at ? "locked"
+            : !conversation.swap_request_id || !accepted.has(conversation.swap_request_id) ? "ended"
+              : "open",
+    );
+  }
+
+  return states;
+}
+
+/** Everything the list needs: the person, the swap, the last message and unread count. */
+export async function summarizeConversations(service: Service, conversations: ConversationRow[], userId: string): Promise<ConversationSummary[]> {
+  if (conversations.length === 0) return [];
+
+  const ids = conversations.map((item) => item.id);
+  const swapIds = conversations.map((item) => item.swap_request_id).filter(Boolean) as string[];
+
+  const [people, states, { data: swaps }, { data: unread }, lastMessages] = await Promise.all([
+    loadPeople(service, conversations.map((item) => otherParty(item, userId))),
+    chatStates(service, conversations, userId),
+    swapIds.length
+      ? service.from("swap_requests").select("id, sender_id, sender_teach_skill_id, sender_learn_skill_id").in("id", swapIds)
+      : Promise.resolve({ data: [] as { id: string; sender_id: string; sender_teach_skill_id: string; sender_learn_skill_id: string }[] }),
+    service.from("chat_messages").select("conversation_id").in("conversation_id", ids).neq("sender_id", userId).is("read_at", null).is("deleted_at", null),
+    Promise.all(
+      ids.map((id) =>
+        service.from("chat_messages").select(MESSAGE_COLUMNS).eq("conversation_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      ),
+    ),
+  ]);
+
+  const names = await skillNames(service, (swaps ?? []).flatMap((swap) => [swap.sender_teach_skill_id, swap.sender_learn_skill_id]));
+
+  return conversations.flatMap((conversation, index): ConversationSummary[] => {
+    const person = people.get(otherParty(conversation, userId));
+    if (!person) return [];
+
+    const swap = (swaps ?? []).find((item) => item.id === conversation.swap_request_id);
+    const sent = swap?.sender_id === userId;
+    const last = lastMessages[index].data as MessageRow | null;
+
+    return [{
+      id: conversation.id,
+      person,
+      youTeach: swap ? names.get(sent ? swap.sender_teach_skill_id : swap.sender_learn_skill_id) ?? null : null,
+      youLearn: swap ? names.get(sent ? swap.sender_learn_skill_id : swap.sender_teach_skill_id) ?? null : null,
+      state: states.get(conversation.id) ?? "ended",
+      lockReason: conversation.lock_reason,
+      unread: (unread ?? []).filter((row) => row.conversation_id === conversation.id).length,
+      lastMessage: last ? { preview: messagePreview(toChatMessage(last, userId)), at: last.created_at, mine: last.sender_id === userId } : null,
+      createdAt: conversation.created_at,
+    }];
+  });
+}
+
+/** Marks the other person's messages as delivered, and optionally as read. */
+export async function markReceipts(service: Service, conversationIds: string[], userId: string, read: boolean) {
+  if (conversationIds.length === 0) return;
+
+  const now = new Date().toISOString();
+  await service.from("chat_messages").update({ delivered_at: now }).in("conversation_id", conversationIds).neq("sender_id", userId).is("delivered_at", null);
+
+  if (read) {
+    await Promise.all([
+      service.from("chat_messages").update({ read_at: now }).in("conversation_id", conversationIds).neq("sender_id", userId).is("read_at", null),
+      service
+        .from("notifications")
+        .update({ is_read: true, read_at: now })
+        .eq("user_id", userId)
+        .eq("type", "chat_message")
+        .in("link", conversationIds.map((id) => `/messages?room=${id}`))
+        .eq("is_read", false),
+    ]);
+  }
+}

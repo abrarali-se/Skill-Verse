@@ -38,31 +38,6 @@ export async function fetchAllActivity(): Promise<ActivityRow[]> {
   return ACTIVITY;
 }
 
-export type OfferStatus = "Pending" | "Approved" | "Rejected";
-
-export interface SkillOfferRow {
-  id: string;
-  user: string;
-  teach: string;
-  learn: string;
-  level: string;
-  status: OfferStatus;
-  createdAt: string;
-}
-
-const OFFERS: SkillOfferRow[] = [
-  { id: "o1", user: "Example User Two", teach: "React basics", learn: "UI design", level: "Beginner", status: "Pending", createdAt: hoursAgo(3) },
-  { id: "o2", user: "Example User Three", teach: "SQL", learn: "Figma", level: "Intermediate", status: "Pending", createdAt: hoursAgo(8) },
-  { id: "o3", user: "Example User One", teach: "Public speaking", learn: "Python", level: "Beginner", status: "Approved", createdAt: hoursAgo(30) },
-  { id: "o4", user: "Example User Four", teach: "Excel", learn: "Data analysis", level: "Advanced", status: "Approved", createdAt: hoursAgo(52) },
-  { id: "o5", user: "Example User Five", teach: "Unrelated promotion", learn: "Anything", level: "Beginner", status: "Rejected", createdAt: hoursAgo(90) },
-];
-
-/** Shameel: replace with adminFetch("/api/admin/peer/offers"). */
-export async function fetchSkillOffers(): Promise<SkillOfferRow[]> {
-  return OFFERS;
-}
-
 export interface UserRequestRow {
   id: string;
   user: string;

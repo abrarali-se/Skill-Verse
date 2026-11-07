@@ -18,9 +18,9 @@ export async function GET() {
     service.auth.admin.listUsers({ page: 1, perPage: 1000 }),
     count("profiles").eq("is_banned", true),
     count("profiles").eq("role", "admin"),
-    count("swap_offers"),
-    count("swap_sessions"),
-    count("reports"),
+    service.from("user_skills").select("id", { count: "exact", head: true }).is("archived_at", null).eq("moderation_status", "active"),
+    service.from("swap_requests").select("id", { count: "exact", head: true }).eq("status", "accepted"),
+    count("reports").in("status", ["pending", "reviewing"]),
     getAuditRows({ limit: 6 }).catch(() => []),
   ]);
 
