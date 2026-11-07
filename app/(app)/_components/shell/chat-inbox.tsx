@@ -86,6 +86,22 @@ export function ChatInboxProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [load, markDelivered]);
 
+  // Signing in to another account in a different tab changes this tab's session too.
+  // When you come back to this tab, reload it so it never acts as the wrong person.
+  useEffect(() => {
+    const check = async () => {
+      if (document.visibilityState !== "visible") return;
+      const { data } = await createClient().auth.getSession();
+      if (data.session && data.session.user.id !== user.id) window.location.reload();
+    };
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [user.id]);
+
   useEffect(() => {
     const supabase = createClient();
 

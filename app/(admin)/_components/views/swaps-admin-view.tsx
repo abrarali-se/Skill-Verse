@@ -35,7 +35,7 @@ export function SwapsAdminView() {
   const [notice, setNotice] = useState<{ tone: "success" | "error"; message: string } | null>(null);
 
   const load = useCallback(() => adminFetch<AdminSwap[]>(`/api/admin/swaps?status=${TAB_STATUS[tab]}`), [tab]);
-  const { data, error, loading, reload } = useAdminData(load);
+  const { data, error, loading, reload } = useAdminData(load, `/api/admin/swaps?status=${TAB_STATUS[tab]}`);
 
   const rows = useMemo(() => {
     const search = query.trim().toLowerCase();

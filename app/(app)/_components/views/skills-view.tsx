@@ -131,7 +131,7 @@ function SkillCard({ item, onToggle, onDelete }: SkillCardProps) {
 /** Skills the user removed. They keep their history, and can come back with one click. */
 function ArchivedList({ query, onRestored }: { query: string; onRestored: () => void }) {
   const load = useCallback(() => appFetch<SkillListing[]>("/api/me/skills?archived=1"), []);
-  const { data, error, loading, reload } = useApiData(load);
+  const { data, error, loading, reload } = useApiData(load, "/api/me/skills?archived=1");
   const [busyId, setBusyId] = useState<string | null>(null);
   const search = query.trim().toLowerCase();
   const items = (data ?? []).filter((item) => !search || `${item.skillName} ${item.category}`.toLowerCase().includes(search));
@@ -174,7 +174,7 @@ function ArchivedList({ query, onRestored }: { query: string; onRestored: () => 
 
 export function SkillsView() {
   const load = useCallback(() => appFetch<SkillListing[]>("/api/me/skills"), []);
-  const { data, setData, error, loading, reload } = useApiData(load);
+  const { data, setData, error, loading, reload } = useApiData(load, "/api/me/skills");
   const [tab, setTab] = useState<Tab>("All");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("newest");

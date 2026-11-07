@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, CalendarPlus, Check, CheckCircle2, ChevronDown, Clock3, ExternalLink, FileCode2, GraduationCap, History, Image as ImageIcon, Link2, Lock, Plus, Scale, Sparkles, Star, Trash2, Video, X, type LucideIcon } from "lucide-react";
+import { CalendarClock, CalendarPlus, Check, CheckCircle2, ChevronDown, Clock3, ExternalLink, FileCode2, MessageSquareText, GraduationCap, History, Image as ImageIcon, Link2, Lock, Plus, Scale, Sparkles, Star, Trash2, Video, X, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -14,6 +14,7 @@ import { appFetch } from "@/lib/app-api";
 import { formatMinutes, formatWhen, MEETING_LENGTHS, MEETING_STATUS_LABELS, planProgress, type RoomGoal, type RoomMedia, type RoomMeeting, type Side } from "@/lib/swap-room";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
+import { ImageViewer } from "./image-viewer";
 import type { NewMeeting, SwapRoomApi } from "./use-swap-room";
 
 export const PANEL_TABS = ["Plan", "Sessions", "Media", "Review"] as const;
@@ -260,13 +261,27 @@ function SessionsTab({ info, api, onSchedule }: { info: RoomInfo; api: SwapRoomA
   );
 }
 
-function MediaTab({ info, refreshKey }: { info: RoomInfo; refreshKey: number }) {
-  const [media, setMedia] = useState<RoomMedia | null>(null);
+function ShowInChat({ onClick }: { onClick: () => void }) {
+  return (
+    <Button aria-label="Show in chat" className="shrink-0" onClick={onClick} size="icon-xs" title="Show in chat" type="button" variant="ghost">
+      <MessageSquareText size={14} />
+    </Button>
+  );
+}
+
+/** Shared files for each chat, kept between visits to the tab. */
+const mediaCache = new Map<string, RoomMedia>();
+
+function MediaTab({ info, refreshKey, onShowInChat }: { info: RoomInfo; refreshKey: number; onShowInChat: (messageId: string) => void }) {
+  const [media, setMedia] = useState<RoomMedia | null>(() => mediaCache.get(info.conversationId) ?? null);
   const [error, setError] = useState("");
+  const [viewing, setViewing] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      setMedia(await appFetch<RoomMedia>(`/api/chat/${info.conversationId}/media`));
+      const value = await appFetch<RoomMedia>(`/api/chat/${info.conversationId}/media`);
+      mediaCache.set(info.conversationId, value);
+      setMedia(value);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Unable to load shared files.");
     }
@@ -277,7 +292,7 @@ function MediaTab({ info, refreshKey }: { info: RoomInfo; refreshKey: number }) 
     return () => window.clearTimeout(timer);
   }, [load, refreshKey]);
 
-  if (error) return <ErrorNote message={error} />;
+  if (error && !media) return <ErrorNote message={error} />;
   if (!media) return <RowsSkeleton label="Loading shared files" rows={3} />;
 
   if (!media.photos.length && !media.links.length && !media.code.length) {
@@ -298,9 +313,14 @@ function MediaTab({ info, refreshKey }: { info: RoomInfo; refreshKey: number }) 
           <ul className="grid grid-cols-3 gap-1.5">
             {media.photos.map((photo) => (
               <li key={photo.id}>
-                <a className="relative block aspect-square overflow-hidden rounded-lg border border-(--line) bg-(--surface-2)" href={photo.url} rel="noopener noreferrer" target="_blank" title={photo.caption || `Shared by ${who(photo.mine)}`}>
+                <button
+                  className="relative block aspect-square w-full overflow-hidden rounded-lg border border-(--line) bg-(--surface-2) focus-visible:outline-2 focus-visible:outline-(--primary-solid)"
+                  onClick={() => setViewing(photo.id)}
+                  title={photo.caption || `Shared by ${who(photo.mine)}`}
+                  type="button"
+                >
                   <Image alt={photo.caption || "Shared photo"} className="object-cover transition-transform duration-300 hover:scale-105" fill sizes="120px" src={photo.url} unoptimized />
-                </a>
+                </button>
               </li>
             ))}
           </ul>
@@ -310,12 +330,16 @@ function MediaTab({ info, refreshKey }: { info: RoomInfo; refreshKey: number }) 
         <Section icon={Link2} meta={String(media.links.length)} title="Links">
           <ul>
             {media.links.map((link) => (
-              <li key={link.url}>
-                <a className="flex items-center gap-2.5 rounded-md p-1.5 transition-colors duration-150 hover:bg-(--surface-2)" href={link.url} rel="noopener noreferrer nofollow ugc" target="_blank">
+              <li className="flex items-center gap-1" key={link.url}>
+                <a className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md p-1.5 transition-colors duration-150 hover:bg-(--surface-2)" href={link.url} rel="noopener noreferrer nofollow ugc" target="_blank" title="Open link">
                   <Link2 className="shrink-0 text-(--text-subtle)" size={15} />
-                  <span className="grid min-w-0 flex-1"><span className="truncate text-[13px] font-medium">{link.url.replace(/^https?:\/\/(www\.)?/i, "")}</span><small className="text-xs text-(--text-subtle)">{who(link.mine)}</small></span>
+                  <span className="grid min-w-0 flex-1">
+                    <span className="truncate text-[13px] font-medium">{link.url.replace(/^https?:\/\/(www\.)?/i, "")}</span>
+                    <small className="text-xs text-(--text-subtle)">{who(link.mine)}</small>
+                  </span>
                   <ExternalLink className="shrink-0 text-(--text-subtle)" size={13} />
                 </a>
+                <ShowInChat onClick={() => onShowInChat(link.id)} />
               </li>
             ))}
           </ul>
@@ -325,17 +349,30 @@ function MediaTab({ info, refreshKey }: { info: RoomInfo; refreshKey: number }) 
         <Section icon={FileCode2} meta={String(media.code.length)} title="Code">
           <ul>
             {media.code.map((item) => (
-              <li className="flex items-center gap-2.5 rounded-md p-1.5" key={item.id}>
-                <FileCode2 className="shrink-0 text-(--text-subtle)" size={15} />
-                <span className="grid min-w-0 flex-1"><code className="truncate font-mono text-[12.5px]">{item.preview}</code><small className="text-xs text-(--text-subtle)">{who(item.mine)}</small></span>
+              <li key={item.id}>
+                <button className="flex w-full items-center gap-2.5 rounded-md p-1.5 text-left transition-colors duration-150 hover:bg-(--surface-2)" onClick={() => onShowInChat(item.id)} title="Show in chat" type="button">
+                  <FileCode2 className="shrink-0 text-(--text-subtle)" size={15} />
+                  <span className="grid min-w-0 flex-1">
+                    <code className="truncate font-mono text-[12.5px]">{item.preview}</code>
+                    <small className="text-xs text-(--text-subtle)">{who(item.mine)}</small>
+                  </span>
+                  <MessageSquareText className="shrink-0 text-(--text-subtle)" size={14} />
+                </button>
               </li>
             ))}
           </ul>
         </Section>
       )}
+      <ImageViewer
+        images={media.photos.map((photo) => ({ id: photo.id, url: photo.url, caption: photo.caption, createdAt: photo.createdAt, by: who(photo.mine) }))}
+        onClose={() => setViewing(null)}
+        onShowInChat={onShowInChat}
+        startId={viewing}
+      />
     </div>
   );
 }
+
 
 function Stars({ value, size = 18 }: { value: number; size?: number }) {
   return <span className="flex gap-0.5 text-(--warning)">{Array.from({ length: 5 }, (_, index) => <Star className={index < value ? "fill-current" : "opacity-30"} key={index} size={size} />)}</span>;
@@ -407,7 +444,7 @@ function ReviewTab({ info, api }: { info: RoomInfo; api: SwapRoomApi }) {
   );
 }
 
-export function RoomPanel({ id, info, api, tab, onTab, onSchedule, mediaKey }: { id: string; info: RoomInfo; api: SwapRoomApi; tab: PanelTab; onTab: (tab: PanelTab) => void; onSchedule: () => void; mediaKey: number }) {
+export function RoomPanel({ id, info, api, tab, onTab, onSchedule, onShowInChat, mediaKey }: { id: string; info: RoomInfo; api: SwapRoomApi; tab: PanelTab; onTab: (tab: PanelTab) => void; onSchedule: () => void; onShowInChat: (messageId: string) => void; mediaKey: number }) {
   return (
     <div className="flex h-full min-h-0 flex-col bg-(--bg)">
       <div className={cn("shrink-0 border-b border-(--line) bg-(--surface) p-3", id === "room-drawer" && "pr-12")}>
@@ -418,7 +455,7 @@ export function RoomPanel({ id, info, api, tab, onTab, onSchedule, mediaKey }: {
         {!api.room && !api.error && tab !== "Media" && <RowsSkeleton label="Loading the swap plan" rows={4} />}
         {api.room && tab === "Plan" && <PlanTab api={api} info={info} />}
         {api.room && tab === "Sessions" && <SessionsTab api={api} info={info} onSchedule={onSchedule} />}
-        {tab === "Media" && <MediaTab info={info} refreshKey={mediaKey} />}
+        {tab === "Media" && <MediaTab info={info} onShowInChat={onShowInChat} refreshKey={mediaKey} />}
         {api.room && tab === "Review" && <ReviewTab api={api} info={info} key={api.room.myReview?.updatedAt ?? "new"} />}
       </div>
     </div>

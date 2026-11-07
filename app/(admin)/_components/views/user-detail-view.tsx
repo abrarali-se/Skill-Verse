@@ -138,7 +138,7 @@ export function UserDetailView({ userId }: { userId: string }) {
   const admin = useAdmin();
   const router = useRouter();
   const load = useCallback(() => adminFetch<UserDetails>(`/api/admin/users/${userId}`), [userId]);
-  const { data: user, error, loading, reload } = useAdminData(load);
+  const { data: user, error, loading, reload } = useAdminData(load, `/api/admin/users/${userId}`);
   const [tab, setTab] = useState<Tab>("Profile");
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; message: string } | null>(null);

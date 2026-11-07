@@ -40,7 +40,7 @@ export interface SwapRoomData {
 
 export interface RoomMedia {
   photos: { id: string; url: string; caption: string; createdAt: string; mine: boolean }[];
-  links: { url: string; createdAt: string; mine: boolean }[];
+  links: { id: string; url: string; createdAt: string; mine: boolean }[];
   code: { id: string; preview: string; createdAt: string; mine: boolean }[];
 }
 

@@ -103,7 +103,7 @@ function AddAdminModal({ open, onClose, onAdded }: { open: boolean; onClose: () 
 export function AdministratorsView() {
   const admin = useAdmin();
   const load = useCallback(() => adminFetch<Administrator[]>("/api/admin/administrators"), []);
-  const { data, error, loading, reload } = useAdminData(load);
+  const { data, error, loading, reload } = useAdminData(load, "/api/admin/administrators");
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [notice, setNotice] = useState<Notice>(null);

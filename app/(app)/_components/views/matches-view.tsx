@@ -125,9 +125,9 @@ function Section({ icon: Icon, title, text, matches, onOpen, onRequest }: { icon
 
 export function MatchesView() {
   const load = useCallback(() => appFetch<SwapMatch[]>("/api/matches"), []);
-  const { data, error, loading } = useApiData(load);
+  const { data, error, loading } = useApiData(load, "/api/matches");
   const loadSkills = useCallback(() => appFetch<{ length: number }[]>("/api/me/skills"), []);
-  const { data: mySkills } = useApiData(loadSkills);
+  const { data: mySkills } = useApiData(loadSkills, "/api/me/skills");
   const [category, setCategory] = useState("");
   const [level, setLevel] = useState("");
   const [minTrust, setMinTrust] = useState("0");

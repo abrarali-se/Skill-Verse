@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertCircle, Bot, CalendarPlus, Check, CheckCheck, Clock3, Code2, Copy, Flag, ImagePlus, RotateCw, Send, Trash2, X } from "lucide-react";
+import { AlertCircle, Bot, CalendarPlus, Check, CheckCheck, CheckSquare, ChevronDown, Clock3, Code2, Copy, Flag, ImagePlus, Pencil, Reply, RotateCw, Send, Trash2, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -14,12 +15,15 @@ import { cn } from "@/lib/utils";
 export interface LocalMessage extends ChatMessage {
   pending?: boolean;
   failed?: boolean;
+  /** Upload progress of a photo you're sending, 0 to 100. */
+  progress?: number;
 }
 
 export interface Draft {
   type: "text" | "code" | "image";
   content: string;
   file?: File;
+  replyToId?: string;
 }
 
 const LINK = /(https?:\/\/[^\s<]+)/gi;
@@ -79,7 +83,7 @@ function CodeBlock({ source }: { source: string }) {
   );
 }
 
-async function copyText(text: string, done: string) {
+export async function copyText(text: string, done: string) {
   try {
     await navigator.clipboard.writeText(text);
     toast.success(done);
@@ -88,39 +92,162 @@ async function copyText(text: string, done: string) {
   }
 }
 
+export type MessageAction = "reply" | "copy" | "edit" | "select" | "delete" | "report";
+
+/** The quoted message shown above a reply. */
+export interface QuoteInfo {
+  id: string;
+  name: string;
+  preview: string;
+}
+
 interface MessageBubbleProps {
   message: LocalMessage;
   avatar: ReactNode;
   name: string;
   grouped: boolean;
-  onDelete: (message: LocalMessage) => void;
-  onReport: (message: LocalMessage) => void;
+  quote: QuoteInfo | null;
+  canEdit: boolean;
+  selecting: boolean;
+  selected: boolean;
+  highlighted: boolean;
+  onAction: (action: MessageAction, message: LocalMessage) => void;
+  onToggleSelect: (message: LocalMessage) => void;
+  onOpenImage: (message: LocalMessage) => void;
+  onJumpTo: (messageId: string) => void;
   onRetry: (message: LocalMessage) => void;
 }
 
-export function MessageBubble({ message, avatar, name, grouped, onDelete, onReport, onRetry }: MessageBubbleProps) {
+function BubbleMenu({ message, canEdit, onAction }: { message: LocalMessage; canEdit: boolean; onAction: (action: MessageAction, message: LocalMessage) => void }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => !rootRef.current?.contains(event.target as Node) && setOpen(false);
+    const escape = (event: globalThis.KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    window.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      window.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+
+  const items: { action: MessageAction; label: string; icon: typeof Copy; danger?: boolean }[] = [
+    { action: "reply", label: "Reply", icon: Reply },
+    ...(message.type !== "image" || message.content ? [{ action: "copy" as const, label: "Copy", icon: Copy }] : []),
+    ...(canEdit ? [{ action: "edit" as const, label: "Edit", icon: Pencil }] : []),
+    { action: "select", label: "Select", icon: CheckSquare },
+    ...(!message.mine ? [{ action: "report" as const, label: "Report", icon: Flag, danger: true }] : []),
+    { action: "delete", label: "Delete", icon: Trash2, danger: true },
+  ];
+
+  return (
+    <div className="relative" ref={rootRef}>
+      <Button aria-expanded={open} aria-haspopup="menu" aria-label="Message options" onClick={() => setOpen((value) => !value)} size="icon-xs" title="More" type="button" variant="ghost">
+        <ChevronDown size={14} />
+      </Button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            animate={{ opacity: 1, scale: 1 }}
+            className={cn("absolute top-full z-30 mt-1 grid w-40 gap-0.5 rounded-lg border border-(--line) bg-(--surface) p-1 shadow-(--shadow-lg)", message.mine ? "right-0 origin-top-right" : "left-0 origin-top-left")}
+            exit={{ opacity: 0, scale: 0.96 }}
+            initial={{ opacity: 0, scale: 0.96 }}
+            role="menu"
+            transition={{ duration: 0.12 }}
+          >
+            {items.map(({ action, label, icon: Icon, danger }) => (
+              <button
+                className={cn("flex h-8 items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] font-medium transition-colors duration-150", danger ? "text-(--danger) hover:bg-(--danger-soft)" : "hover:bg-(--surface-2)")}
+                key={action}
+                onClick={() => {
+                  setOpen(false);
+                  onAction(action, message);
+                }}
+                role="menuitem"
+                type="button"
+              >
+                <Icon size={14} /> {label}
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, selecting, selected, highlighted, onAction, onToggleSelect, onOpenImage, onJumpTo, onRetry }: MessageBubbleProps) {
   const { mine } = message;
   const settled = !message.pending && !message.failed && !message.deleted;
+  const uploading = message.pending && message.type === "image";
 
   if (message.type === "system") {
     return <p className="my-1 text-center text-xs font-medium text-(--text-subtle)">{message.content}</p>;
   }
 
   return (
-    <div className={cn("group relative flex gap-2.5 px-1 py-0.5", mine && "flex-row-reverse")}>
+    <div
+      className={cn(
+        "group relative flex gap-2.5 rounded-lg px-1 py-0.5 transition-colors duration-500",
+        mine && "flex-row-reverse",
+        selecting && settled && "cursor-pointer hover:bg-(--surface-2)",
+        selected && "bg-(--primary-soft)/60 hover:bg-(--primary-soft)/70",
+        highlighted && "bg-(--warning-soft)",
+      )}
+      onClick={selecting && settled ? () => onToggleSelect(message) : undefined}
+    >
+      {selecting && (
+        <span className={cn("grid size-5 shrink-0 self-center place-items-center rounded-full border-2 transition-colors duration-150", selected ? "border-(--primary-solid) bg-(--primary-solid) text-(--on-primary)" : "border-(--line-strong)", !settled && "invisible")} aria-hidden>
+          {selected && <Check size={12} strokeWidth={3} />}
+        </span>
+      )}
       {!mine && <div className="w-8 shrink-0">{!grouped && avatar}</div>}
 
-      <div className={cn("flex max-w-[min(42rem,85%)] min-w-0 flex-col", mine ? "items-end" : "items-start", message.type === "code" && !message.deleted && "w-full")}>
+      <div className={cn("flex max-w-[min(42rem,85%)] min-w-0 flex-col", mine ? "items-end" : "items-start", message.type === "code" && !message.deleted && "w-full", selecting && "pointer-events-none")}>
         {!grouped && !mine && <strong className="mb-0.5 text-[13px] font-bold">{name}</strong>}
+
+        {quote && !message.deleted && (
+          <button
+            className={cn("mb-0.5 grid max-w-full min-w-0 rounded-lg border-l-[3px] border-(--primary-solid) bg-(--surface-2) px-2.5 py-1 text-left transition-colors duration-150 hover:bg-(--surface-3)", mine ? "self-end" : "self-start")}
+            onClick={() => onJumpTo(quote.id)}
+            title="Show the original message"
+            type="button"
+          >
+            <span className="text-[11.5px] font-bold text-(--primary-text)">{quote.name}</span>
+            <span className="truncate text-[12.5px] text-(--text-muted)">{quote.preview}</span>
+          </button>
+        )}
 
         {message.deleted ? (
           <p className="rounded-2xl border border-dashed border-(--line-strong) px-3.5 py-2 text-sm text-(--text-subtle) italic">{mine ? "You deleted this message" : "This message was deleted"}</p>
         ) : (
           <>
             {message.type === "image" && message.mediaUrl && (
-              <a className={cn("mb-1 block overflow-hidden rounded-xl border border-(--line) bg-(--surface-2)", message.pending && "opacity-70")} href={message.pending ? undefined : message.mediaUrl} rel="noopener noreferrer" target="_blank">
-                <Image alt={message.content || "Shared photo"} className="h-auto max-h-80 w-auto max-w-[min(22rem,65vw)] object-contain" height={320} src={message.mediaUrl} unoptimized width={352} />
-              </a>
+              <button
+                aria-label={uploading ? "Photo uploading" : "Open photo"}
+                className="relative mb-1 block overflow-hidden rounded-xl border border-(--line) bg-(--surface-2)"
+                disabled={!settled}
+                onClick={() => onOpenImage(message)}
+                type="button"
+              >
+                <Image alt={message.content || "Shared photo"} className={cn("h-auto max-h-80 w-auto max-w-[min(22rem,65vw)] object-contain transition-[filter] duration-300", uploading && "blur-[1px] brightness-75")} height={320} src={message.mediaUrl} unoptimized width={352} />
+                {uploading && (
+                  <span className="absolute inset-0 grid place-items-center">
+                    <span className="grid place-items-center gap-1.5 rounded-xl bg-black/55 px-3 py-2 text-xs font-semibold text-white">
+                      <span className="relative size-9">
+                        <svg className="size-9 -rotate-90" viewBox="0 0 36 36" aria-hidden>
+                          <circle cx="18" cy="18" fill="none" r="15" stroke="rgb(255 255 255 / 0.25)" strokeWidth="3" />
+                          <circle cx="18" cy="18" fill="none" r="15" stroke="white" strokeDasharray={94.25} strokeDashoffset={94.25 * (1 - (message.progress ?? 0) / 100)} strokeLinecap="round" strokeWidth="3" className={cn("transition-[stroke-dashoffset] duration-200", !message.progress && "animate-pulse")} />
+                        </svg>
+                      </span>
+                      {message.progress && message.progress < 100 ? `${message.progress}%` : "Sending"}
+                    </span>
+                  </span>
+                )}
+              </button>
             )}
             {message.type === "code" && <CodeBlock source={message.content} />}
             {message.type !== "code" && message.content && (
@@ -138,6 +265,7 @@ export function MessageBubble({ message, avatar, name, grouped, onDelete, onRepo
         )}
 
         <span className="mt-0.5 flex items-center gap-1.5 px-1 text-[11.5px] text-(--text-subtle)">
+          {message.editedAt && !message.deleted && <span>Edited ·</span>}
           {formatTime(message.createdAt)}
           {mine && !message.deleted && <Ticks message={message} />}
           {message.failed && (
@@ -148,22 +276,12 @@ export function MessageBubble({ message, avatar, name, grouped, onDelete, onRepo
         </span>
       </div>
 
-      {settled && (
-        <div className="hidden shrink-0 items-center gap-0.5 self-center group-focus-within:flex group-hover:flex">
-          {message.type !== "image" && (
-            <Button aria-label="Copy message" onClick={() => void copyText(message.content, "Message copied.")} size="icon-xs" title="Copy" type="button" variant="ghost">
-              <Copy size={13} />
-            </Button>
-          )}
-          {mine ? (
-            <Button aria-label="Delete message" onClick={() => onDelete(message)} size="icon-xs" title="Delete for both of you" type="button" variant="ghost">
-              <Trash2 size={13} />
-            </Button>
-          ) : (
-            <Button aria-label="Report message" onClick={() => onReport(message)} size="icon-xs" title="Report this message" type="button" variant="ghost">
-              <Flag size={13} />
-            </Button>
-          )}
+      {settled && !selecting && (
+        <div className="flex shrink-0 items-center gap-0.5 self-center opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 max-md:opacity-100">
+          <Button aria-label="Reply" className="max-md:hidden" onClick={() => onAction("reply", message)} size="icon-xs" title="Reply" type="button" variant="ghost">
+            <Reply size={13} />
+          </Button>
+          <BubbleMenu canEdit={canEdit} message={message} onAction={onAction} />
         </div>
       )}
     </div>
@@ -206,19 +324,38 @@ function ToolButton({ icon: Icon, label, active, disabled, badge, onClick }: { i
   );
 }
 
-export function Composer({ name, onSend, onTyping, onSchedule }: { name: string; onSend: (draft: Draft) => void; onTyping: () => void; onSchedule?: () => void }) {
-  const [text, setText] = useState("");
+interface ComposerProps {
+  name: string;
+  onSend: (draft: Draft) => void;
+  onTyping: () => void;
+  onSchedule?: () => void;
+  /** The message you're replying to. */
+  reply: QuoteInfo | null;
+  onCancelReply: () => void;
+  /** The message you're editing. Give the composer a new key when this changes. */
+  editing: { id: string; content: string } | null;
+  onSaveEdit: (content: string) => void;
+  onCancelEdit: () => void;
+}
+
+export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelReply, editing, onSaveEdit, onCancelEdit }: ComposerProps) {
+  const [text, setText] = useState(editing?.content ?? "");
   const [isCode, setIsCode] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const previewRef = useRef<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
-  const canSend = Boolean(text.trim() || file);
+  const canSend = editing ? Boolean(text.trim()) && text.trim() !== editing.content : Boolean(text.trim() || file);
 
   useEffect(() => () => {
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
   }, []);
+
+  // Replying or editing puts the cursor in the box.
+  useEffect(() => {
+    if (reply || editing) textRef.current?.focus();
+  }, [reply, editing]);
 
   function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const chosen = event.target.files?.[0];
@@ -246,7 +383,13 @@ export function Composer({ name, onSend, onTyping, onSchedule }: { name: string;
   function submit() {
     if (!canSend) return;
 
-    onSend(file ? { type: "image", content: text.trim(), file } : { type: isCode ? "code" : "text", content: isCode ? text : text.trim() });
+    if (editing) {
+      onSaveEdit(text.trim());
+      return;
+    }
+
+    const replyToId = reply?.id;
+    onSend(file ? { type: "image", content: text.trim(), file, replyToId } : { type: isCode ? "code" : "text", content: isCode ? text : text.trim(), replyToId });
     setText("");
     clearFile();
     setIsCode(false);
@@ -259,6 +402,12 @@ export function Composer({ name, onSend, onTyping, onSchedule }: { name: string;
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Escape" && (editing || reply)) {
+      event.preventDefault();
+      if (editing) onCancelEdit();
+      else onCancelReply();
+      return;
+    }
     // In code mode Enter adds a line, so code keeps its shape. Ctrl or Cmd + Enter sends.
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && (!isCode || event.ctrlKey || event.metaKey)) {
       event.preventDefault();
@@ -266,8 +415,23 @@ export function Composer({ name, onSend, onTyping, onSchedule }: { name: string;
     }
   }
 
+  const banner = editing ? { icon: Pencil, title: "Editing message", text: editing.content, cancel: onCancelEdit } : reply ? { icon: Reply, title: `Replying to ${reply.name}`, text: reply.preview, cancel: onCancelReply } : null;
+
   return (
     <form className="shrink-0 border-t border-(--line) bg-(--surface) px-3 pt-2 pb-2.5 sm:px-4" onSubmit={handleSubmit}>
+      {banner && (
+        <div className="mb-2 flex animate-in items-center gap-2.5 rounded-lg border-l-[3px] border-(--primary-solid) bg-(--surface-2) py-1.5 pr-1 pl-2.5 duration-200 fade-in slide-in-from-bottom-1">
+          <banner.icon className="shrink-0 text-(--primary-text)" size={15} />
+          <span className="grid min-w-0 flex-1">
+            <strong className="text-[12px] font-bold text-(--primary-text)">{banner.title}</strong>
+            <span className="truncate text-[12.5px] text-(--text-muted)">{banner.text}</span>
+          </span>
+          <Button aria-label={editing ? "Stop editing" : "Cancel reply"} onClick={banner.cancel} size="icon-xs" type="button" variant="ghost">
+            <X size={14} />
+          </Button>
+        </div>
+      )}
+
       {file && preview && (
         <div className="mb-2 flex animate-in items-center gap-2 duration-200 fade-in">
           <span className="relative size-14 overflow-hidden rounded-lg border border-(--line)">
@@ -285,12 +449,12 @@ export function Composer({ name, onSend, onTyping, onSchedule }: { name: string;
 
       <div className="flex items-end gap-1.5 rounded-xl border border-(--line-strong) bg-(--surface) p-1.5 transition duration-150 focus-within:border-(--primary-solid) focus-within:ring-4 focus-within:ring-(--glow)">
         <textarea
-          aria-label={`Message ${name}`}
+          aria-label={editing ? "Edit your message" : `Message ${name}`}
           className={cn("max-h-40 min-h-8 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm [field-sizing:content] outline-none placeholder:text-(--text-subtle)", isCode && "font-mono text-[13px]")}
           maxLength={MAX_MESSAGE_LENGTH}
           onChange={(event) => {
             setText(event.target.value);
-            onTyping();
+            if (!editing) onTyping();
           }}
           onKeyDown={handleKeyDown}
           placeholder={file ? "Add a caption" : isCode ? "Paste or write code. Ctrl + Enter sends." : `Message ${name}`}
@@ -298,19 +462,21 @@ export function Composer({ name, onSend, onTyping, onSchedule }: { name: string;
           rows={1}
           value={text}
         />
-        <Button aria-label="Send message" disabled={!canSend} size="icon-sm" type="submit">
-          <Send size={15} />
+        <Button aria-label={editing ? "Save edit" : "Send message"} disabled={!canSend} size="icon-sm" type="submit">
+          {editing ? <Check size={15} /> : <Send size={15} />}
         </Button>
       </div>
 
-      <div className="mt-1.5 flex flex-wrap items-center gap-0.5">
-        <input accept={CHAT_IMAGE_TYPES.join(",")} className="sr-only" onChange={handleFile} ref={fileRef} tabIndex={-1} type="file" />
-        <ToolButton icon={ImagePlus} label="Photo" onClick={() => fileRef.current?.click()} />
-        <ToolButton active={isCode} disabled={Boolean(file)} icon={Code2} label="Code" onClick={() => setIsCode((value) => !value)} />
-        {onSchedule && <ToolButton icon={CalendarPlus} label="Session" onClick={onSchedule} />}
-        <ToolButton badge="Soon" disabled icon={Bot} label="Ask AI" />
-        <span className="ml-auto hidden text-[11.5px] text-(--text-subtle) sm:inline">{text.length > MAX_MESSAGE_LENGTH - 200 ? `${MAX_MESSAGE_LENGTH - text.length} characters left` : "Enter to send, Shift + Enter for a new line"}</span>
-      </div>
+      {!editing && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-0.5">
+          <input accept={CHAT_IMAGE_TYPES.join(",")} className="sr-only" onChange={handleFile} ref={fileRef} tabIndex={-1} type="file" />
+          <ToolButton icon={ImagePlus} label="Photo" onClick={() => fileRef.current?.click()} />
+          <ToolButton active={isCode} disabled={Boolean(file)} icon={Code2} label="Code" onClick={() => setIsCode((value) => !value)} />
+          {onSchedule && <ToolButton icon={CalendarPlus} label="Session" onClick={onSchedule} />}
+          <ToolButton badge="Soon" disabled icon={Bot} label="Ask AI" />
+          <span className="ml-auto hidden text-[11.5px] text-(--text-subtle) sm:inline">{text.length > MAX_MESSAGE_LENGTH - 200 ? `${MAX_MESSAGE_LENGTH - text.length} characters left` : "Enter to send, Shift + Enter for a new line"}</span>
+        </div>
+      )}
     </form>
   );
 }

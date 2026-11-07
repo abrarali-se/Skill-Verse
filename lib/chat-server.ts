@@ -19,7 +19,7 @@ export interface ConversationRow {
 export { toChatMessage, type MessageRow };
 
 export const CONVERSATION_COLUMNS = "id, user_a_id, user_b_id, swap_request_id, locked_at, lock_reason, created_at, last_message_at";
-export const MESSAGE_COLUMNS = "id, conversation_id, sender_id, content, message_type, media_url, created_at, delivered_at, read_at, deleted_at";
+export const MESSAGE_COLUMNS = "id, conversation_id, sender_id, content, message_type, media_url, created_at, delivered_at, read_at, deleted_at, reply_to_id, edited_at";
 
 export const otherParty = (conversation: ConversationRow, userId: string) => (conversation.user_a_id === userId ? conversation.user_b_id : conversation.user_a_id);
 
@@ -111,6 +111,13 @@ export async function summarizeConversations(service: Service, conversations: Co
       createdAt: conversation.created_at,
     }];
   });
+}
+
+/** Which of these messages this person deleted for themselves only. */
+export async function hiddenFor(service: Service, userId: string, messageIds: string[]) {
+  if (messageIds.length === 0) return new Set<string>();
+  const { data } = await service.from("chat_message_hides").select("message_id").eq("user_id", userId).in("message_id", messageIds);
+  return new Set((data ?? []).map((row) => row.message_id as string));
 }
 
 /** Marks the other person's messages as delivered, and optionally as read. */

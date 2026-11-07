@@ -41,7 +41,7 @@ function PostList({ title, icon: Icon, posts }: { title: string; icon: typeof Sp
 
 function DrawerBody({ personId, onRequest }: { personId: string; onRequest: (profile: PersonProfile) => void }) {
   const load = useCallback(() => appFetch<PersonProfile>(`/api/people/${personId}`), [personId]);
-  const { data, error, loading } = useApiData(load);
+  const { data, error, loading } = useApiData(load, `/api/people/${personId}`);
 
   if (error) return <ErrorNote message={error} />;
   if (loading && !data) return <RowsSkeleton label="Loading profile" rows={5} />;

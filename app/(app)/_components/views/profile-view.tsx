@@ -73,7 +73,7 @@ function Stars({ value, size = 14 }: { value: number; size?: number }) {
 
 export function ProfileView({ personId }: { personId: string }) {
   const load = useCallback(() => appFetch<PersonProfile>(`/api/people/${personId}`), [personId]);
-  const { data, error, loading } = useApiData(load);
+  const { data, error, loading } = useApiData(load, `/api/people/${personId}`);
   const [target, setTarget] = useState<RequestTarget | null>(null);
 
   const back = (

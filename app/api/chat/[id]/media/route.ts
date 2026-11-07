@@ -46,7 +46,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       for (const url of row.content.match(LINK) ?? []) {
         if (seen.has(url)) continue;
         seen.add(url);
-        media.links.push({ url, createdAt: row.created_at, mine });
+        media.links.push({ id: row.id, url, createdAt: row.created_at, mine });
       }
     }
   }

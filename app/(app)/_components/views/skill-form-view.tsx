@@ -444,8 +444,8 @@ function SkillForm({ listing, initialSkillId, initialWantId, catalog, mine }: Fo
 function useFormData() {
   const loadCatalog = useCallback(() => appFetch<SkillCatalog>("/api/me/skills/catalog"), []);
   const loadMine = useCallback(() => appFetch<SkillListing[]>("/api/me/skills"), []);
-  const catalog = useApiData(loadCatalog);
-  const mine = useApiData(loadMine);
+  const catalog = useApiData(loadCatalog, "/api/me/skills/catalog");
+  const mine = useApiData(loadMine, "/api/me/skills");
   return { catalog: catalog.data, mine: mine.data ?? [], error: catalog.error || mine.error, ready: Boolean(catalog.data && mine.data) };
 }
 
@@ -466,7 +466,7 @@ export function NewSkillView({ initialSkillId, initialWantId }: { initialSkillId
 
 export function EditSkillView({ id }: { id: string }) {
   const load = useCallback(() => appFetch<SkillListing>(`/api/me/skills/${id}`), [id]);
-  const { data, error, loading } = useApiData(load);
+  const { data, error, loading } = useApiData(load, `/api/me/skills/${id}`);
   const form = useFormData();
 
   return (

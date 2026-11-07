@@ -112,9 +112,9 @@ export function ExploreView({ initialPersonId }: { initialPersonId?: string }) {
     return result.items;
   }, [params]);
 
-  const { data, error, loading } = useApiData(load);
+  const { data, error, loading } = useApiData(load, `/api/explore?${params}`);
   const loadCatalog = useCallback(() => appFetch<SkillCatalog>("/api/me/skills/catalog"), []);
-  const { data: catalog } = useApiData(loadCatalog);
+  const { data: catalog } = useApiData(loadCatalog, "/api/me/skills/catalog");
 
   async function loadMore() {
     setLoadingMore(true);

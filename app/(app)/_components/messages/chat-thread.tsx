@@ -1,7 +1,7 @@
 "use client";
 
 import { generateReactHelpers } from "@uploadthing/react";
-import { ArrowDown, ArrowLeft, Ban, CalendarClock, CalendarPlus, CheckCircle2, Flag, Lock, MoreHorizontal, Star, Target, UserRound, Video } from "lucide-react";
+import { ArrowDown, ArrowLeft, Ban, CalendarClock, CalendarPlus, CheckCircle2, Copy, Flag, Lock, MoreHorizontal, Star, Target, Trash2, UserRound, Video, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
@@ -13,7 +13,7 @@ import { Modal } from "@/components/app-ui/modal";
 import { ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
 import { appFetch } from "@/lib/app-api";
-import { CHAT_STATE_TEXT, toChatMessage, type ChatMessage, type ChatState, type ConversationDetail, type ConversationSummary, type MessageRow, type ReportReason } from "@/lib/chat";
+import { CHAT_STATE_TEXT, DELETE_FOR_EVERYONE_MS, EDIT_WINDOW_MS, MAX_SELECTED, messagePreview, toChatMessage, type ChatMessage, type ChatState, type ConversationDetail, type ConversationSummary, type MessageRow, type ReportReason } from "@/lib/chat";
 import { createClient } from "@/lib/client";
 import { formatWhen, planProgress } from "@/lib/swap-room";
 import { useNow } from "@/lib/use-now";
@@ -22,7 +22,8 @@ import type { OurFileRouter } from "@/server/uploadthing";
 import { useAppUser } from "../shell/app-user-context";
 import { PersonAvatar } from "../swap/person-bits";
 import { PersonDrawer } from "../swap/person-drawer";
-import { Composer, dayLabel, MessageBubble, ReportForm, TypingRow, type Draft, type LocalMessage } from "./chat-parts";
+import { Composer, copyText, dayLabel, MessageBubble, ReportForm, TypingRow, type Draft, type LocalMessage, type MessageAction, type QuoteInfo } from "./chat-parts";
+import { ImageViewer, type ViewerImage } from "./image-viewer";
 import { ProgressRing, RoomPanel, ScheduleForm, type PanelTab, type RoomInfo } from "./room-panel";
 import { useSwapRoom } from "./use-swap-room";
 
@@ -33,6 +34,33 @@ const AWAY_FROM_LATEST_PX = 200;
 const TYPING_SEND_EVERY_MS = 2500;
 const TYPING_SHOWN_FOR_MS = 4000;
 const READ_DELAY_MS = 150;
+const HIGHLIGHT_MS = 1600;
+const JUMP_MAX_PAGES = 20;
+// Photos are resized in the browser before upload, so they send in a fraction of the time.
+const PHOTO_MAX_SIDE = 1600;
+const PHOTO_QUALITY = 0.85;
+
+/** Conversations opened in this tab. Coming back to one shows it at once, then it refreshes. */
+const threadCache = new Map<string, { messages: LocalMessage[]; hasMore: boolean }>();
+
+/** Shrinks big photos to a sensible size. GIFs and small images are sent as they are. */
+async function shrinkPhoto(file: File): Promise<File> {
+  if (file.type === "image/gif" || file.size < 400 * 1024) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", PHOTO_QUALITY));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp" });
+  } catch {
+    return file;
+  }
+}
 
 // From this width the panel opens beside the chat. Below it, the panel slides over the chat.
 const WIDE_QUERY = "(min-width: 1200px)";
@@ -83,9 +111,11 @@ function merge(current: LocalMessage[], incoming: LocalMessage[]) {
       mediaUrl: message.deleted ? null : (message.mediaUrl ?? existing?.mediaUrl ?? null),
       pending: false,
       failed: false,
+      progress: undefined,
     });
   }
-  return [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  // Times can arrive in slightly different formats, so compare them as dates.
+  return [...byId.values()].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
 }
 
 const toRow = (message: ChatMessage, senderId: string): MessageRow => ({
@@ -99,6 +129,8 @@ const toRow = (message: ChatMessage, senderId: string): MessageRow => ({
   delivered_at: message.deliveredAt,
   read_at: message.readAt,
   deleted_at: message.deleted ? message.createdAt : null,
+  reply_to_id: message.replyToId,
+  edited_at: message.editedAt,
 });
 
 function HeaderMenu({ blocked, onProfile, onReport, onBlock, onSchedule, onReview }: { blocked: boolean; onProfile: () => void; onReport: () => void; onBlock: () => void; onSchedule: () => void; onReview: () => void }) {
@@ -170,8 +202,14 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   const room = useSwapRoom(id, summary.swapRequestId);
   const now = useNow();
 
-  const [messages, setMessages] = useState<LocalMessage[] | null>(null);
-  const [hasMore, setHasMore] = useState(false);
+  const [messages, setMessages] = useState<LocalMessage[] | null>(() => threadCache.get(id)?.messages ?? null);
+  const [hasMore, setHasMore] = useState(() => threadCache.get(id)?.hasMore ?? false);
+  const [replyTo, setReplyTo] = useState<LocalMessage | null>(null);
+  const [editing, setEditing] = useState<LocalMessage | null>(null);
+  const [selected, setSelected] = useState<Set<string> | null>(null);
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const [viewerId, setViewerId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<LocalMessage[] | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [error, setError] = useState("");
   const [typing, setTyping] = useState(false);
@@ -200,7 +238,32 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   const typingTimer = useRef<number | undefined>(undefined);
   const readTimer = useRef<number | undefined>(undefined);
   const drafts = useRef(new Map<string, Draft>());
-  const { startUpload } = useUploadThing("chatImage");
+  const hiddenIds = useRef(new Set<string>());
+  const highlightTimer = useRef<number | undefined>(undefined);
+  const uploadingId = useRef<string | null>(null);
+  const { startUpload } = useUploadThing("chatImage", {
+    onUploadProgress: (progress) => {
+      const messageId = uploadingId.current;
+      if (messageId) setMessages((current) => current?.map((item) => (item.id === messageId ? { ...item, progress: Math.round(progress) } : item)) ?? current);
+    },
+  });
+
+  // Keep this chat in memory, so opening it again is instant.
+  useEffect(() => {
+    if (messages) threadCache.set(id, { messages: messages.filter((item) => !item.pending && !item.failed), hasMore });
+  }, [id, messages, hasMore]);
+
+  /**
+   * If another tab signed in to a different account, this tab would send as that account.
+   * Reload instead, so messages always come from the person on screen.
+   */
+  const sameAccount = useCallback(async () => {
+    const { data } = await createClient().auth.getSession();
+    if (data.session?.user.id === user.id) return true;
+    toast.error("You signed in to another account in a different tab. Reloading.");
+    window.setTimeout(() => window.location.reload(), 900);
+    return false;
+  }, [user.id]);
 
   /** Records that you've read their messages, and tells their screen straight away. */
   const markRead = useCallback(() => {
@@ -220,7 +283,10 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
     appFetch<ConversationDetail>(`/api/chat/${id}`)
       .then((detail) => {
         if (cancelled) return;
-        setMessages((current) => merge(current ?? [], detail.messages));
+        // Messages the server no longer returns (deleted for you elsewhere) drop out of the cached copy.
+        const fresh = new Set(detail.messages.map((item) => item.id));
+        const oldest = detail.messages[0]?.createdAt ?? "";
+        setMessages((current) => merge((current ?? []).filter((item) => item.pending || item.failed || fresh.has(item.id) || item.createdAt < oldest), detail.messages));
         setHasMore(detail.hasMore);
         markRead();
       })
@@ -237,6 +303,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
     const filter = `conversation_id=eq.${id}`;
 
     const receive = (row: MessageRow) => {
+      if (hiddenIds.current.has(row.id)) return;
       const message = toChatMessage(row, user.id);
       let added = false;
       setMessages((current) => {
@@ -356,16 +423,39 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
     void channelRef.current?.send({ type: "broadcast", event: "typing", payload: { userId: user.id } });
   }
 
+  /**
+   * Saves a message in one trip, straight from the browser to the database.
+   * Before the database update is run it falls back to the API.
+   */
+  async function save(messageId: string, draft: Draft, mediaUrl?: string): Promise<ChatMessage> {
+    const { data, error: rpcError } = await createClient().rpc("send_chat_message", {
+      p_id: messageId,
+      p_conversation_id: id,
+      p_type: draft.type,
+      p_content: draft.content,
+      p_media_url: mediaUrl ?? null,
+      p_reply_to_id: draft.replyToId ?? null,
+    });
+    if (!rpcError && data) return toChatMessage(data as MessageRow, user.id);
+    if (rpcError && rpcError.code !== "PGRST202" && rpcError.code !== "42883") throw new Error(rpcError.message || "Your message couldn't be sent.");
+    return appFetch<ChatMessage>(`/api/chat/${id}/messages`, { method: "POST", body: { id: messageId, type: draft.type, content: draft.content, mediaUrl, replyToId: draft.replyToId } });
+  }
+
   async function deliver(messageId: string, draft: Draft) {
     try {
+      if (!(await sameAccount())) throw new Error("Signed in to another account.");
+
       let mediaUrl: string | undefined;
       if (draft.file) {
-        const uploaded = await startUpload([draft.file]);
+        uploadingId.current = messageId;
+        const uploaded = await startUpload([await shrinkPhoto(draft.file)]).finally(() => {
+          uploadingId.current = null;
+        });
         mediaUrl = uploaded?.[0]?.ufsUrl;
         if (!mediaUrl) throw new Error("The photo couldn't be uploaded.");
       }
 
-      const saved = await appFetch<ChatMessage>(`/api/chat/${id}/messages`, { method: "POST", body: { id: messageId, type: draft.type, content: draft.content, mediaUrl } });
+      const saved = await save(messageId, draft, mediaUrl);
       drafts.current.delete(messageId);
       setMessages((current) => merge(current ?? [], [saved]));
       // Their screen gets it now, without waiting for the database to pass it on.
@@ -397,9 +487,13 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
         deliveredAt: null,
         readAt: null,
         deleted: false,
+        replyToId: draft.replyToId ?? null,
+        editedAt: null,
         pending: true,
+        progress: draft.file ? 0 : undefined,
       },
     ]);
+    setReplyTo(null);
     void deliver(messageId, draft);
   }
 
@@ -410,18 +504,124 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
     void deliver(message.id, draft);
   }
 
-  function askDelete(message: LocalMessage) {
-    setConfirm({
-      title: "Delete this message?",
-      description: `It's removed for you and ${firstName}. You can't undo this.`,
-      confirmLabel: "Delete",
-      danger: true,
-      onConfirm: async () => {
-        await appFetch(`/api/chat/messages/${message.id}`, { method: "DELETE" });
-        setMessages((current) => (current ?? []).map((item) => (item.id === message.id ? { ...item, deleted: true, content: "", mediaUrl: null } : item)));
-      },
+  const canEditMessage = (message: LocalMessage) => open && message.mine && message.type === "text" && !message.deleted && now - new Date(message.createdAt).getTime() < EDIT_WINDOW_MS;
+  const canDeleteForEveryone = (items: LocalMessage[]) => items.length > 0 && items.every((item) => item.mine && !item.deleted && now - new Date(item.createdAt).getTime() < DELETE_FOR_EVERYONE_MS);
+
+  function quoteFor(message: LocalMessage): QuoteInfo {
+    return { id: message.id, name: message.mine ? "You" : firstName, preview: messagePreview(message) || "Photo" };
+  }
+
+  function handleAction(action: MessageAction, message: LocalMessage) {
+    if (action === "reply") {
+      setEditing(null);
+      setReplyTo(message);
+    }
+    if (action === "copy") void copyText(message.content, "Message copied.");
+    if (action === "edit") {
+      setReplyTo(null);
+      setEditing(message);
+    }
+    if (action === "select") setSelected(new Set([message.id]));
+    if (action === "delete") setDeleting([message]);
+    if (action === "report") setReport({ message });
+  }
+
+  function toggleSelect(message: LocalMessage) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(message.id)) next.delete(message.id);
+      else if (next.size < MAX_SELECTED) next.add(message.id);
+      else toast.error(`You can select up to ${MAX_SELECTED} messages.`);
+      return next.size ? next : null;
     });
   }
+
+  const selectedMessages = messages?.filter((item) => selected?.has(item.id)) ?? [];
+
+  function copySelected() {
+    const lines = selectedMessages.filter((item) => item.content).map((item) => `${item.mine ? "You" : firstName} (${new Date(item.createdAt).toLocaleString()}): ${item.content}`);
+    void copyText(lines.join("\n"), lines.length === 1 ? "Message copied." : `${lines.length} messages copied.`);
+    setSelected(null);
+  }
+
+  async function deleteMessages(scope: "me" | "everyone") {
+    const items = deleting ?? [];
+    if (!items.length) return;
+    const ids = items.map((item) => item.id);
+    try {
+      await appFetch(`/api/chat/${id}/messages`, { method: "DELETE", body: { ids, scope } });
+      if (scope === "everyone") {
+        const removed = items.map((item) => ({ ...item, deleted: true, content: "", mediaUrl: null, editedAt: null }));
+        setMessages((current) => merge(current ?? [], removed));
+        // Their screen updates now rather than waiting for the database.
+        for (const item of removed) void channelRef.current?.send({ type: "broadcast", event: "message", payload: toRow(item, user.id) });
+      } else {
+        for (const messageId of ids) hiddenIds.current.add(messageId);
+        setMessages((current) => current?.filter((item) => !ids.includes(item.id)) ?? current);
+      }
+      setMediaKey((key) => key + 1);
+      toast.success(ids.length === 1 ? "Message deleted." : `${ids.length} messages deleted.`);
+      setDeleting(null);
+      setSelected(null);
+    } catch (deleteError) {
+      toast.error(deleteError instanceof Error ? deleteError.message : "Unable to delete.");
+    }
+  }
+
+  async function saveEdit(content: string) {
+    const target = editing;
+    if (!target) return;
+    setEditing(null);
+    const previous = target.content;
+    setMessages((current) => current?.map((item) => (item.id === target.id ? { ...item, content, editedAt: new Date().toISOString() } : item)) ?? current);
+    try {
+      const saved = await appFetch<ChatMessage>(`/api/chat/${id}/messages`, { method: "PATCH", body: { id: target.id, content } });
+      setMessages((current) => merge(current ?? [], [saved]));
+      void channelRef.current?.send({ type: "broadcast", event: "message", payload: toRow(saved, user.id) });
+    } catch (editError) {
+      setMessages((current) => current?.map((item) => (item.id === target.id ? { ...item, content: previous, editedAt: target.editedAt } : item)) ?? current);
+      toast.error(editError instanceof Error ? editError.message : "Unable to edit this message.");
+    }
+  }
+
+  /** Scrolls to a message and flashes it, loading older messages first when needed. */
+  async function jumpTo(messageId: string) {
+    let list = messages ?? [];
+    let more = hasMore;
+    for (let page = 0; !list.some((item) => item.id === messageId) && more && page < JUMP_MAX_PAGES; page++) {
+      const oldest = list.find((item) => !item.pending);
+      if (!oldest) break;
+      try {
+        const detail = await appFetch<ConversationDetail>(`/api/chat/${id}?before=${encodeURIComponent(oldest.createdAt)}`);
+        list = merge(list, detail.messages);
+        more = detail.hasMore;
+      } catch {
+        break;
+      }
+    }
+    if (!list.some((item) => item.id === messageId)) return void toast.error("That message isn't available any more.");
+    if (list !== messages) {
+      setMessages(list);
+      setHasMore(more);
+    }
+    if (!isWide) togglePanel(false);
+    window.requestAnimationFrame(() => {
+      document.getElementById(`msg-${messageId}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+      setHighlight(messageId);
+      window.clearTimeout(highlightTimer.current);
+      highlightTimer.current = window.setTimeout(() => setHighlight(null), HIGHLIGHT_MS);
+    });
+  }
+
+  // Escape leaves selection mode.
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setSelected(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selected]);
+
+  useEffect(() => () => window.clearTimeout(highlightTimer.current), []);
 
   async function sendReport(reason: ReportReason, details: string) {
     try {
@@ -493,12 +693,28 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   const showPanel = hasSwap && panelOpen;
   const avatar = <PersonAvatar person={person} size="sm" />;
   const closedText = open ? null : summary.state === "locked" && summary.lockReason ? `${CHAT_STATE_TEXT.locked} Reason: ${summary.lockReason}` : CHAT_STATE_TEXT[summary.state as Exclude<ChatState, "open">];
-  const panel = (panelId: string) => <RoomPanel api={room} id={panelId} info={info} mediaKey={mediaKey} onSchedule={() => setScheduling(true)} onTab={setTab} tab={tab} />;
+  const panel = (panelId: string) => <RoomPanel api={room} id={panelId} info={info} mediaKey={mediaKey} onSchedule={() => setScheduling(true)} onShowInChat={(messageId) => void jumpTo(messageId)} onTab={setTab} tab={tab} />;
+  const byId = new Map((messages ?? []).map((item) => [item.id, item]));
+  const viewerImages: ViewerImage[] = [...(messages ?? []).filter((item) => item.type === "image" && item.mediaUrl && !item.deleted && !item.pending).map((item) => ({ id: item.id, url: item.mediaUrl!, caption: item.content, createdAt: item.createdAt, by: item.mine ? "You" : person.name }))];
 
   return (
     <div className={cn("flex h-full min-w-0", resizing && "cursor-col-resize select-none")} ref={rootRef}>
       <section aria-label={`Chat with ${person.name}`} className="relative flex h-full min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center gap-2 border-b border-(--line) bg-(--surface) px-3 sm:px-4">
+        {selected && (
+          <div className="flex h-16 shrink-0 animate-in items-center gap-2 border-b border-(--line) bg-(--surface) px-3 duration-150 fade-in sm:px-4">
+            <Button aria-label="Cancel selection" onClick={() => setSelected(null)} size="icon-sm" type="button" variant="ghost">
+              <X size={18} />
+            </Button>
+            <strong className="flex-1 text-sm font-bold">{selected.size} selected</strong>
+            <Button disabled={!selectedMessages.some((item) => item.content)} onClick={copySelected} size="sm" type="button" variant="outline">
+              <Copy size={15} /> <span className="hidden sm:inline">Copy</span>
+            </Button>
+            <Button onClick={() => setDeleting(selectedMessages)} size="sm" type="button" variant="destructive">
+              <Trash2 size={15} /> <span className="hidden sm:inline">Delete</span>
+            </Button>
+          </div>
+        )}
+        <header className={cn("flex h-16 shrink-0 items-center gap-2 border-b border-(--line) bg-(--surface) px-3 sm:px-4", selected && "hidden")}>
           <Button aria-label="Back to conversations" className="md:hidden" onClick={onBack} size="icon-sm" type="button" variant="ghost">
             <ArrowLeft size={18} />
           </Button>
@@ -607,7 +823,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
                       const grouped = !showDay && previous.mine === message.mine && previous.type !== "system" && message.type !== "system" && new Date(message.createdAt).getTime() - new Date(previous.createdAt).getTime() < GROUP_WITHIN_MS;
 
                       return (
-                        <motion.li animate={{ opacity: 1, y: 0 }} className={cn(!grouped && "mt-2")} initial={{ opacity: 0, y: 6 }} key={message.id} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
+                        <motion.li animate={{ opacity: 1, y: 0 }} className={cn("scroll-mt-24", !grouped && "mt-2")} id={`msg-${message.id}`} initial={{ opacity: 0, y: 6 }} key={message.id} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
                           {showDay && (
                             <div className="my-3 flex items-center gap-3 text-[11.5px] font-medium text-(--text-subtle)">
                               <span className="h-px flex-1 bg-(--line)" />
@@ -615,7 +831,22 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
                               <span className="h-px flex-1 bg-(--line)" />
                             </div>
                           )}
-                          <MessageBubble avatar={avatar} grouped={grouped} message={message} name={person.name} onDelete={askDelete} onReport={(item) => setReport({ message: item })} onRetry={retry} />
+                          <MessageBubble
+                            avatar={avatar}
+                            canEdit={canEditMessage(message)}
+                            grouped={grouped}
+                            highlighted={highlight === message.id}
+                            message={message}
+                            name={person.name}
+                            onAction={handleAction}
+                            onJumpTo={(messageId) => void jumpTo(messageId)}
+                            onOpenImage={(item) => setViewerId(item.id)}
+                            onRetry={retry}
+                            onToggleSelect={toggleSelect}
+                            quote={message.replyToId ? (byId.get(message.replyToId) ? quoteFor(byId.get(message.replyToId)!) : { id: message.replyToId, name: "Earlier message", preview: "Tap to find it" }) : null}
+                            selected={Boolean(selected?.has(message.id))}
+                            selecting={Boolean(selected)}
+                          />
                         </motion.li>
                       );
                     })}
@@ -652,7 +883,18 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
             {summary.state === "ended" && <Button asChild size="sm" variant="outline"><Link href="/matches">Find a new swap</Link></Button>}
           </div>
         ) : (
-          <Composer name={firstName} onSchedule={hasSwap ? () => setScheduling(true) : undefined} onSend={send} onTyping={sendTyping} />
+          <Composer
+            editing={editing ? { id: editing.id, content: editing.content } : null}
+            key={editing?.id ?? "new"}
+            name={firstName}
+            onCancelEdit={() => setEditing(null)}
+            onCancelReply={() => setReplyTo(null)}
+            onSaveEdit={(content) => void saveEdit(content)}
+            onSchedule={hasSwap ? () => setScheduling(true) : undefined}
+            onSend={send}
+            onTyping={sendTyping}
+            reply={replyTo ? quoteFor(replyTo) : null}
+          />
         )}
       </section>
 
@@ -706,6 +948,23 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
       </Modal>
 
       <ConfirmDialog onClose={() => setConfirm(null)} request={confirm} />
+
+      <ImageViewer images={viewerImages} onClose={() => setViewerId(null)} onShowInChat={(messageId) => void jumpTo(messageId)} startId={viewerId} />
+
+      <Modal
+        description={deleting && canDeleteForEveryone(deleting) ? `Delete for everyone removes ${deleting.length === 1 ? "it" : "them"} for ${firstName} too.` : `${deleting && deleting.length > 1 ? "These are" : "This is"} only removed from your view. ${firstName} still sees ${deleting && deleting.length > 1 ? "them" : "it"}.`}
+        onClose={() => setDeleting(null)}
+        open={Boolean(deleting)}
+        title={deleting && deleting.length > 1 ? `Delete ${deleting.length} messages?` : "Delete message?"}
+      >
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button onClick={() => setDeleting(null)} type="button" variant="outline">Cancel</Button>
+          <Button onClick={() => void deleteMessages("me")} type="button" variant="outline">Delete for me</Button>
+          {deleting && canDeleteForEveryone(deleting) && (
+            <Button onClick={() => void deleteMessages("everyone")} type="button" variant="destructive">Delete for everyone</Button>
+          )}
+        </div>
+      </Modal>
     </div>
   );
 }

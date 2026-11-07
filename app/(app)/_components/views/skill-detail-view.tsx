@@ -26,7 +26,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 export function SkillDetailView({ id }: { id: string }) {
   const router = useRouter();
   const load = useCallback(() => appFetch<SkillListing>(`/api/me/skills/${id}`), [id]);
-  const { data: item, setData, error, loading } = useApiData(load);
+  const { data: item, setData, error, loading } = useApiData(load, `/api/me/skills/${id}`);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
 
   async function toggleVisibility(listing: SkillListing) {

@@ -181,7 +181,7 @@ const firstName = (name: string) => name.split(/\s+/)[0];
 export function DashboardView() {
   const user = useAppUser();
   const load = useCallback(() => appFetch<Overview>("/api/me/overview"), []);
-  const { data, error, loading } = useApiData(load);
+  const { data, error, loading } = useApiData(load, "/api/me/overview");
   const hasSkills = Boolean(data && data.totals.teaching + data.totals.learning > 0);
   const allDone = data ? setupSteps(data.checklist).every((step) => step.done) : false;
 

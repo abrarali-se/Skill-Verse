@@ -27,6 +27,24 @@ export interface SignedInUser {
 }
 
 /**
+ * Suspension checks are remembered for a short while, so busy screens like chat
+ * don't add a database trip to every request. A suspension applies within this time.
+ */
+const BAN_CHECK_TTL_MS = 30_000;
+const banChecks = new Map<string, { banned: boolean; at: number }>();
+
+async function isBanned(id: string) {
+  const known = banChecks.get(id);
+  if (known && Date.now() - known.at < BAN_CHECK_TTL_MS) return known.banned;
+
+  const { data: profile } = await createAdminClient().from("profiles").select("is_banned").eq("id", id).maybeSingle();
+  const banned = Boolean(profile?.is_banned);
+  if (banChecks.size > 5000) banChecks.clear();
+  banChecks.set(id, { banned, at: Date.now() });
+  return banned;
+}
+
+/**
  * Returns the signed-in user, or the error response to send back.
  * The session token is checked locally where possible, so API calls skip a trip to the auth server.
  */
@@ -36,8 +54,7 @@ export async function requireUser(): Promise<SignedInUser | NextResponse> {
   const id = data?.claims?.sub;
   if (error || !id) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
 
-  const { data: profile } = await createAdminClient().from("profiles").select("is_banned").eq("id", id).maybeSingle();
-  if (profile?.is_banned) return NextResponse.json({ error: "This account is suspended." }, { status: 403 });
+  if (await isBanned(id)) return NextResponse.json({ error: "This account is suspended." }, { status: 403 });
 
   return { id, email: typeof data.claims.email === "string" ? data.claims.email : "" };
 }

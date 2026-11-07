@@ -30,7 +30,7 @@ export function ListingsView() {
   const [notice, setNotice] = useState<{ tone: "success" | "error"; message: string } | null>(null);
 
   const load = useCallback(() => adminFetch<AdminListing[]>(`/api/admin/listings?status=${TAB_STATUS[tab]}&type=${type}`), [tab, type]);
-  const { data, error, loading, reload } = useAdminData(load);
+  const { data, error, loading, reload } = useAdminData(load, `/api/admin/listings?status=${TAB_STATUS[tab]}&type=${type}`);
 
   const rows = useMemo(() => {
     const search = query.trim().toLowerCase();

@@ -227,7 +227,7 @@ export function ReportsView() {
   const [openId, setOpenId] = useState<string | null>(null);
 
   const load = useCallback(() => adminFetch<AdminReport[]>(`/api/admin/reports?status=${tab.toLowerCase()}`), [tab]);
-  const { data, error, loading, reload } = useAdminData(load);
+  const { data, error, loading, reload } = useAdminData(load, `/api/admin/reports?status=${tab.toLowerCase()}`);
 
   const rows = useMemo(() => {
     const search = query.trim().toLowerCase();

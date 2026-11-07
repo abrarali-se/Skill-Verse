@@ -86,7 +86,7 @@ const QUICK_LINKS = [
 
 export function OverviewView() {
   const load = useCallback(() => adminFetch<Overview>("/api/admin/overview"), []);
-  const { data, error, loading } = useAdminData(load);
+  const { data, error, loading } = useAdminData(load, "/api/admin/overview");
   const totals = data?.totals;
 
   return (

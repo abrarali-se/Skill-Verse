@@ -32,7 +32,7 @@ export function ChatsAdminView() {
   const [notice, setNotice] = useState<{ tone: "success" | "error"; message: string } | null>(null);
 
   const load = useCallback(() => adminFetch<AdminConversation[]>(`/api/admin/chats?state=${tab.toLowerCase()}`), [tab]);
-  const { data, error, loading, reload } = useAdminData(load);
+  const { data, error, loading, reload } = useAdminData(load, `/api/admin/chats?state=${tab.toLowerCase()}`);
 
   const rows = useMemo(() => {
     const search = query.trim().toLowerCase();

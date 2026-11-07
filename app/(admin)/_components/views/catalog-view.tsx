@@ -90,7 +90,7 @@ export function CatalogView() {
   const [notice, setNotice] = useState<Notice>(null);
 
   const load = useCallback(() => adminFetch<AdminCatalog>("/api/admin/catalog"), []);
-  const { data, error, loading, reload } = useAdminData(load);
+  const { data, error, loading, reload } = useAdminData(load, "/api/admin/catalog");
 
   const skills = useMemo(() => {
     const search = query.trim().toLowerCase();

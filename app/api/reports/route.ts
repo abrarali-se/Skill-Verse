@@ -61,8 +61,10 @@ export async function POST(request: Request) {
   });
 
   if (error) {
-    console.error("Failed to file report.", error);
-    return NextResponse.json({ error: "Your report couldn't be sent." }, { status: 500 });
+    console.error("Failed to file report.", error.code, error.message, error.details);
+    // While developing, show the database's reason so it can be fixed.
+    const detail = process.env.NODE_ENV === "production" ? "" : ` (${error.code}: ${error.message})`;
+    return NextResponse.json({ error: `Your report couldn't be sent.${detail}` }, { status: 500 });
   }
 
   return NextResponse.json({ success: true }, { status: 201 });

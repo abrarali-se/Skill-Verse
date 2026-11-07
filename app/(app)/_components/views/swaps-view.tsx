@@ -86,7 +86,7 @@ function SwapCard({ item, tab, busy, onAction, onOpenPerson }: { item: SwapItem;
 
 export function SwapsView({ initialTab }: { initialTab?: string }) {
   const load = useCallback(() => appFetch<SwapBoard>("/api/swaps"), []);
-  const { data, setData, error, loading, reload } = useApiData(load);
+  const { data, setData, error, loading, reload } = useApiData(load, "/api/swaps");
   const [tab, setTab] = useState<Tab>(TABS.some((item) => item.id === initialTab) ? (initialTab as Tab) : "received");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);

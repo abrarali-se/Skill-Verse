@@ -15,7 +15,7 @@ const TONES = { danger: "danger", good: "success", neutral: "neutral" } as const
 
 export function AuditView() {
   const load = useCallback(() => adminFetch<AuditRow[]>("/api/admin/audit"), []);
-  const { data, error, loading } = useAdminData(load);
+  const { data, error, loading } = useAdminData(load, "/api/admin/audit");
   const [tab, setTab] = useState<Tab>("All");
   const [query, setQuery] = useState("");
 

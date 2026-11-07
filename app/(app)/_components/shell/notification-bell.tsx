@@ -22,7 +22,7 @@ interface UserNotification {
 
 export function NotificationBell() {
   const load = useCallback(() => appFetch<UserNotification[]>("/api/me/notifications"), []);
-  const { data, setData } = useApiData(load);
+  const { data, setData } = useApiData(load, "/api/me/notifications");
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const items = data ?? [];

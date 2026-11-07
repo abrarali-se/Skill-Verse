@@ -16,6 +16,9 @@ export interface ChatMessage {
   deliveredAt: string | null;
   readAt: string | null;
   deleted: boolean;
+  /** The message this one answers, when it's a reply. */
+  replyToId: string | null;
+  editedAt: string | null;
 }
 
 export interface ConversationSummary {
@@ -48,6 +51,8 @@ export interface MessageRow {
   delivered_at: string | null;
   read_at: string | null;
   deleted_at: string | null;
+  reply_to_id?: string | null;
+  edited_at?: string | null;
 }
 
 export function toChatMessage(row: MessageRow, userId: string): ChatMessage {
@@ -63,8 +68,17 @@ export function toChatMessage(row: MessageRow, userId: string): ChatMessage {
     deliveredAt: row.delivered_at,
     readAt: row.read_at,
     deleted,
+    replyToId: row.reply_to_id ?? null,
+    editedAt: deleted ? null : (row.edited_at ?? null),
   };
 }
+
+/** You can delete a message for both people for this long after sending it. */
+export const DELETE_FOR_EVERYONE_MS = 48 * 60 * 60 * 1000;
+/** You can edit a text message for this long after sending it. */
+export const EDIT_WINDOW_MS = 15 * 60 * 1000;
+/** Most messages you can select at once. */
+export const MAX_SELECTED = 100;
 
 export const MAX_MESSAGE_LENGTH = 2000;
 export const MESSAGE_PAGE_SIZE = 50;
