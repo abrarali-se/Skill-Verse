@@ -1,5 +1,5 @@
-import type { User } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { cache } from "react";
 
 import { initialsFor } from "@/lib/initials";
 import { createClient } from "@/lib/server";
@@ -21,51 +21,63 @@ export interface AppUser {
   isAdmin: boolean;
 }
 
-async function currentUser(): Promise<User | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getUser();
-
-  return error ? null : data.user;
+export interface SignedInUser {
+  id: string;
+  email: string;
 }
 
-/** Returns the signed-in user, or the error response to send back. */
-export async function requireUser(): Promise<User | NextResponse> {
-  const user = await currentUser();
-  if (!user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
+/**
+ * Returns the signed-in user, or the error response to send back.
+ * The session token is checked locally where possible, so API calls skip a trip to the auth server.
+ */
+export async function requireUser(): Promise<SignedInUser | NextResponse> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  const id = data?.claims?.sub;
+  if (error || !id) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
 
-  const { data: profile } = await createAdminClient().from("profiles").select("is_banned").eq("id", user.id).maybeSingle();
+  const { data: profile } = await createAdminClient().from("profiles").select("is_banned").eq("id", id).maybeSingle();
   if (profile?.is_banned) return NextResponse.json({ error: "This account is suspended." }, { status: 403 });
 
-  return user;
+  return { id, email: typeof data.claims.email === "string" ? data.claims.email : "" };
 }
 
-/** The signed-in user's details for the app shell, or null when signed out. */
-export async function getAppUser(): Promise<AppUser | null> {
-  const user = await currentUser();
-  if (!user) return null;
+/**
+ * The signed-in user's details for the app shell, or null when signed out.
+ * It reads the verified session token and one profile row, so pages don't wait on the auth server.
+ */
+export const getAppUser = cache(async (): Promise<AppUser | null> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (error || !claims?.sub) return null;
 
   const { data: profile } = await createAdminClient()
     .from("profiles")
-    .select("display_name, full_name, username, avatar_url, headline, location, bio, role")
-    .eq("id", user.id)
+    .select("display_name, full_name, username, avatar_url, headline, location, bio, role, is_email_verified, created_at")
+    .eq("id", claims.sub)
     .maybeSingle();
 
-  const metadata = user.user_metadata ?? {};
-  const name = profile?.display_name || profile?.full_name || metadata.full_name || metadata.name || user.email?.split("@")[0] || "Learner";
+  const metadata = (claims.user_metadata ?? {}) as Record<string, unknown>;
+  const providers = ((claims.app_metadata as { providers?: string[] } | undefined)?.providers ?? []) as string[];
+  const email = typeof claims.email === "string" ? claims.email : "";
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  const name = profile?.display_name || profile?.full_name || text(metadata.full_name) || text(metadata.name) || email.split("@")[0] || "Learner";
 
   return {
-    id: user.id,
+    id: claims.sub,
     name,
-    email: user.email ?? "",
+    email,
     initials: initialsFor(name),
-    avatarUrl: profile?.avatar_url ?? metadata.avatar_url ?? null,
+    avatarUrl: profile?.avatar_url ?? (text(metadata.avatar_url) || null),
     username: profile?.username ?? "",
     headline: profile?.headline ?? "",
     location: profile?.location ?? "",
     bio: profile?.bio ?? "",
-    emailVerified: Boolean(user.email_confirmed_at),
-    hasPassword: (user.identities ?? []).some((identity) => identity.provider === "email"),
-    joinedAt: user.created_at,
+    // Signing in already requires a confirmed email, and Google confirms it.
+    emailVerified: profile?.is_email_verified !== false || metadata.email_verified === true,
+    hasPassword: providers.includes("email"),
+    joinedAt: profile?.created_at ?? new Date(0).toISOString(),
     isAdmin: profile?.role === "admin",
   };
-}
+});

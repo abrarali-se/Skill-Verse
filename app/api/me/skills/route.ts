@@ -70,6 +70,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: body.error.issues[0]?.message ?? "Please check the details and try again." }, { status: 400 });
   }
 
+  // A swap needs both sides: what you teach, and what you want back.
+  if (body.data.type === "teach" && body.data.exchangeSkillIds.length === 0 && !body.data.openToAny) {
+    return NextResponse.json({ error: "Pick at least one skill you want to learn in return, or choose Open to learning anything." }, { status: 400 });
+  }
+
   const service = createAdminClient();
 
   try {

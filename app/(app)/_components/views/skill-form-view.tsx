@@ -56,37 +56,6 @@ function Step({ number, title, hint, children }: { number?: number; title: strin
   );
 }
 
-function TypePicker({ value, onChange }: { value: SkillType; onChange: (value: SkillType) => void }) {
-  const options = [
-    { value: "teach" as const, title: "Offer", text: "I can teach a skill, and want something in return", icon: Sparkles },
-    { value: "learn" as const, title: "Request", text: "I want to learn a skill, and can teach something back", icon: GraduationCap },
-  ];
-
-  return (
-    <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Post type">
-      {options.map(({ value: option, title, text, icon: Icon }) => (
-        <button
-          aria-checked={value === option}
-          className={cn(
-            "flex items-start gap-3 rounded-lg border p-3 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--primary-solid)",
-            value === option ? "border-(--primary-solid) bg-(--primary-soft)" : "border-(--line-strong) hover:bg-(--surface-2)",
-          )}
-          key={option}
-          onClick={() => onChange(option)}
-          role="radio"
-          type="button"
-        >
-          <Icon className={cn("mt-0.5 shrink-0", value === option ? "text-(--on-primary-soft)" : "text-(--text-muted)")} size={18} />
-          <span className="grid">
-            <strong className="text-sm font-bold">{title}</strong>
-            <small className="text-[12.5px] text-(--text-muted)">{text}</small>
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function SkillPicker({ catalog, picked, onPick, categoryId, onCategory }: { catalog: SkillCatalog; picked: PickedSkill | null; onPick: (skill: PickedSkill | null) => void; categoryId: string; onCategory: (id: string) => void }) {
   const [query, setQuery] = useState("");
   const search = query.trim().toLowerCase();
@@ -236,7 +205,7 @@ function Preview({ type, skillName, category, details, exchangeNames }: { type: 
             <strong className="truncate font-heading text-[17px] font-extrabold">{skillName || "Your skill"}</strong>
             <small className="text-[12.5px] text-(--text-muted)">{category ?? "Category"}</small>
           </span>
-          <Badge tone={teaching ? "primary" : "info"}>{teaching ? "Offer" : "Request"}</Badge>
+          <Badge tone={teaching ? "primary" : "info"}>{teaching ? "Swap post" : "Request"}</Badge>
         </div>
 
         <div className="mt-3 rounded-lg bg-(--surface-2) p-2.5">
@@ -278,16 +247,18 @@ function Preview({ type, skillName, category, details, exchangeNames }: { type: 
 
 interface FormProps {
   listing?: SkillListing;
-  initialType: SkillType;
   initialSkillId?: string;
+  initialWantId?: string;
   catalog: SkillCatalog | null;
   mine: SkillListing[];
 }
 
-function SkillForm({ listing, initialType, initialSkillId, catalog, mine }: FormProps) {
+function SkillForm({ listing, initialSkillId, initialWantId, catalog, mine }: FormProps) {
   const router = useRouter();
   const editing = Boolean(listing);
-  const [type, setType] = useState<SkillType>(listing?.type ?? initialType);
+  // Every new post is one swap: a skill you teach, and what you want to learn back.
+  // Older "request" posts keep their shape when edited.
+  const type: SkillType = listing?.type ?? "teach";
   const [picked, setPicked] = useState<PickedSkill | null>(() => {
     const skill = catalog?.skills.find((item) => item.id === initialSkillId);
     return skill ? { id: skill.id, name: skill.name, category: skill.category } : null;
@@ -300,7 +271,7 @@ function SkillForm({ listing, initialType, initialSkillId, catalog, mine }: Form
     availability: listing?.availability ?? [],
     format: listing?.format ?? "either",
     visibility: listing?.visibility ?? "public",
-    exchangeSkillIds: listing?.exchangeSkillIds ?? [],
+    exchangeSkillIds: listing?.exchangeSkillIds ?? (initialWantId && catalog?.skills.some((skill) => skill.id === initialWantId) ? [initialWantId] : []),
     openToAny: listing?.openToAny ?? false,
     languages: listing?.languages ?? ["english"],
     sessionMinutes: listing?.sessionMinutes ?? 60,
@@ -314,14 +285,18 @@ function SkillForm({ listing, initialType, initialSkillId, catalog, mine }: Form
   const teaching = type === "teach";
   const mainSkillId = listing?.skillId ?? picked?.id;
   const skillMissing = !editing && (!picked || (!picked.id && !categoryId));
-  // Quick picks: an offer wants things you're trying to learn, a request offers things you teach.
-  const suggestions = mine.filter((item) => item.type === (teaching ? "learn" : "teach")).map((item) => item.skillId);
+  // Quick picks: skills you already want (or teach) in your other posts.
+  const suggestions = [...new Set(mine.flatMap((item) => (teaching ? (item.type === "learn" ? [item.skillId] : item.exchangeSkillIds) : item.type === "teach" ? [item.skillId] : [])))];
   const exchangeNames = details.exchangeSkillIds.map((id) => catalog?.skills.find((skill) => skill.id === id)?.name ?? listing?.exchange.find((item) => item.skillId === id)?.name ?? "Skill");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (skillMissing) {
-      setError(picked ? "Choose a category for your new skill." : "Choose a skill first.");
+      setError(picked ? "Choose a category for your new skill." : "Choose the skill you can teach first.");
+      return;
+    }
+    if (teaching && !details.exchangeSkillIds.length && !details.openToAny) {
+      setError("Pick at least one skill you want to learn in return, or turn on Open to learning anything.");
       return;
     }
 
@@ -339,7 +314,7 @@ function SkillForm({ listing, initialType, initialSkillId, catalog, mine }: Form
           method: "POST",
           body: { ...body, type, ...(picked?.id ? { skillId: picked.id } : { customName: picked?.name, categoryId }) },
         });
-        toast.success(`Your ${teaching ? "offer" : "request"} for ${picked?.name} is live.`);
+        toast.success(`Your swap post for ${picked?.name} is live.`);
         router.push(`/skills/${id}`);
       }
     } catch (saveError) {
@@ -356,10 +331,7 @@ function SkillForm({ listing, initialType, initialSkillId, catalog, mine }: Form
       <Card className="min-w-0">
         {!editing && (
           <>
-            <Step hint="Both kinds of post are matched with each other." number={next()} title="What are you posting?">
-              <TypePicker onChange={setType} value={type} />
-            </Step>
-            <Step hint="Pick one from the list, or add your own." number={next()} title={teaching ? "Which skill can you teach?" : "Which skill do you want to learn?"}>
+            <Step hint="Pick one from the list, or add your own. Make another post for each extra skill." number={next()} title="Which skill can you teach?">
               {catalog ? <SkillPicker catalog={catalog} categoryId={categoryId} onCategory={setCategoryId} onPick={setPicked} picked={picked} /> : <RowsSkeleton label="Loading skills" rows={2} />}
             </Step>
           </>
@@ -378,7 +350,7 @@ function SkillForm({ listing, initialType, initialSkillId, catalog, mine }: Form
         </Step>
 
         <Step
-          hint={teaching ? "Matching looks for people who teach these. You can choose up to 8." : "Matching looks for people who want these. You can choose up to 8."}
+          hint={teaching ? "Required. Matching looks for people who teach these and want what you teach. Up to 8." : "Matching looks for people who want these. You can choose up to 8."}
           number={next()}
           title={teaching ? "What would you like to learn in return?" : "What can you teach in return?"}
         >
@@ -459,7 +431,7 @@ function SkillForm({ listing, initialType, initialSkillId, catalog, mine }: Form
           </Button>
           <Button disabled={saving} type="submit">
             {saving && <Spinner />}
-            {editing ? "Save changes" : teaching ? "Publish offer" : "Publish request"}
+            {editing ? "Save changes" : "Publish swap post"}
           </Button>
         </footer>
       </Card>
@@ -477,7 +449,7 @@ function useFormData() {
   return { catalog: catalog.data, mine: mine.data ?? [], error: catalog.error || mine.error, ready: Boolean(catalog.data && mine.data) };
 }
 
-export function NewSkillView({ initialType, initialSkillId }: { initialType: SkillType; initialSkillId?: string }) {
+export function NewSkillView({ initialSkillId, initialWantId }: { initialSkillId?: string; initialWantId?: string }) {
   const { catalog, mine, error, ready } = useFormData();
 
   return (
@@ -485,9 +457,9 @@ export function NewSkillView({ initialType, initialSkillId }: { initialType: Ski
       <Link className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-(--text-muted) transition-colors duration-150 hover:text-(--text)" href="/skills">
         <ArrowLeft size={15} /> My skills
       </Link>
-      <PageHeader description="A swap is two-way: say what you give, and what you'd like back." title="Create a swap post" />
+      <PageHeader description="One post, both sides of the swap: the skill you teach, and what you want to learn back. It goes live straight away." title="Create a swap post" />
       {error && <ErrorNote message={error} />}
-      {ready ? <SkillForm catalog={catalog} initialSkillId={initialSkillId} initialType={initialType} mine={mine} /> : <Card><RowsSkeleton label="Loading" rows={6} /></Card>}
+      {ready ? <SkillForm catalog={catalog} initialSkillId={initialSkillId} initialWantId={initialWantId} mine={mine} /> : <Card><RowsSkeleton label="Loading" rows={6} /></Card>}
     </>
   );
 }
@@ -502,10 +474,10 @@ export function EditSkillView({ id }: { id: string }) {
       <Link className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-(--text-muted) transition-colors duration-150 hover:text-(--text)" href={`/skills/${id}`}>
         <ArrowLeft size={15} /> Back to post
       </Link>
-      <PageHeader description={data ? `${data.type === "teach" ? "Offer" : "Request"}: ${data.skillName}` : "Update this post."} title="Edit post" />
+      <PageHeader description={data ? `${data.type === "teach" ? "Teaching" : "Request"}: ${data.skillName}` : "Update this post."} title="Edit post" />
       {(error || form.error) && <ErrorNote message={error || form.error} />}
       {(loading && !data) || !form.ready ? <Card><RowsSkeleton label="Loading" rows={6} /></Card> : null}
-      {data && form.ready && <SkillForm catalog={form.catalog} initialType={data.type} key={data.id} listing={data} mine={form.mine} />}
+      {data && form.ready && <SkillForm catalog={form.catalog} key={data.id} listing={data} mine={form.mine} />}
     </>
   );
 }

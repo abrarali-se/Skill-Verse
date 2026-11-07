@@ -11,7 +11,10 @@ export type NotificationType =
   | "chat_message"
   | "chat_locked"
   | "report_update"
-  | "admin_warning";
+  | "admin_warning"
+  | "session_proposed"
+  | "session_update"
+  | "review_received";
 
 interface NotificationInput {
   userId: string;

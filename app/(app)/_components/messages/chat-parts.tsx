@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Bot, Check, CheckCheck, Clock3, Code2, Copy, Flag, ImagePlus, RotateCw, Send, Trash2, X } from "lucide-react";
+import { AlertCircle, Bot, CalendarPlus, Check, CheckCheck, Clock3, Code2, Copy, Flag, ImagePlus, RotateCw, Send, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -206,7 +206,7 @@ function ToolButton({ icon: Icon, label, active, disabled, badge, onClick }: { i
   );
 }
 
-export function Composer({ name, onSend, onTyping }: { name: string; onSend: (draft: Draft) => void; onTyping: () => void }) {
+export function Composer({ name, onSend, onTyping, onSchedule }: { name: string; onSend: (draft: Draft) => void; onTyping: () => void; onSchedule?: () => void }) {
   const [text, setText] = useState("");
   const [isCode, setIsCode] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -307,6 +307,7 @@ export function Composer({ name, onSend, onTyping }: { name: string; onSend: (dr
         <input accept={CHAT_IMAGE_TYPES.join(",")} className="sr-only" onChange={handleFile} ref={fileRef} tabIndex={-1} type="file" />
         <ToolButton icon={ImagePlus} label="Photo" onClick={() => fileRef.current?.click()} />
         <ToolButton active={isCode} disabled={Boolean(file)} icon={Code2} label="Code" onClick={() => setIsCode((value) => !value)} />
+        {onSchedule && <ToolButton icon={CalendarPlus} label="Session" onClick={onSchedule} />}
         <ToolButton badge="Soon" disabled icon={Bot} label="Ask AI" />
         <span className="ml-auto hidden text-[11.5px] text-(--text-subtle) sm:inline">{text.length > MAX_MESSAGE_LENGTH - 200 ? `${MAX_MESSAGE_LENGTH - text.length} characters left` : "Enter to send, Shift + Enter for a new line"}</span>
       </div>

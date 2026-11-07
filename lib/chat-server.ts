@@ -100,6 +100,7 @@ export async function summarizeConversations(service: Service, conversations: Co
 
     return [{
       id: conversation.id,
+      swapRequestId: conversation.swap_request_id,
       person,
       youTeach: swap ? names.get(sent ? swap.sender_teach_skill_id : swap.sender_learn_skill_id) ?? null : null,
       youLearn: swap ? names.get(sent ? swap.sender_learn_skill_id : swap.sender_teach_skill_id) ?? null : null,
@@ -117,18 +118,8 @@ export async function markReceipts(service: Service, conversationIds: string[], 
   if (conversationIds.length === 0) return;
 
   const now = new Date().toISOString();
-  await service.from("chat_messages").update({ delivered_at: now }).in("conversation_id", conversationIds).neq("sender_id", userId).is("delivered_at", null);
-
-  if (read) {
-    await Promise.all([
-      service.from("chat_messages").update({ read_at: now }).in("conversation_id", conversationIds).neq("sender_id", userId).is("read_at", null),
-      service
-        .from("notifications")
-        .update({ is_read: true, read_at: now })
-        .eq("user_id", userId)
-        .eq("type", "chat_message")
-        .in("link", conversationIds.map((id) => `/messages?room=${id}`))
-        .eq("is_read", false),
-    ]);
-  }
+  await Promise.all([
+    service.from("chat_messages").update({ delivered_at: now }).in("conversation_id", conversationIds).neq("sender_id", userId).is("delivered_at", null),
+    read && service.from("chat_messages").update({ read_at: now }).in("conversation_id", conversationIds).neq("sender_id", userId).is("read_at", null),
+  ]);
 }

@@ -90,7 +90,7 @@ function RequestForm({ target, onClose, onSent }: { target: RequestTarget; onClo
       <div className="grid gap-3 text-sm text-(--text-muted)">
         <p>A swap is two-way, so you need a live offer, or a request that says what you can teach back.</p>
         <Button asChild className="w-fit">
-          <Link href="/skills/new?type=teach"><Plus size={15} /> Create an offer</Link>
+          <Link href="/skills/new"><Plus size={15} /> Create a swap post</Link>
         </Button>
       </div>
     );

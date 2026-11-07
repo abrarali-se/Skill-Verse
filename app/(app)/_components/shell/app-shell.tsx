@@ -10,6 +10,7 @@ import { Brand } from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
+import { ChatInboxProvider, useChatInbox } from "./chat-inbox";
 import { GlobalSearch } from "./global-search";
 import { LiveUpdates } from "./live-updates";
 import { activeNavItem, NAV_SECTIONS } from "./nav-config";
@@ -17,6 +18,7 @@ import { NotificationBell } from "./notification-bell";
 
 function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
   const active = activeNavItem(pathname);
+  const { unreadTotal } = useChatInbox();
 
   return (
     <div className="flex h-full flex-col">
@@ -65,6 +67,11 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
                       {current && <span aria-hidden="true" className="absolute top-2 bottom-2 left-0 w-0.75 rounded-full bg-(--primary-solid)" />}
                       <Icon className={cn("relative shrink-0 transition-transform duration-200", !current && "group-hover/nav:translate-x-0.5")} size={16} />
                       <span className="relative truncate">{label}</span>
+                      {href === "/messages" && unreadTotal > 0 && (
+                        <span className="relative ml-auto grid h-5 min-w-5 animate-in place-items-center rounded-full bg-(--primary-solid) px-1.5 text-[11px] font-bold text-(--on-primary) duration-200 zoom-in-50">
+                          {unreadTotal > 99 ? "99+" : unreadTotal}<span className="sr-only"> unread messages</span>
+                        </span>
+                      )}
                     </Link>
                   </li>
                 );
@@ -77,6 +84,12 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
   );
 }
 
+/** A dot on the menu button when the sidebar is hidden and messages are waiting. */
+function MenuUnreadDot() {
+  const { unreadTotal } = useChatInbox();
+  return unreadTotal > 0 ? <span aria-label={`${unreadTotal} unread messages`} className="absolute top-1.5 right-1.5 size-2.5 animate-in rounded-full border-2 border-(--surface) bg-(--primary-solid) zoom-in-50" /> : null;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "/dashboard";
   const [menuOpen, setMenuOpen] = useState(false);
@@ -85,76 +98,79 @@ export function AppShell({ children }: { children: ReactNode }) {
   const fullBleed = pathname.startsWith("/messages");
 
   return (
-    <div className="relative isolate min-h-svh bg-(--bg) text-(--text)">
-      <LiveUpdates />
-      <div aria-hidden="true" className={cn("pointer-events-none fixed inset-0 -z-10", !fullBleed && "lg:left-64")}>
-        <div className="absolute inset-0 bg-[radial-gradient(var(--line-strong)_1px,transparent_1px)] bg-size-[28px_28px] opacity-25" />
-        <div className="absolute inset-x-0 top-0 h-72 bg-linear-to-b from-(--primary-soft) to-transparent opacity-60 dark:hidden" />
-      </div>
+    <ChatInboxProvider>
+      <div className="relative isolate min-h-svh bg-(--bg) text-(--text)">
+        <LiveUpdates />
+        <div aria-hidden="true" className={cn("pointer-events-none fixed inset-0 -z-10", !fullBleed && "lg:left-64")}>
+          <div className="absolute inset-0 bg-[radial-gradient(var(--line-strong)_1px,transparent_1px)] bg-size-[28px_28px] opacity-25" />
+          <div className="absolute inset-x-0 top-0 h-72 bg-linear-to-b from-(--primary-soft) to-transparent opacity-60 dark:hidden" />
+        </div>
 
-      {!fullBleed && (
-        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-(--line) bg-(--surface) lg:block">
-          <SidebarContent onNavigate={closeMenu} pathname={pathname} />
-        </aside>
-      )}
-
-      <AnimatePresence>
-        {menuOpen && (
-          <div className={cn("fixed inset-0 z-60", !fullBleed && "lg:hidden")}>
-            <motion.button
-              animate={{ opacity: 1 }}
-              aria-label="Close navigation"
-              className="absolute inset-0 bg-(--overlay) backdrop-blur-[2px]"
-              exit={{ opacity: 0 }}
-              initial={{ opacity: 0 }}
-              onClick={closeMenu}
-              transition={{ duration: 0.2 }}
-              type="button"
-            />
-            <motion.aside
-              animate={{ x: 0 }}
-              className="absolute inset-y-0 left-0 w-[17rem] max-w-[85vw] rounded-r-2xl border-r border-(--line) bg-(--surface) shadow-(--shadow-lg)"
-              exit={{ x: "-100%" }}
-              initial={{ x: "-100%" }}
-              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <SidebarContent onNavigate={closeMenu} pathname={pathname} />
-            </motion.aside>
-          </div>
+        {!fullBleed && (
+          <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-(--line) bg-(--surface) lg:block">
+            <SidebarContent onNavigate={closeMenu} pathname={pathname} />
+          </aside>
         )}
-      </AnimatePresence>
 
-      <div className={cn("min-w-0", !fullBleed && "lg:pl-64")}>
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-(--line) bg-(--surface-glass) px-4 backdrop-blur-xl sm:px-6">
-          <Button
-            aria-expanded={menuOpen}
-            aria-label={menuOpen ? "Close navigation" : "Open navigation"}
-            className={cn(!fullBleed && "lg:hidden")}
-            onClick={() => setMenuOpen((value) => !value)}
-            size="icon"
-            type="button"
-            variant="ghost"
-          >
-            {menuOpen ? <X size={20} /> : <Menu size={20} />}
-          </Button>
-          {fullBleed ? (
-            <Link aria-label="Dashboard" className="hidden rounded-lg lg:block" href="/dashboard">
-              <Brand tile />
-            </Link>
-          ) : (
-            <strong className="hidden truncate text-sm font-semibold text-(--text-muted) xl:block">{title}</strong>
+        <AnimatePresence>
+          {menuOpen && (
+            <div className={cn("fixed inset-0 z-60", !fullBleed && "lg:hidden")}>
+              <motion.button
+                animate={{ opacity: 1 }}
+                aria-label="Close navigation"
+                className="absolute inset-0 bg-(--overlay) backdrop-blur-[2px]"
+                exit={{ opacity: 0 }}
+                initial={{ opacity: 0 }}
+                onClick={closeMenu}
+                transition={{ duration: 0.2 }}
+                type="button"
+              />
+              <motion.aside
+                animate={{ x: 0 }}
+                className="absolute inset-y-0 left-0 w-[17rem] max-w-[85vw] rounded-r-2xl border-r border-(--line) bg-(--surface) shadow-(--shadow-lg)"
+                exit={{ x: "-100%" }}
+                initial={{ x: "-100%" }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <SidebarContent onNavigate={closeMenu} pathname={pathname} />
+              </motion.aside>
+            </div>
           )}
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <GlobalSearch />
-            <NotificationBell />
-            <AccountMenu />
-          </div>
-        </header>
+        </AnimatePresence>
 
-        <main className={cn("animate-in duration-300 fade-in", fullBleed ? "overflow-hidden" : "mx-auto max-w-6xl px-4 py-6 slide-in-from-bottom-1 sm:px-6 lg:py-8")} key={pathname}>
-          {children}
-        </main>
+        <div className={cn("min-w-0", !fullBleed && "lg:pl-64")}>
+          <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-(--line) bg-(--surface-glass) px-4 backdrop-blur-xl sm:px-6">
+            <Button
+              aria-expanded={menuOpen}
+              aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+              className={cn("relative", !fullBleed && "lg:hidden")}
+              onClick={() => setMenuOpen((value) => !value)}
+              size="icon"
+              type="button"
+              variant="ghost"
+            >
+              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+              {!menuOpen && <MenuUnreadDot />}
+            </Button>
+            {fullBleed ? (
+              <Link aria-label="Dashboard" className="hidden rounded-lg lg:block" href="/dashboard">
+                <Brand tile />
+              </Link>
+            ) : (
+              <strong className="hidden truncate text-sm font-semibold text-(--text-muted) xl:block">{title}</strong>
+            )}
+            <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+              <GlobalSearch />
+              <NotificationBell />
+              <AccountMenu />
+            </div>
+          </header>
+
+          <main className={cn("animate-in duration-300 fade-in", fullBleed ? "overflow-hidden" : "mx-auto max-w-6xl px-4 py-6 slide-in-from-bottom-1 sm:px-6 lg:py-8")} key={pathname}>
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </ChatInboxProvider>
   );
 }

@@ -3,22 +3,17 @@
 import { Ban, Lock, MessagesSquare, Search } from "lucide-react";
 import { motion, MotionConfig } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { EmptyState, ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useApiData } from "@/lib/api-client";
-import { appFetch } from "@/lib/app-api";
 import type { ConversationSummary } from "@/lib/chat";
-import { createClient } from "@/lib/client";
 import { cn } from "@/lib/utils";
-import { useAppUser } from "../shell/app-user-context";
+import { useChatInbox } from "../shell/chat-inbox";
 import { PersonAvatar } from "../swap/person-bits";
 import { formatTime } from "./chat-parts";
 import { ChatThread } from "./chat-thread";
-
-const RELOAD_DELAY_MS = 400;
 
 function listTime(value: string) {
   const date = new Date(value);
@@ -63,12 +58,9 @@ function ConversationItem({ item, active, onSelect }: { item: ConversationSummar
 }
 
 export function MessagesView({ initialRoomId }: { initialRoomId?: string }) {
-  const user = useAppUser();
-  const load = useCallback(() => appFetch<ConversationSummary[]>("/api/chat"), []);
-  const { data, setData, error, loading, reload } = useApiData(load);
+  const { conversations: data, error, reload, markRead, setOpenConversation } = useChatInbox();
   const [selectedId, setSelectedId] = useState<string | null>(initialRoomId ?? null);
   const [query, setQuery] = useState("");
-  const reloadTimer = useRef<number | undefined>(undefined);
 
   const selected = data?.find((item) => item.id === selectedId) ?? null;
 
@@ -77,36 +69,17 @@ export function MessagesView({ initialRoomId }: { initialRoomId?: string }) {
     return (data ?? []).filter((item) => !search || `${item.person.name} ${item.youTeach ?? ""} ${item.youLearn ?? ""}`.toLowerCase().includes(search));
   }, [data, query]);
 
-  const scheduleReload = useCallback(() => {
-    window.clearTimeout(reloadTimer.current);
-    reloadTimer.current = window.setTimeout(() => void reload(), RELOAD_DELAY_MS);
-  }, [reload]);
-
-  // Any new message in any of your chats moves that chat up and updates its unread count.
+  // New messages in the open chat don't count as unread.
   useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase
-      .channel(`inbox:${user.id}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, scheduleReload)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_conversations" }, scheduleReload)
-      .subscribe();
-
-    return () => {
-      window.clearTimeout(reloadTimer.current);
-      void supabase.removeChannel(channel);
-    };
-  }, [user.id, scheduleReload]);
+    setOpenConversation(selectedId);
+    return () => setOpenConversation(null);
+  }, [selectedId, setOpenConversation]);
 
   function select(id: string | null) {
     setSelectedId(id);
     // Keeps the open chat in the address, so a refresh or a shared link opens it again.
     window.history.replaceState(null, "", id ? `/messages?room=${id}` : "/messages");
   }
-
-  const markRead = useCallback(
-    (id: string) => setData((current) => current?.map((item) => (item.id === id ? { ...item, unread: 0 } : item)) ?? current),
-    [setData],
-  );
 
   return (
     <MotionConfig reducedMotion="user">
@@ -121,7 +94,7 @@ export function MessagesView({ initialRoomId }: { initialRoomId?: string }) {
           </header>
 
           {error && <ErrorNote message={error} />}
-          {loading && !data && <RowsSkeleton label="Loading conversations" rows={4} />}
+          {!data && !error && <RowsSkeleton label="Loading conversations" rows={4} />}
 
           <ul className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-0.5 overflow-x-hidden overflow-y-auto p-2">
             {visible.map((item) => (
@@ -143,7 +116,7 @@ export function MessagesView({ initialRoomId }: { initialRoomId?: string }) {
         <div className={cn("min-h-0 min-w-0", selected ? "block" : "hidden md:block")}>
           {selected ? (
             <div className="h-full animate-in duration-200 fade-in" key={selected.id}>
-              <ChatThread onBack={() => select(null)} onChanged={scheduleReload} onRead={markRead} summary={selected} />
+              <ChatThread onBack={() => select(null)} onChanged={reload} onRead={markRead} summary={selected} />
             </div>
           ) : (
             <div className="grid h-full place-items-center p-4">

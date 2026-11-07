@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 
+import { initialsFor } from "@/lib/initials";
 import { excludedPeople, isBlockedBetween, loadPeople, pairStatuses, personSkillSets, toPostSummary } from "@/lib/swap-server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { PersonProfile } from "@/lib/swaps";
+import type { PersonProfile, ProfilePost, ProfileReview } from "@/lib/swaps";
 import { requireUser } from "@/lib/user-auth";
 
 const NOT_FOUND = { error: "This person isn't available." };
+const REVIEWS_SHOWN = 10;
 
-/** A member's public profile and live listings, as another member sees them. */
+/** A member's public profile, posts, track record and reviews, as another member sees them. */
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   if (user instanceof NextResponse) return user;
@@ -24,21 +26,60 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     // Blocked people still show, marked, so the user can see why they can't send a request.
     if (excluded.has(id) && !blocked) return NextResponse.json(NOT_FOUND, { status: 404 });
 
-    const [people, { listings, names, sets }, { data: profile }, statuses] = await Promise.all([
+    const [people, { listings, names, sets }, { data: profile }, statuses, { data: swaps }, { data: reviewRows }] = await Promise.all([
       loadPeople(service, [id]),
       personSkillSets(service, id),
-      service.from("profiles").select("bio").eq("id", id).maybeSingle(),
+      service.from("profiles").select("bio, username, created_at, total_swap_sessions, avg_swap_rating").eq("id", id).maybeSingle(),
       pairStatuses(service, user.id),
+      service.from("swap_requests").select("id, status, sender_id, receiver_id").or(`sender_id.eq.${id},receiver_id.eq.${id}`).eq("status", "accepted"),
+      service.from("swap_reviews").select("reviewer_id, stars, body, created_at").eq("reviewee_id", id).order("created_at", { ascending: false }).limit(50),
     ]);
 
     const person = people.get(id);
     if (!person) return NextResponse.json(NOT_FOUND, { status: 404 });
 
+    const reviewsAll = reviewRows ?? [];
+    const { data: reviewers } = reviewsAll.length
+      ? await service.from("profiles").select("id, display_name, full_name, avatar_url").in("id", [...new Set(reviewsAll.slice(0, REVIEWS_SHOWN).map((row) => row.reviewer_id))])
+      : { data: [] as { id: string; display_name: string | null; full_name: string | null; avatar_url: string | null }[] };
+
+    const shared = (swaps ?? []).find((swap) => [swap.sender_id, swap.receiver_id].includes(user.id));
+    const { data: chat } = shared ? await service.from("chat_conversations").select("id").eq("swap_request_id", shared.id).maybeSingle() : { data: null };
+
+    const sorted = [...listings].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const posts: ProfilePost[] = sorted.map((row) => ({
+      ...toPostSummary(row, names),
+      description: row.description ?? "",
+      years: row.years_experience ?? null,
+      format: row.session_format,
+      createdAt: row.created_at,
+    }));
+
+    const reviews: ProfileReview[] = reviewsAll.slice(0, REVIEWS_SHOWN).map((row) => {
+      const reviewer = (reviewers ?? []).find((item) => item.id === row.reviewer_id);
+      const name = reviewer?.display_name || reviewer?.full_name || "Member";
+      return { stars: row.stars, body: row.body, createdAt: row.created_at, reviewer: { name, initials: initialsFor(name), avatarUrl: reviewer?.avatar_url ?? null } };
+    });
+
+    const stars = reviewsAll.map((row) => row.stars);
+
     return NextResponse.json(
       {
         person,
         bio: profile?.bio ?? "",
-        posts: listings.sort((a, b) => b.created_at.localeCompare(a.created_at)).map((row) => toPostSummary(row, names)),
+        username: profile?.username ?? "",
+        joinedAt: profile?.created_at ?? null,
+        stats: {
+          completedSessions: profile?.total_swap_sessions ?? 0,
+          avgRating: stars.length ? Math.round((stars.reduce((sum, value) => sum + value, 0) / stars.length) * 10) / 10 : Number(profile?.avg_swap_rating ?? 0),
+          reviewCount: stars.length,
+          activeSwaps: (swaps ?? []).filter((swap) => swap.status === "accepted").length,
+        },
+        reviews,
+        availability: [...new Set(sorted.flatMap((row) => row.availability ?? []))],
+        languages: [...new Set(sorted.flatMap((row) => row.languages ?? []))],
+        conversationId: chat?.id ?? null,
+        posts,
         teaches: [...sets.teach.values()],
         learns: [...sets.learn.values()],
         openToAny: sets.openToAny,

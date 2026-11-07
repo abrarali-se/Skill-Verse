@@ -20,6 +20,7 @@ export interface ChatMessage {
 
 export interface ConversationSummary {
   id: string;
+  swapRequestId: string | null;
   person: PersonSummary;
   youTeach: string | null;
   youLearn: string | null;

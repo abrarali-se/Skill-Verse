@@ -188,7 +188,7 @@ export function SkillsView() {
       (item) =>
         (tab === "All" ||
           (tab === "Teaching" && item.type === "teach") ||
-          (tab === "Learning" && item.type === "learn") ||
+          (tab === "Learning" && (item.type === "learn" || item.exchangeSkillIds.length > 0 || item.openToAny)) ||
           (tab === "Paused" && item.visibility === "hidden")) &&
         (!search || `${item.skillName} ${item.category}`.toLowerCase().includes(search)),
     );
@@ -243,12 +243,12 @@ export function SkillsView() {
         actions={
           <Button asChild>
             <Link href="/skills/new">
-              <Plus size={16} /> Add a skill
+              <Plus size={16} /> Create a swap post
             </Link>
           </Button>
         }
-        description="What you can teach and what you want to learn. Matching uses these."
-        title="My skills"
+        description="Each post says what you teach and what you want to learn back. Matching uses both sides."
+        title="My swap posts"
       />
 
       {error && <ErrorNote message={error} />}
@@ -260,13 +260,10 @@ export function SkillsView() {
 
       {data && listings.length === 0 && (
         <Card>
-          <EmptyState icon={BookOpenCheck} text="Start with one thing you can teach, and one you want to learn." title="You haven't listed any skills" />
+          <EmptyState icon={BookOpenCheck} text="Say one thing you can teach, and what you would like to learn back. For example: teach Python, learn C++." title="No swap posts yet" />
           <div className="flex flex-wrap justify-center gap-2 pb-10">
             <Button asChild>
-              <Link href="/skills/new?type=teach"><Sparkles size={16} /> I can teach</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/skills/new?type=learn"><GraduationCap size={16} /> I want to learn</Link>
+              <Link href="/skills/new"><Plus size={16} /> Create your first post</Link>
             </Button>
           </div>
         </Card>
@@ -276,7 +273,7 @@ export function SkillsView() {
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
             <StatCard icon={Sparkles} label="Teaching" note="Skills you offer" value={teaching} />
-            <StatCard icon={GraduationCap} label="Learning" note="Skills you want" value={listings.length - teaching} />
+            <StatCard icon={GraduationCap} label="Learning" note="Skills you want back" value={new Set(listings.flatMap((item) => (item.type === "learn" ? [item.skillId] : item.exchangeSkillIds))).size} />
             <StatCard icon={EyeOff} label="Paused" note="Not shown to others" value={hidden} />
             <StatCard icon={Users} label="In demand" note="People want what you teach" value={demand} />
           </div>

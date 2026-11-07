@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, GraduationCap, MapPin, Sparkles } from "lucide-react";
+import { ArrowLeftRight, ExternalLink, GraduationCap, MapPin, MessagesSquare, Sparkles, Star } from "lucide-react";
 import Link from "next/link";
 import { useCallback } from "react";
 
@@ -58,16 +58,24 @@ function DrawerBody({ personId, onRequest }: { personId: string; onRequest: (pro
         {person.location && <p className="mt-0.5 flex items-center gap-1 text-[13px] text-(--text-subtle)"><MapPin size={12} /> {person.location}</p>}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <TrustLine person={person} />
+          {data.stats.reviewCount > 0 && <span className="inline-flex items-center gap-1 text-xs text-(--text-muted)"><Star className="fill-current text-(--warning)" size={12} /> {data.stats.avgRating.toFixed(1)} ({data.stats.reviewCount})</span>}
           <PairBadge status={data.pairStatus} />
         </div>
+        <Link className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-(--primary-text) hover:underline" href={`/people/${person.id}`}>
+          View full profile <ExternalLink size={13} />
+        </Link>
       </header>
 
       {data.bio && <p className="p-5 text-sm leading-relaxed wrap-anywhere text-(--text-muted)">{data.bio}</p>}
-      <PostList icon={Sparkles} posts={data.posts.filter((post) => post.type === "teach")} title="Offers" />
-      <PostList icon={GraduationCap} posts={data.posts.filter((post) => post.type === "learn")} title="Requests" />
+      <PostList icon={Sparkles} posts={data.posts.filter((post) => post.type === "teach")} title="Swap posts" />
+      {data.posts.some((post) => post.type === "learn") && <PostList icon={GraduationCap} posts={data.posts.filter((post) => post.type === "learn")} title="Wants to learn" />}
 
       <div className="mt-auto border-t border-(--line) p-5">
-        {data.pairStatus === "none" && !data.blocked ? (
+        {data.conversationId ? (
+          <Button asChild className="w-full">
+            <Link href={`/messages?room=${data.conversationId}`}><MessagesSquare size={16} /> Open chat</Link>
+          </Button>
+        ) : data.pairStatus === "none" && !data.blocked ? (
           <Button className="w-full" onClick={() => onRequest(data)} type="button">
             <ArrowLeftRight size={16} /> Request a swap
           </Button>

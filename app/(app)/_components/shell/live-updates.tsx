@@ -23,19 +23,12 @@ export function LiveUpdates() {
       .channel(`notifications:${user.id}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, (payload) => {
         const row = payload.new as { title?: string; body?: string; type?: string };
-        const inMessages = window.location.pathname.startsWith("/messages");
-        if (row.title && !(row.type === "chat_message" && inMessages)) toast(row.title, { description: row.body });
-        // Messages has its own live connection for new messages.
-        if (!(row.type === "chat_message" && inMessages)) void refreshData();
-      })
-      // A message that reaches any open tab counts as delivered.
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, (payload) => {
-        const row = payload.new as { sender_id?: string };
-        if (row.sender_id && row.sender_id !== user.id) void fetch("/api/chat/delivered", { method: "POST" }).catch(() => undefined);
+        // While chatting, the swap room already shows session changes live.
+        const quiet = window.location.pathname.startsWith("/messages") && /^(chat_|session_|review_)/.test(row.type ?? "");
+        if (row.title && !quiet) toast(row.title, { description: row.body });
+        if (!quiet) void refreshData();
       })
       .subscribe();
-
-    void fetch("/api/chat/delivered", { method: "POST" }).catch(() => undefined);
 
     return () => {
       void supabase.removeChannel(channel);

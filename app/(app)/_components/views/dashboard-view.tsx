@@ -34,8 +34,8 @@ interface Overview {
 
 function setupSteps(checklist: Overview["checklist"]) {
   return [
-    { done: checklist.hasTeachSkill, title: "List a skill you can teach", text: "This is what you offer in a swap.", href: "/skills/new?type=teach", action: "Add skill" },
-    { done: checklist.hasLearnSkill, title: "List a skill you want to learn", text: "This is how the right people find you.", href: "/skills/new?type=learn", action: "Add skill" },
+    { done: checklist.hasTeachSkill, title: "List a skill you can teach", text: "This is what you offer in a swap.", href: "/skills/new", action: "Create post" },
+    { done: checklist.hasLearnSkill, title: "Say what you want to learn back", text: "Matching pairs you with people who teach it.", href: "/skills", action: "Open posts" },
     { done: checklist.hasAvailability, title: "Say when you're free", text: "Add availability to one of your skills.", href: "/skills", action: "Open skills" },
     { done: checklist.hasAbout, title: "Introduce yourself", text: "A headline or short bio builds trust.", href: "/account/profile", action: "Edit profile" },
     { done: checklist.hasPhoto, title: "Add a profile picture", text: "People respond more to a real face.", href: "/account/profile", action: "Add photo" },

@@ -60,10 +60,33 @@ export interface ExploreItem extends PostSummary {
   person: PersonSummary;
 }
 
+export interface ProfilePost extends PostSummary {
+  description: string;
+  years: number | null;
+  format: SessionFormat;
+  createdAt: string;
+}
+
+export interface ProfileReview {
+  stars: number;
+  body: string | null;
+  createdAt: string;
+  reviewer: { name: string; initials: string; avatarUrl: string | null };
+}
+
 export interface PersonProfile {
   person: PersonSummary;
   bio: string;
-  posts: PostSummary[];
+  username: string;
+  joinedAt: string | null;
+  stats: { completedSessions: number; avgRating: number; reviewCount: number; activeSwaps: number };
+  reviews: ProfileReview[];
+  /** When they're usually free, across their posts. */
+  availability: string[];
+  languages: PostLanguage[];
+  /** Set when you two have an accepted swap, so you can jump to the chat. */
+  conversationId: string | null;
+  posts: ProfilePost[];
   /** Everything they can teach or want, including what their posts offer in exchange. */
   teaches: SkillRef[];
   learns: SkillRef[];

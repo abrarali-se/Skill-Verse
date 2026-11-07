@@ -1,49 +1,72 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import * as z from "zod";
 
-import { allowAuthRequest } from "@/lib/auth-rate-limit";
-import { CHAT_STATE_TEXT, MAX_MESSAGE_LENGTH, UPLOAD_URL } from "@/lib/chat";
-import { chatStates, conversationFor, MESSAGE_COLUMNS, otherParty, toChatMessage, type MessageRow } from "@/lib/chat-server";
-import { notify } from "@/lib/notify";
+import { allowInMemory } from "@/lib/auth-rate-limit";
+import { CHAT_STATE_TEXT, MAX_MESSAGE_LENGTH, toChatMessage, UPLOAD_URL, type MessageRow } from "@/lib/chat";
+import { MESSAGE_COLUMNS } from "@/lib/chat-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/user-auth";
 
-const MESSAGES_PER_MINUTE = 30;
+const MESSAGES_PER_MINUTE = 40;
 
 const bodySchema = z
   .object({
+    // Made by the sender's browser, so the message keeps one id from the moment it's typed.
+    id: z.uuid(),
     type: z.enum(["text", "code", "image"]),
     content: z.string().max(MAX_MESSAGE_LENGTH).default(""),
     mediaUrl: z.string().url().regex(UPLOAD_URL).optional(),
   })
   .refine((body) => (body.type === "image" ? Boolean(body.mediaUrl) : body.content.trim().length > 0), { message: "The message is empty." });
 
-/** Sends a message. Only the two people in an open swap can send. */
+/**
+ * Sends a message. Only the two people in an open swap can send.
+ * Everything that isn't needed for the answer runs after the reply.
+ */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const user = await requireUser();
+  const [user, params, raw] = await Promise.all([requireUser(), context.params, request.json().catch(() => null)]);
   if (user instanceof NextResponse) return user;
 
-  const parsed = z.uuid().safeParse((await context.params).id);
-  if (!parsed.success) return NextResponse.json({ error: "This conversation wasn't found." }, { status: 404 });
+  const conversationId = z.uuid().safeParse(params.id);
+  if (!conversationId.success) return NextResponse.json({ error: "This conversation wasn't found." }, { status: 404 });
 
-  const body = bodySchema.safeParse(await request.json().catch(() => null));
+  const body = bodySchema.safeParse(raw);
   if (!body.success) return NextResponse.json({ error: body.error.issues[0]?.message ?? "The message isn't valid." }, { status: 400 });
 
-  if (!(await allowAuthRequest(`chat:${user.id}`, MESSAGES_PER_MINUTE, 60))) {
+  // A quick in-memory limit keeps a database write off every message.
+  if (!allowInMemory(`chat:${user.id}`, MESSAGES_PER_MINUTE, 60)) {
     return NextResponse.json({ error: "You're sending messages too quickly. Please wait a moment." }, { status: 429 });
   }
 
   const service = createAdminClient();
-  const conversation = await conversationFor(service, parsed.data, user.id);
+  const { data: conversation } = await service
+    .from("chat_conversations")
+    .select("id, user_a_id, user_b_id, locked_at, swap_requests(status)")
+    .eq("id", conversationId.data)
+    .or(`user_a_id.eq.${user.id},user_b_id.eq.${user.id}`)
+    .maybeSingle();
+
   if (!conversation) return NextResponse.json({ error: "This conversation wasn't found." }, { status: 404 });
 
-  const state = (await chatStates(service, [conversation], user.id)).get(conversation.id) ?? "ended";
-  if (state !== "open") return NextResponse.json({ error: CHAT_STATE_TEXT[state] }, { status: 403 });
+  const other = conversation.user_a_id === user.id ? conversation.user_b_id : conversation.user_a_id;
+  const swap = conversation.swap_requests as unknown as { status: string } | null;
+  const { data: blocks } = await service
+    .from("blocks")
+    .select("blocker_id")
+    .or(`and(blocker_id.eq.${user.id},blocked_user_id.eq.${other}),and(blocker_id.eq.${other},blocked_user_id.eq.${user.id})`)
+    .limit(2);
 
-  const now = new Date().toISOString();
+  const state = blocks?.some((row) => row.blocker_id === user.id) ? "blocked_by_you"
+    : blocks?.length ? "blocked_you"
+      : conversation.locked_at ? "locked"
+        : swap?.status !== "accepted" ? "ended"
+          : null;
+  if (state) return NextResponse.json({ error: CHAT_STATE_TEXT[state] }, { status: 403 });
+
   const { data, error } = await service
     .from("chat_messages")
     .insert({
+      id: body.data.id,
       conversation_id: conversation.id,
       sender_id: user.id,
       message_type: body.data.type,
@@ -56,21 +79,20 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     .single();
 
   if (error) {
+    // A retry of a message that already reached the server.
+    if (error.code === "23505") {
+      const { data: existing } = await service.from("chat_messages").select(MESSAGE_COLUMNS).eq("id", body.data.id).eq("sender_id", user.id).maybeSingle();
+      if (existing) return NextResponse.json(toChatMessage(existing as MessageRow, user.id));
+    }
+
     console.error("Failed to send message.", error);
     return NextResponse.json({ error: "Your message couldn't be sent." }, { status: 500 });
   }
 
-  await service.from("chat_conversations").update({ last_message_at: now }).eq("id", conversation.id);
+  const row = data as MessageRow;
+  after(async () => {
+    await service.from("chat_conversations").update({ last_message_at: row.created_at }).eq("id", conversation.id);
+  });
 
-  // One unread notification per conversation is enough. It clears when they open the chat.
-  const recipient = otherParty(conversation, user.id);
-  const link = `/messages?room=${conversation.id}`;
-  const { count } = await service.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", recipient).eq("type", "chat_message").eq("link", link).eq("is_read", false);
-
-  if (!count) {
-    const { data: sender } = await service.from("profiles").select("display_name, full_name").eq("id", user.id).maybeSingle();
-    await notify([{ userId: recipient, type: "chat_message", title: `New message from ${sender?.display_name || sender?.full_name || "your swap partner"}`, body: "Open the chat to reply.", link }]);
-  }
-
-  return NextResponse.json(toChatMessage(data as MessageRow, user.id), { status: 201 });
+  return NextResponse.json(toChatMessage(row, user.id), { status: 201 });
 }

@@ -38,8 +38,7 @@ const PAGES: SearchItem[] = NAV_SECTIONS.flatMap((section) => section.items)
   .map((item) => ({ id: `page-${item.href}`, group: "Pages", label: item.label, href: item.href, icon: item.icon, keywords: "account settings" }));
 
 const ACTIONS: SearchItem[] = [
-  { id: "action-teach", group: "Actions", label: "List a skill you can teach", href: "/skills/new?type=teach", icon: Plus, keywords: "add create offer" },
-  { id: "action-learn", group: "Actions", label: "List a skill you want to learn", href: "/skills/new?type=learn", icon: Plus, keywords: "add create request" },
+  { id: "action-post", group: "Actions", label: "Create a swap post", href: "/skills/new", icon: Plus, keywords: "add create offer request teach learn skill" },
 ];
 
 function buildItems(data: SearchData | null): SearchItem[] {

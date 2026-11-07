@@ -4,8 +4,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 const memoryRequests = new Map<string, number[]>();
 
-/** Backup for when the database check is unavailable. It only covers one server instance. */
-function allowInMemory(key: string, limit: number, windowSeconds: number) {
+/**
+ * A quick in-memory limit. It only covers one server instance, so it suits frequent actions
+ * like chat messages, and is the backup when the database check is unavailable.
+ */
+export function allowInMemory(key: string, limit: number, windowSeconds: number) {
   const now = Date.now();
   const recent = (memoryRequests.get(key) ?? []).filter(
     (timestamp) => now - timestamp < windowSeconds * 1000,
