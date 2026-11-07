@@ -5,6 +5,8 @@
  * keep the return type, and remove the page's <SampleNote />. Nothing else has to change.
  */
 
+import { adminFetch } from "@/lib/admin-api";
+
 const hoursAgo = (hours: number) => new Date(Date.UTC(2026, 10, 4, 12) - hours * 3_600_000).toISOString();
 
 export interface ActivityRow {
@@ -17,25 +19,12 @@ export interface ActivityRow {
   createdAt: string;
 }
 
-const ACTIVITY: ActivityRow[] = [
-  { id: "a1", user: "Example User One", email: "user.one@example.com", event: "Signed in", detail: "Email and password, Chrome on Windows", category: "Security", createdAt: hoursAgo(1) },
-  { id: "a2", user: "Example User Two", email: "user.two@example.com", event: "Posted a skill offer", detail: "Teaching: React basics", category: "Skills", createdAt: hoursAgo(3) },
-  { id: "a3", user: "Example User Three", email: "user.three@example.com", event: "Requested a swap", detail: "SQL in exchange for Figma", category: "Swaps", createdAt: hoursAgo(6) },
-  { id: "a4", user: "Example User One", email: "user.one@example.com", event: "Updated profile", detail: "Changed bio and photo", category: "Account", createdAt: hoursAgo(20) },
-  { id: "a5", user: "Example User Four", email: "user.four@example.com", event: "Failed sign-in", detail: "Three wrong passwords in a row", category: "Security", createdAt: hoursAgo(26) },
-  { id: "a6", user: "Example User Two", email: "user.two@example.com", event: "Completed a session", detail: "One hour with Example User Three", category: "Swaps", createdAt: hoursAgo(49) },
-  { id: "a7", user: "Example User Five", email: "user.five@example.com", event: "Created an account", detail: "Signed up with Google", category: "Account", createdAt: hoursAgo(72) },
-];
-
-/** Shameel: replace with adminFetch(`/api/admin/users/${userId}/activity`). */
 export async function fetchUserActivity(userId: string): Promise<ActivityRow[]> {
-  void userId;
-  return ACTIVITY.slice(0, 5);
+  return adminFetch<ActivityRow[]>(`/api/admin/users/${userId}/activity`);
 }
 
-/** Shameel: replace with adminFetch("/api/admin/activity"). */
 export async function fetchAllActivity(): Promise<ActivityRow[]> {
-  return ACTIVITY;
+  return adminFetch<ActivityRow[]>("/api/admin/activity");
 }
 
 export interface UserRequestRow {

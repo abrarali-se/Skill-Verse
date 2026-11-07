@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import * as z from "zod";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { recordActivity } from "@/lib/user-activity";
 import { requireUser } from "@/lib/user-auth";
 import { profileSchema } from "@/schemas/skills";
 
@@ -33,6 +34,7 @@ export async function PATCH(request: Request) {
   await service.auth.admin.updateUserById(user.id, {
     user_metadata: { display_name: name, username, profile_completed: true },
   });
+  await recordActivity(user.id, "Account", "Updated profile", "Updated profile details.");
 
   return NextResponse.json({ success: true });
 }
@@ -54,6 +56,7 @@ export async function PUT(request: Request) {
   }
 
   await service.auth.admin.updateUserById(user.id, { user_metadata: { avatar_url: body.data.avatarUrl } });
+  await recordActivity(user.id, "Account", "Updated profile photo", body.data.avatarUrl ? "Added a profile photo." : "Removed the profile photo.");
 
   return NextResponse.json({ success: true });
 }

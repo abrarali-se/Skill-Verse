@@ -117,39 +117,35 @@ export function SignupForm() {
       return;
     }
 
-    const supabase = createClient();
     const normalizedEmail = data.email.trim().toLowerCase();
 
     try {
-      const { data: authData, error } = await supabase.auth.signUp({
-        email: normalizedEmail,
-        password: data.password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/confirm?next=${encodeURIComponent("/dashboard")}`,
-          data: {
-            full_name: `${data.firstName} ${data.lastName}`.trim(),
-          },
-        },
+      const response = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
       });
-      if (error) throw error;
-
-      // Supabase returns a user with no identities when the email is already registered.
-      if (authData.user && authData.user.identities?.length === 0) {
-        setEmailCheck({ status: "email_exists", message: "An account with this email already exists." });
-        setCheckedEmail(normalizedEmail);
-        setFormError("An account with this email already exists. Please sign in instead.");
-        return;
+      const result = await response.json().catch(() => null) as { error?: string; email?: string; hasSession?: boolean } | null;
+      if (!response.ok) {
+        if (response.status === 409) {
+          setEmailCheck({ status: "email_exists", message: result?.error ?? "An account with this email already exists." });
+          setCheckedEmail(normalizedEmail);
+          setFormError("An account with this email already exists. Please sign in instead.");
+          return;
+        }
+        throw new Error(result?.error ?? "Your account couldn't be created. Please try again.");
       }
 
+      const hasSession = result?.hasSession === true;
       toast.success(
-        authData.session
+        hasSession
           ? "Account created. Welcome to Skill-Verse."
           : "Account created. Check your inbox to verify your email.",
       );
       router.push(
-        authData.session
+        hasSession
           ? "/dashboard"
-          : `/signup-success?email=${encodeURIComponent(normalizedEmail)}`,
+          : `/signup-success?email=${encodeURIComponent(result?.email ?? normalizedEmail)}`,
       );
     } catch (error) {
       setFormError(authErrorMessage(error, "Your account couldn't be created. Please try again."));
