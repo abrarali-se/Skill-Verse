@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.56.1"],
   poweredByHeader: false,
+  experimental: {
+    // Pages you just visited open from memory for a short while instead of asking the server again.
+    staleTimes: { dynamic: 60, static: 300 },
+  },
   async redirects() {
     return [
       { source: "/skill-swap", destination: "/dashboard", permanent: false },

@@ -29,6 +29,8 @@ export default function LoginForm() {
   const searchParams = useSearchParams();
   const [isGooglePending, setIsGooglePending] = useState(false);
   const [remember, setRemember] = useState(false);
+  // Stays on after a successful sign-in, so the button keeps showing progress while the dashboard opens.
+  const [redirecting, setRedirecting] = useState(false);
   const [alert, setAlert] = useState<AuthAlertProps | null>(() => {
     const notice = LOGIN_NOTICES[searchParams?.get("error") ?? searchParams?.get("notice") ?? ""];
     return notice ?? null;
@@ -80,6 +82,7 @@ export default function LoginForm() {
 
       const next = safeNextPath(searchParams?.get("next"), "/dashboard");
 
+      setRedirecting(true);
       hardNavigate(next === "/" ? "/dashboard" : next);
     } catch (error) {
       setAlert({ tone: "error", message: authErrorMessage(error, "We couldn't sign you in. Please try again.") });
@@ -139,8 +142,12 @@ export default function LoginForm() {
       </div>
 
       <Field className="gap-2">
-        <Button className="h-11 w-full" type="submit" disabled={isEmailPending || isGooglePending}>
-          {isEmailPending ? (
+        <Button className="h-11 w-full" type="submit" disabled={isEmailPending || isGooglePending || redirecting}>
+          {redirecting ? (
+            <>
+              <Spinner /> Opening your dashboard...
+            </>
+          ) : isEmailPending ? (
             <>
               <Spinner /> Signing in...
             </>
