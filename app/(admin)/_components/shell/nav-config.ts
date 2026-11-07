@@ -1,8 +1,12 @@
 import {
   Activity,
+  ArrowLeftRight,
   BookOpenCheck,
   CalendarClock,
+  Flag,
   Inbox,
+  Library,
+  MessagesSquare,
   LayoutDashboard,
   ScrollText,
   ShieldCheck,
@@ -38,8 +42,17 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: "Peer-to-peer",
     items: [
-      { href: "/admin/peer/offers", label: "Skill offers", icon: BookOpenCheck },
+      { href: "/admin/peer/listings", label: "Skill listings", icon: BookOpenCheck },
+      { href: "/admin/peer/swaps", label: "Swap requests", icon: ArrowLeftRight },
       { href: "/admin/peer/sessions", label: "Swap sessions", icon: CalendarClock },
+      { href: "/admin/peer/catalog", label: "Skill catalog", icon: Library },
+    ],
+  },
+  {
+    title: "Trust and safety",
+    items: [
+      { href: "/admin/safety/reports", label: "Reports", icon: Flag },
+      { href: "/admin/safety/chats", label: "Conversations", icon: MessagesSquare },
     ],
   },
   {

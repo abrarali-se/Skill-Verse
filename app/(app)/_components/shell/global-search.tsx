@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { appFetch } from "@/lib/app-api";
 import type { SkillCatalog, SkillListing } from "@/lib/skills";
 import { cn } from "@/lib/utils";
-import { fetchRooms, type SwapRoom } from "../messages/sample-data";
+import type { ExploreItem } from "@/lib/swaps";
 import { NAV_SECTIONS } from "./nav-config";
 
 interface SearchItem {
@@ -26,7 +26,7 @@ interface SearchItem {
 interface SearchData {
   listings: SkillListing[];
   catalog: SkillCatalog["skills"];
-  rooms: SwapRoom[];
+  people: ExploreItem[];
 }
 
 const GROUP_LIMIT = 5;
@@ -38,8 +38,7 @@ const PAGES: SearchItem[] = NAV_SECTIONS.flatMap((section) => section.items)
   .map((item) => ({ id: `page-${item.href}`, group: "Pages", label: item.label, href: item.href, icon: item.icon, keywords: "account settings" }));
 
 const ACTIONS: SearchItem[] = [
-  { id: "action-teach", group: "Actions", label: "List a skill you can teach", href: "/skills/new?type=teach", icon: Plus, keywords: "add create offer" },
-  { id: "action-learn", group: "Actions", label: "List a skill you want to learn", href: "/skills/new?type=learn", icon: Plus, keywords: "add create request" },
+  { id: "action-post", group: "Actions", label: "Create a swap post", href: "/skills/new", icon: Plus, keywords: "add create offer request teach learn skill" },
 ];
 
 function buildItems(data: SearchData | null): SearchItem[] {
@@ -58,14 +57,14 @@ function buildItems(data: SearchData | null): SearchItem[] {
       icon: item.type === "teach" ? Sparkles : GraduationCap,
       keywords: item.category,
     })),
-    ...data.rooms.map((room) => ({
-      id: `room-${room.id}`,
-      group: "People and swaps",
-      label: room.partner.name,
-      hint: `${room.youTeach} and ${room.youLearn}`,
-      href: `/messages?room=${room.id}`,
+    ...[...new Map(data.people.map((item) => [item.person.id, item])).values()].map((item) => ({
+      id: `person-${item.person.id}`,
+      group: "People",
+      label: item.person.name,
+      hint: data.people.filter((other) => other.person.id === item.person.id).map((other) => other.skill.name).slice(0, 3).join(", "),
+      href: `/explore?person=${item.person.id}`,
       icon: MessagesSquare,
-      keywords: `${room.youTeach} ${room.youLearn}`,
+      keywords: data.people.filter((other) => other.person.id === item.person.id).map((other) => `${other.skill.name} ${other.skill.category}`).join(" "),
     })),
     ...PAGES,
     ...data.catalog
@@ -101,11 +100,11 @@ export function GlobalSearch() {
     if (loadStarted.current) return;
     loadStarted.current = true;
 
-    void Promise.allSettled([appFetch<SkillListing[]>("/api/me/skills"), appFetch<SkillCatalog>("/api/me/skills/catalog"), fetchRooms()]).then(([listings, catalog, rooms]) =>
+    void Promise.allSettled([appFetch<SkillListing[]>("/api/me/skills"), appFetch<SkillCatalog>("/api/me/skills/catalog"), appFetch<{ items: ExploreItem[] }>("/api/explore")]).then(([listings, catalog, people]) =>
       setData({
         listings: listings.status === "fulfilled" ? listings.value : [],
         catalog: catalog.status === "fulfilled" ? catalog.value.skills : [],
-        rooms: rooms.status === "fulfilled" ? rooms.value : [],
+        people: people.status === "fulfilled" ? people.value.items : [],
       }),
     );
   }, []);

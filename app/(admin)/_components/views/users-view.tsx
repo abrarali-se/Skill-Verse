@@ -36,7 +36,7 @@ function downloadCsv(users: User[]) {
 
 export function UsersView() {
   const load = useCallback(() => adminFetch<User[]>("/api/admin/users"), []);
-  const { data, error, loading } = useAdminData(load);
+  const { data, error, loading } = useAdminData(load, "/api/admin/users");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All");
   const [role, setRole] = useState("All");

@@ -255,7 +255,7 @@ export function PreferencesView() {
   const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
   const load = useCallback(() => appFetch<PreferencesInput>("/api/me/preferences"), []);
-  const { data, setData, error, loading } = useApiData(load);
+  const { data, setData, error, loading } = useApiData(load, "/api/me/preferences");
 
   async function save(change: Partial<PreferencesInput>) {
     if (!data) return;

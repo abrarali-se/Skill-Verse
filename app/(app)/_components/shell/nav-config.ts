@@ -1,6 +1,8 @@
 import {
+  ArrowLeftRight,
   Bot,
   BookOpenCheck,
+  Compass,
   CalendarClock,
   LayoutDashboard,
   MessagesSquare,
@@ -33,7 +35,9 @@ export const NAV_SECTIONS: NavSection[] = [
     title: "Skill Swap",
     items: [
       { href: "/skills", label: "My skills", icon: BookOpenCheck },
-      { href: "/matches", label: "Find matches", icon: Search, soon: true },
+      { href: "/matches", label: "Find matches", icon: Search },
+      { href: "/explore", label: "Explore", icon: Compass },
+      { href: "/swaps", label: "Swap requests", icon: ArrowLeftRight },
       { href: "/messages", label: "Messages", icon: MessagesSquare },
       { href: "/sessions", label: "Sessions", icon: CalendarClock, soon: true },
     ],

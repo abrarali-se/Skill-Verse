@@ -86,7 +86,7 @@ const QUICK_LINKS = [
 
 export function OverviewView() {
   const load = useCallback(() => adminFetch<Overview>("/api/admin/overview"), []);
-  const { data, error, loading } = useAdminData(load);
+  const { data, error, loading } = useAdminData(load, "/api/admin/overview");
   const totals = data?.totals;
 
   return (
@@ -108,9 +108,9 @@ export function OverviewView() {
             <StatCard icon={Activity} label="Active this week" note="Signed in during the last 7 days" value={totals.activeThisWeek} />
             <StatCard icon={MailCheck} label="Verified emails" note={`${totals.users - totals.verified} still unverified`} value={totals.verified} />
             <StatCard icon={UserX} label="Suspended" note="Can't sign in right now" tone={totals.suspended > 0 ? "danger" : undefined} value={totals.suspended} />
-            <StatCard icon={BookOpenCheck} label="Skill offers" note="Posted by users" value={totals.offers} />
-            <StatCard icon={CalendarClock} label="Swap sessions" note="Created between users" value={totals.sessions} />
-            <StatCard icon={Flag} label="Reports" note="Filed by users" tone={totals.reports > 0 ? "danger" : undefined} value={totals.reports} />
+            <StatCard icon={BookOpenCheck} label="Skill listings" note="Live offers and requests" value={totals.offers} />
+            <StatCard icon={CalendarClock} label="Active swaps" note="Accepted, in progress" value={totals.sessions} />
+            <StatCard icon={Flag} label="Open reports" note="Waiting for review" tone={totals.reports > 0 ? "danger" : undefined} value={totals.reports} />
             <StatCard icon={ShieldCheck} label="Administrators" note="With panel access" value={totals.admins} />
           </div>
 
