@@ -6,6 +6,7 @@ import { allowAuthRequest } from "@/lib/auth-rate-limit";
 import { MAX_LISTINGS_PER_USER } from "@/lib/skills";
 import { loadListings } from "@/lib/skills-server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { recordActivity } from "@/lib/user-activity";
 import { requireUser } from "@/lib/user-auth";
 import { createSkillSchema, type CreateSkillInput } from "@/schemas/skills";
 
@@ -101,6 +102,7 @@ export async function POST(request: Request) {
       throw error;
     }
 
+    await recordActivity(user.id, "Skills", "Created skill offer", `Added a ${body.data.type === "teach" ? "teaching" : "learning"} skill listing.`);
     return NextResponse.json({ id: data.id }, { status: 201 });
   } catch (error) {
     console.error("Failed to create skill listing.", error);

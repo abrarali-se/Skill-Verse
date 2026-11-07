@@ -33,8 +33,6 @@ export function ActivityLogsView() {
   return (
     <>
       <PageHeader description="What users are doing across Skill-Verse." title="Activity logs" />
-      <SampleNote />
-
       <Card>
         <div className="grid gap-3 border-b border-(--line) p-4 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-end">
           <label className="grid gap-1 text-[12.5px] font-semibold text-(--text-muted)">
