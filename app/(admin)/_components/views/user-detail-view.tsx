@@ -11,7 +11,7 @@ import { adminFetch, useAdminData } from "@/lib/admin-api";
 import { AUDIT_ACTIONS, hasAccess, userActionRefusal, type AuditAction } from "@/lib/admin-permissions";
 import { useAdmin } from "../shell/admin-context";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
-import { Avatar, Badge, Card, CardHeader, EmptyState, ErrorNote, formatDate, formatDateTime, RowsSkeleton, SampleNote, SegmentedTabs, StatusBadge } from "@/components/app-ui/primitives";
+import { Avatar, Badge, Card, CardHeader, EmptyState, ErrorNote, formatDate, formatDateTime, RowsSkeleton, SegmentedTabs, StatusBadge } from "@/components/app-ui/primitives";
 import type { UserDetails } from "../types";
 import { fetchUserActivity, type ActivityRow } from "../sample-data";
 
@@ -88,7 +88,6 @@ function ActivityTab({ userId }: { userId: string }) {
 
   return (
     <>
-      <SampleNote />
       <Card>
         <CardHeader description="What this user has done on Skill-Verse" title="Activity" />
         {loading && !data && <RowsSkeleton label="Loading activity" />}

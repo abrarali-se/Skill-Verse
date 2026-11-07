@@ -6,6 +6,7 @@ import { authErrorMessage } from "@/lib/auth-messages";
 import { allowAuthRequest, clientAddress } from "@/lib/auth-rate-limit";
 import { createClient } from "@/lib/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { recordActivity } from "@/lib/user-activity";
 import { REMEMBER_COOKIE, rememberCookieOptions } from "@/lib/supabase/session-cookies";
 
 const MAX_ATTEMPTS = 5;
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest) {
 
   const { data: account, error: accountError } = await service
     .from("user_auth_management")
-    .select("account_status, email_verified, providers")
+    .select("user_id, account_status, email_verified, providers")
     .eq("email", email)
     .maybeSingle();
 
@@ -98,6 +99,7 @@ export async function POST(request: NextRequest) {
       return failure(error.status ?? 500, error.code ?? "auth_error", authErrorMessage(error));
     }
 
+    await recordActivity(account.user_id, "Security", "Failed sign-in", "Incorrect email or password.");
     const { data: result, error: recordError } = await service.rpc("record_login_failure", {
       p_email: email,
       p_max_attempts: MAX_ATTEMPTS,
@@ -122,6 +124,7 @@ export async function POST(request: NextRequest) {
 
   const { error: clearError } = await service.rpc("clear_login_failures", { p_email: email });
   if (clearError) console.error("Unable to clear login failures.", clearError.message);
+  await recordActivity(data.user.id, "Security", "Signed in", "Signed in with email and password.");
 
   return NextResponse.json(
     { profileComplete: data.user.user_metadata?.profile_completed === true },
