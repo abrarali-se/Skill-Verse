@@ -7,7 +7,6 @@ import { MAX_LISTINGS_PER_USER } from "@/lib/skills";
 import { loadListings, validExchange } from "@/lib/skills-server";
 import { notifyNewMatches } from "@/lib/swap-server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { recordActivity } from "@/lib/user-activity";
 import { requireUser } from "@/lib/user-auth";
 import { createSkillSchema, type CreateSkillInput } from "@/schemas/skills";
 
