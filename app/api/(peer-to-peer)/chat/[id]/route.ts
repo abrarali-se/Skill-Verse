@@ -25,21 +25,28 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     let query = service.from("chat_messages").select(MESSAGE_COLUMNS).eq("conversation_id", conversation.id).order("created_at", { ascending: false }).limit(MESSAGE_PAGE_SIZE + 1);
     if (before.success) query = query.lt("created_at", before.data);
 
-    // Everything runs side by side. Opening a conversation also means its messages reached this person.
-    const [{ data, error }, [summary], pinned] = await Promise.all([
+    // Older pages only need messages. The first page also brings the summary and pins,
+    // and marks messages delivered. Everything runs side by side.
+    const older = before.success;
+    const [{ data, error }, summaries, pinned] = await Promise.all([
       query,
-      summarizeConversations(service, [conversation], user.id),
-      // Pins only matter for the first page.
-      before.success ? Promise.resolve([]) : pinnedMessages(service, conversation.id, user.id),
-      markReceipts(service, [conversation.id], user.id, false),
+      older ? Promise.resolve([]) : summarizeConversations(service, [conversation], user.id),
+      older ? Promise.resolve([]) : pinnedMessages(service, conversation.id, user.id),
+      older ? Promise.resolve() : markReceipts(service, [conversation.id], user.id, false),
     ]);
     if (error) throw error;
-    if (!summary) return NextResponse.json(NOT_FOUND, { status: 404 });
+    const summary = summaries[0];
+    if (!older && !summary) return NextResponse.json(NOT_FOUND, { status: 404 });
 
     const rows = (data ?? []) as MessageRow[];
-    const page = rows.slice(0, MESSAGE_PAGE_SIZE);
-    const hidden = await hiddenFor(service, user.id, [...page.map((row) => row.id), ...pinned.map((item) => item.id)]);
-    const messages = await withExtras(service, page.reverse().filter((row) => !hidden.has(row.id)), user.id);
+    const page = rows.slice(0, MESSAGE_PAGE_SIZE).reverse();
+    // Hidden messages and reactions are looked up together, in one round.
+    const [hidden, decorated] = await Promise.all([hiddenFor(service, user.id, [...page.map((row) => row.id), ...pinned.map((item) => item.id)]), withExtras(service, page, user.id)]);
+    const messages = decorated.filter((item) => !hidden.has(item.id));
+
+    if (older) {
+      return NextResponse.json({ messages, hasMore: rows.length > MESSAGE_PAGE_SIZE }, { headers: { "Cache-Control": "no-store" } });
+    }
 
     return NextResponse.json(
       {

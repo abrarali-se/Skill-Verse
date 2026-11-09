@@ -101,7 +101,8 @@ export const MAX_PINNED = 3;
 export const REACTIONS = ["👍", "❤️", "😂", "😮", "🙏", "🎉"] as const;
 
 export const MAX_MESSAGE_LENGTH = 2000;
-export const MESSAGE_PAGE_SIZE = 50;
+/** Messages per page. The newest page opens first; older ones load as you scroll up. */
+export const MESSAGE_PAGE_SIZE = 30;
 export const MAX_CHAT_IMAGE_BYTES = 5 * 1024 * 1024;
 export const CHAT_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 export const UPLOAD_URL = /^https:\/\/([a-z0-9-]+\.ufs\.sh|utfs\.io)\//i;

@@ -1,7 +1,7 @@
 "use client";
 
 import { generateReactHelpers } from "@uploadthing/react";
-import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, CalendarClock, CalendarPlus, CheckCircle2, ChevronDown, ChevronUp, Copy, Flag, Lock, MoreHorizontal, Pin, Search, Star, StarOff, Target, Trash2, UserRound, Video, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, Loader2, CalendarClock, CalendarPlus, CheckCircle2, ChevronDown, ChevronUp, Copy, Flag, Lock, MoreHorizontal, Pin, Search, Star, StarOff, Target, Trash2, UserRound, Video, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
@@ -43,6 +43,25 @@ const PHOTO_QUALITY = 0.85;
 
 /** Conversations opened in this tab. Coming back to one shows it at once, then it refreshes. */
 const threadCache = new Map<string, { messages: LocalMessage[]; hasMore: boolean; pinned: LocalMessage[] }>();
+const prefetching = new Set<string>();
+
+/**
+ * Starts loading a chat before it's opened, for example when the pointer moves over it
+ * in the list. Opening it then shows the messages at once.
+ */
+export function prefetchThread(id: string) {
+  if (threadCache.has(id) || prefetching.has(id)) return;
+  prefetching.add(id);
+  appFetch<ConversationDetail>(`/api/chat/${id}`)
+    .then((detail) => {
+      if (!threadCache.has(id)) threadCache.set(id, { messages: detail.messages, hasMore: detail.hasMore, pinned: detail.pinned ?? [] });
+    })
+    .catch(() => undefined)
+    .finally(() => prefetching.delete(id));
+}
+
+/** How close to the top, in pixels, before older messages start loading. */
+const LOAD_OLDER_AT_PX = 160;
 
 /** Shrinks big photos to a sensible size. GIFs and small images are sent as they are. */
 async function shrinkPhoto(file: File): Promise<File> {
@@ -428,6 +447,9 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
     const scroller = scrollerRef.current;
     if (!scroller) return;
 
+    // Like most chat apps, older messages load by themselves as you near the top.
+    if (scroller.scrollTop < LOAD_OLDER_AT_PX && hasMore && !loadingOlder) void loadOlder();
+
     const isAway = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight > AWAY_FROM_LATEST_PX;
     if (isAway === awayRef.current) return;
 
@@ -439,6 +461,15 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
     }
   }
 
+  // A short first page can leave no room to scroll, so nothing would trigger the next one.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || !hasMore || loadingOlder || !messages?.length) return;
+    if (scroller.scrollHeight <= scroller.clientHeight + LOAD_OLDER_AT_PX) void loadOlder();
+    // Checks after each page arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count, hasMore]);
+
   function jumpToLatest() {
     scrollerRef.current?.scrollTo({ top: scrollerRef.current.scrollHeight, behavior: "smooth" });
   }
@@ -449,7 +480,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
 
     setLoadingOlder(true);
     try {
-      const detail = await appFetch<ConversationDetail>(`/api/chat/${id}?before=${encodeURIComponent(oldest.createdAt)}`);
+      const detail = await appFetch<Pick<ConversationDetail, "messages" | "hasMore">>(`/api/chat/${id}?before=${encodeURIComponent(oldest.createdAt)}`);
       const scroller = scrollerRef.current;
       if (scroller) keepOffset.current = scroller.scrollHeight - scroller.scrollTop;
       setMessages((current) => merge(current ?? [], detail.messages));
@@ -983,9 +1014,18 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
                   <p className="mb-2 text-center text-xs text-(--text-muted)">Search covers the messages loaded so far. Load earlier messages to search further back.</p>
                 )}
                 {hasMore && (
-                  <div className="mb-3 flex justify-center">
-                    <Button disabled={loadingOlder} onClick={() => void loadOlder()} size="sm" type="button" variant="outline">{loadingOlder ? "Loading" : "Load earlier messages"}</Button>
+                  <div className="mb-3 flex h-8 justify-center">
+                    {loadingOlder ? (
+                      <span className="inline-flex items-center gap-2 rounded-full border border-(--line) bg-(--surface) px-3 py-1 text-xs font-semibold text-(--text-muted) shadow-(--shadow-sm)">
+                        <Loader2 className="animate-spin" size={13} /> Loading earlier messages
+                      </span>
+                    ) : (
+                      <Button onClick={() => void loadOlder()} size="xs" type="button" variant="ghost">Load earlier messages</Button>
+                    )}
                   </div>
+                )}
+                {!hasMore && messages.length > 0 && (
+                  <p className="mb-3 text-center text-[11.5px] text-(--text-subtle)">This is the start of your chat with {firstName}.</p>
                 )}
 
                 {messages.length === 0 && (

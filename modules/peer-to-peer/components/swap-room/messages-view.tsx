@@ -15,7 +15,7 @@ import { useChatInbox } from "@/shared/chat/chat-inbox";
 import { MAX_PINNED_CHATS, toggleMutedChat, togglePinnedChat, useChatPrefs } from "@/shared/chat/chat-prefs";
 import { PersonAvatar } from "@/modules/peer-to-peer/components/people/person-bits";
 import { formatTime } from "@/shared/chat/chat-parts";
-import { ChatThread } from "./chat-thread";
+import { ChatThread, prefetchThread } from "./chat-thread";
 
 function listTime(value: string) {
   const date = new Date(value);
@@ -95,6 +95,9 @@ function ConversationItem({ item, active, pinned, muted, draft, onSelect }: { it
         aria-current={active ? "true" : undefined}
         className={cn("relative flex w-full items-center gap-3 rounded-lg p-2.5 pr-9 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary-solid)", !active && "hover:bg-(--surface-2)")}
         onClick={onSelect}
+        // Starts loading the chat while the pointer is on its way to clicking it.
+        onFocus={() => prefetchThread(item.id)}
+        onPointerEnter={() => prefetchThread(item.id)}
         type="button"
       >
         {active && <motion.span className="absolute inset-0 rounded-lg bg-(--primary-soft)" layoutId="conversation-active" transition={{ type: "spring", stiffness: 420, damping: 38 }} />}
