@@ -1,4 +1,4 @@
-import { VerifyLinkForm } from "../_components/verify-link";
+import { VerifyLinkForm } from "@/shared/auth/components/verify-link";
 
 export default function VerifyLinkPage() {
     return (

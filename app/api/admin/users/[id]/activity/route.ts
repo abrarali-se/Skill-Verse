@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdmin } from "@/modules/admin/server/admin-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { ActivityCategory } from "@/lib/user-activity";
+import type { ActivityCategory } from "@/shared/activity/user-activity";
 
 type ActivityLogRow = {
   id: string;

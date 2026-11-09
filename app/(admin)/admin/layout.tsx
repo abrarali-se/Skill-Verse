@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { getAdminProfile } from "@/lib/admin-auth";
-import { AdminLogin } from "../_components/admin-login";
-import { AdminProvider } from "../_components/shell/admin-context";
-import { AdminShell } from "../_components/shell/admin-shell";
+import { getAdminProfile } from "@/modules/admin/server/admin-auth";
+import { AdminLogin } from "@/modules/admin/components/admin-login";
+import { AdminProvider } from "@/modules/admin/components/shell/admin-context";
+import { AdminShell } from "@/modules/admin/components/shell/admin-shell";
 
 export const metadata: Metadata = {
   title: { default: "Admin | Skill-Verse", template: "%s | Skill-Verse Admin" },

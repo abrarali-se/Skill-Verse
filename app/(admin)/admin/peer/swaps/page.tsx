@@ -1,4 +1,4 @@
-import { SwapsAdminView } from "@/app/(admin)/_components/views/swaps-admin-view";
+import { SwapsAdminView } from "@/modules/admin/components/views/swaps-admin-view";
 
 export const metadata = { title: "Swap requests" };
 

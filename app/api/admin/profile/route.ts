@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 
-import { getAdminProfile, requireAdmin } from "@/lib/admin-auth";
+import { getAdminProfile, requireAdmin } from "@/modules/admin/server/admin-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const updateSchema = z.object({

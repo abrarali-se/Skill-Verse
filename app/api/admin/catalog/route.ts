@@ -3,10 +3,10 @@ import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import * as z from "zod";
 
-import { requireAdmin } from "@/lib/admin-auth";
-import { LOG_WARNING, writeAdminLog } from "@/lib/admin-log";
-import type { AdminCatalog } from "@/lib/admin-moderation";
-import { nameTaken, slugify } from "@/lib/admin-moderation-server";
+import { requireAdmin } from "@/modules/admin/server/admin-auth";
+import { LOG_WARNING, writeAdminLog } from "@/modules/admin/server/admin-log";
+import type { AdminCatalog } from "@/modules/admin/lib/moderation";
+import { nameTaken, slugify } from "@/modules/admin/server/moderation";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const nameField = z.string().trim().min(2, "Use at least 2 characters.").max(60, "Use 60 characters or fewer.");

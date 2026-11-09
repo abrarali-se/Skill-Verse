@@ -1,4 +1,4 @@
-import { NotificationsView } from "@/app/(admin)/_components/views/notifications-view";
+import { NotificationsView } from "@/modules/admin/components/views/notifications-view";
 
 export const metadata = { title: "Notifications" };
 

@@ -3,7 +3,7 @@
 import * as React from "react"
 import { ThemeProvider as NextThemesProvider } from "next-themes"
 
-import { createClient } from "@/lib/client"
+import { createClient } from "@/lib/supabase/client"
 import { THEME_METADATA_KEY } from "@/lib/theme/themes"
 import { setActiveTheme } from "@/lib/theme/use-app-theme"
 

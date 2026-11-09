@@ -1,0 +1,98 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
+/**
+ * Small per-device chat settings: unsent drafts, pinned chats and muted chats.
+ * They live in this browser only, like most chat apps keep drafts.
+ * Storage can be blocked, so every read and write is allowed to fail quietly.
+ */
+
+const DRAFTS_KEY = "sv-chat-drafts";
+const PINNED_KEY = "sv-chat-pinned";
+const MUTED_KEY = "sv-chat-muted";
+const CHANGED = "sv-chat-prefs";
+const MAX_PINNED_CHATS = 5;
+
+type Drafts = Record<string, string>;
+
+function read<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function write(key: string, value: unknown) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Blocked storage: the setting lasts until the page reloads.
+  }
+  snapshot = null;
+  window.dispatchEvent(new Event(CHANGED));
+}
+
+interface ChatPrefs {
+  drafts: Drafts;
+  pinned: string[];
+  muted: string[];
+}
+
+const EMPTY: ChatPrefs = { drafts: {}, pinned: [], muted: [] };
+let snapshot: ChatPrefs | null = null;
+
+function getSnapshot(): ChatPrefs {
+  snapshot ??= { drafts: read<Drafts>(DRAFTS_KEY, {}), pinned: read<string[]>(PINNED_KEY, []), muted: read<string[]>(MUTED_KEY, []) };
+  return snapshot;
+}
+
+function subscribe(onChange: () => void) {
+  const handle = () => {
+    snapshot = null;
+    onChange();
+  };
+  window.addEventListener(CHANGED, handle);
+  window.addEventListener("storage", handle);
+  return () => {
+    window.removeEventListener(CHANGED, handle);
+    window.removeEventListener("storage", handle);
+  };
+}
+
+export function useChatPrefs() {
+  return useSyncExternalStore(subscribe, getSnapshot, () => EMPTY);
+}
+
+export function readDraft(conversationId: string) {
+  return getSnapshot().drafts[conversationId] ?? "";
+}
+
+export function saveDraft(conversationId: string, text: string) {
+  const drafts = { ...getSnapshot().drafts };
+  if (text.trim()) drafts[conversationId] = text.slice(0, 2000);
+  else delete drafts[conversationId];
+  write(DRAFTS_KEY, drafts);
+}
+
+export function togglePinnedChat(conversationId: string) {
+  const pinned = getSnapshot().pinned;
+  const next = pinned.includes(conversationId) ? pinned.filter((id) => id !== conversationId) : [conversationId, ...pinned].slice(0, MAX_PINNED_CHATS);
+  write(PINNED_KEY, next);
+  return next.includes(conversationId);
+}
+
+export function toggleMutedChat(conversationId: string) {
+  const muted = getSnapshot().muted;
+  const next = muted.includes(conversationId) ? muted.filter((id) => id !== conversationId) : [...muted, conversationId];
+  write(MUTED_KEY, next);
+  return next.includes(conversationId);
+}
+
+export function isMutedChat(conversationId: string) {
+  return getSnapshot().muted.includes(conversationId);
+}
+
+export { MAX_PINNED_CHATS };
