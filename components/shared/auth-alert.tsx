@@ -1,13 +1,15 @@
 import { CheckCircle2, CircleAlert, Info, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
+import { cn } from "@/lib/utils";
+
 export type AuthAlertTone = "error" | "warning" | "success" | "info";
 
-const ICONS = {
-  error: CircleAlert,
-  warning: TriangleAlert,
-  success: CheckCircle2,
-  info: Info,
+const TONES = {
+  error: { icon: CircleAlert, className: "border-(--danger-line) bg-(--danger-soft) text-(--danger)" },
+  warning: { icon: TriangleAlert, className: "border-(--warning-line) bg-(--warning-soft) text-(--warning)" },
+  success: { icon: CheckCircle2, className: "border-(--success-line) bg-(--success-soft) text-(--success)" },
+  info: { icon: Info, className: "border-(--info-line) bg-(--info-soft) text-(--info)" },
 };
 
 export interface AuthAlertProps {
@@ -17,14 +19,28 @@ export interface AuthAlertProps {
 }
 
 export function AuthAlert({ tone, message, action }: AuthAlertProps) {
-  const Icon = ICONS[tone];
+  const { icon: Icon, className } = TONES[tone];
 
   return (
-    <div className="au-alert" data-tone={tone} role={tone === "error" || tone === "warning" ? "alert" : "status"} key={message}>
-      <Icon size={17} />
-      <p>
+    <div
+      className={cn(
+        "flex animate-in items-start gap-2.5 rounded-lg border px-3.5 py-3 text-[13.5px] leading-snug duration-200 fade-in slide-in-from-top-1",
+        className,
+      )}
+      key={message}
+      role={tone === "error" || tone === "warning" ? "alert" : "status"}
+    >
+      <Icon className="mt-px shrink-0" size={16} />
+      <p className="min-w-0 wrap-anywhere">
         {message}
-        {action && <>{" "}<Link className="au-link" href={action.href}>{action.label}</Link></>}
+        {action && (
+          <>
+            {" "}
+            <Link className="font-semibold underline underline-offset-2" href={action.href}>
+              {action.label}
+            </Link>
+          </>
+        )}
       </p>
     </div>
   );

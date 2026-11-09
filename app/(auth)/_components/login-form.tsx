@@ -9,6 +9,7 @@ import { ArrowRight, Mail } from "lucide-react";
 
 import { AuthAlert, type AuthAlertProps } from "@/components/shared/auth-alert";
 import { AuthButton } from "@/components/shared/auth-button";
+import { authLinkClass } from "@/components/shared/auth-link";
 import { Divider } from "@/components/shared/divider";
 import { FormInput, FormPassword } from "@/components/shared";
 import { GoogleIcon } from "@/components/shared/google-icon";
@@ -28,6 +29,8 @@ export default function LoginForm() {
   const searchParams = useSearchParams();
   const [isGooglePending, setIsGooglePending] = useState(false);
   const [remember, setRemember] = useState(false);
+  // Stays on after a successful sign-in, so the button keeps showing progress while the dashboard opens.
+  const [redirecting, setRedirecting] = useState(false);
   const [alert, setAlert] = useState<AuthAlertProps | null>(() => {
     const notice = LOGIN_NOTICES[searchParams?.get("error") ?? searchParams?.get("notice") ?? ""];
     return notice ?? null;
@@ -77,10 +80,10 @@ export default function LoginForm() {
         return;
       }
 
-      const next = safeNextPath(searchParams?.get("next"), "/skill-swap");
-      const destination = result.profileComplete ? (next === "/" ? "/skill-swap" : next) : "/profile/complete";
+      const next = safeNextPath(searchParams?.get("next"), "/dashboard");
 
-      hardNavigate(destination);
+      setRedirecting(true);
+      hardNavigate(next === "/" ? "/dashboard" : next);
     } catch (error) {
       setAlert({ tone: "error", message: authErrorMessage(error, "We couldn't sign you in. Please try again.") });
     }
@@ -93,7 +96,7 @@ export default function LoginForm() {
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/callback?next=/skill-swap`,
+        redirectTo: `${window.location.origin}/callback?next=/dashboard`,
       },
     });
 
@@ -104,10 +107,10 @@ export default function LoginForm() {
   }
 
   return (
-    <form className="au-form" onSubmit={handleSubmit(onSubmit)}>
+    <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
       {alert && <AuthAlert {...alert} />}
 
-      <FieldGroup>
+      <FieldGroup className="gap-4">
         <FormInput
           control={control}
           name="email"
@@ -127,26 +130,30 @@ export default function LoginForm() {
         />
       </FieldGroup>
 
-      <div className="au-row">
-        <div className="au-check">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
           <Checkbox id="remember" checked={remember} onCheckedChange={(value) => setRemember(value === true)} />
-          <Label htmlFor="remember">Remember me for 30 days</Label>
+          <Label className="text-[13.5px] font-medium text-(--text-muted)" htmlFor="remember">Remember me for 30 days</Label>
         </div>
 
-        <Link href="/forgot-password" className="au-link">
+        <Link href="/forgot-password" className={`${authLinkClass} text-[13.5px]`}>
           Forgot password?
         </Link>
       </div>
 
       <Field className="gap-2">
-        <Button type="submit" disabled={isEmailPending || isGooglePending}>
-          {isEmailPending ? (
+        <Button className="h-11 w-full" type="submit" disabled={isEmailPending || isGooglePending || redirecting}>
+          {redirecting ? (
+            <>
+              <Spinner /> Opening your dashboard...
+            </>
+          ) : isEmailPending ? (
             <>
               <Spinner /> Signing in...
             </>
           ) : (
             <>
-              Sign in <ArrowRight />
+              Sign in <ArrowRight className="transition-transform duration-200 group-hover/button:translate-x-0.5" />
             </>
           )}
         </Button>
@@ -164,12 +171,6 @@ export default function LoginForm() {
         Continue with Google
       </AuthButton>
 
-      <p className="au-foot">
-        New to Skill-Verse?{" "}
-        <Link href="/signup" className="au-link">
-          Create account
-        </Link>
-      </p>
     </form>
   );
 }

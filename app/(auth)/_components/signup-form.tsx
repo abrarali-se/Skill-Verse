@@ -2,6 +2,8 @@
 
 import { AuthAlert } from "@/components/shared/auth-alert";
 import { AuthButton } from "@/components/shared/auth-button";
+import { authLinkClass } from "@/components/shared/auth-link";
+import { cn } from "@/lib/utils";
 import { PasswordRules } from "@/components/shared/password-rules";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
@@ -115,39 +117,35 @@ export function SignupForm() {
       return;
     }
 
-    const supabase = createClient();
     const normalizedEmail = data.email.trim().toLowerCase();
 
     try {
-      const { data: authData, error } = await supabase.auth.signUp({
-        email: normalizedEmail,
-        password: data.password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/confirm?next=${encodeURIComponent("/profile/complete")}`,
-          data: {
-            full_name: `${data.firstName} ${data.lastName}`.trim(),
-          },
-        },
+      const response = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
       });
-      if (error) throw error;
-
-      // Supabase returns a user with no identities when the email is already registered.
-      if (authData.user && authData.user.identities?.length === 0) {
-        setEmailCheck({ status: "email_exists", message: "An account with this email already exists." });
-        setCheckedEmail(normalizedEmail);
-        setFormError("An account with this email already exists. Please sign in instead.");
-        return;
+      const result = await response.json().catch(() => null) as { error?: string; email?: string; hasSession?: boolean } | null;
+      if (!response.ok) {
+        if (response.status === 409) {
+          setEmailCheck({ status: "email_exists", message: result?.error ?? "An account with this email already exists." });
+          setCheckedEmail(normalizedEmail);
+          setFormError("An account with this email already exists. Please sign in instead.");
+          return;
+        }
+        throw new Error(result?.error ?? "Your account couldn't be created. Please try again.");
       }
 
+      const hasSession = result?.hasSession === true;
       toast.success(
-        authData.session
-          ? "Account created. Complete your profile."
+        hasSession
+          ? "Account created. Welcome to Skill-Verse."
           : "Account created. Check your inbox to verify your email.",
       );
       router.push(
-        authData.session
-          ? "/profile/complete"
-          : `/signup-success?email=${encodeURIComponent(normalizedEmail)}`,
+        hasSession
+          ? "/dashboard"
+          : `/signup-success?email=${encodeURIComponent(result?.email ?? normalizedEmail)}`,
       );
     } catch (error) {
       setFormError(authErrorMessage(error, "Your account couldn't be created. Please try again."));
@@ -161,7 +159,7 @@ export function SignupForm() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/callback?next=/profile/complete`,
+        redirectTo: `${window.location.origin}/callback?next=/dashboard`,
       },
     });
 
@@ -172,10 +170,10 @@ export function SignupForm() {
   }
 
   return (
-    <form className="au-form" onSubmit={handleSubmit(onSubmit)}>
+    <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
       {formError && <AuthAlert tone="error" message={formError} />}
-      <FieldGroup>
-        <div className="au-name-fields">
+      <FieldGroup className="gap-4">
+        <div className="grid gap-3 min-[420px]:grid-cols-2">
           <FormInput
             control={control}
             name="firstName"
@@ -206,23 +204,25 @@ export function SignupForm() {
             isCheckingEmail ? (
               <LoaderCircle className="animate-spin" />
             ) : currentEmailCheck?.status === "available" ? (
-              <CheckCircle2 className="au-icon-success" />
+              <CheckCircle2 className="text-(--success)" />
             ) : currentEmailCheck && currentEmailCheck.status !== "available" ? (
-              <CircleAlert className="au-icon-danger" />
+              <CircleAlert className="text-(--danger)" />
             ) : undefined
           }
           autoComplete="email"
         />
         {currentEmailCheck && (
           <p
-            className="au-email-status"
-            data-available={currentEmailCheck.status === "available"}
+            className={cn(
+              "-mt-2.5 animate-in text-[12.5px] duration-200 fade-in slide-in-from-top-1",
+              currentEmailCheck.status === "available" ? "text-(--success)" : "text-(--danger)",
+            )}
             role={currentEmailCheck.status === "available" ? undefined : "alert"}
           >
             {currentEmailCheck.message}{" "}
             {currentEmailCheck.status !== "available" && (
               <Link
-                className="au-link"
+                className="font-semibold underline underline-offset-2"
                 href={
                   currentEmailCheck.status === "unverified_exists"
                     ? `/signup-success?email=${encodeURIComponent(email.trim().toLowerCase())}`
@@ -248,16 +248,16 @@ export function SignupForm() {
       </FieldGroup>
 
       <Field>
-        <div className="au-check au-check-top">
+        <div className="flex items-start gap-2.5">
           <Checkbox id="accept-terms" required />
-          <Label htmlFor="accept-terms">
+          <Label className="block text-[13.5px] leading-snug font-medium text-(--text-muted)" htmlFor="accept-terms">
             <span>
             I agree to the{" "}
             <Link
               href="/terms"
               target="_blank"
               rel="noopener noreferrer"
-              className="au-link"
+              className={authLinkClass}
             >
               Terms of Service
             </Link>{" "}
@@ -266,7 +266,7 @@ export function SignupForm() {
               href="/privacy"
               target="_blank"
               rel="noopener noreferrer"
-              className="au-link"
+              className={authLinkClass}
             >
               Privacy Policy.
             </Link>
@@ -277,6 +277,7 @@ export function SignupForm() {
 
       <Field>
         <Button
+          className="h-11 w-full"
           type="submit"
           disabled={isPending || isCheckingEmail || currentEmailCheck?.status !== "available"}
         >
@@ -286,7 +287,7 @@ export function SignupForm() {
             </>
           ) : (
             <>
-              Create account <ArrowRight />
+              Create account <ArrowRight className="transition-transform duration-200 group-hover/button:translate-x-0.5" />
             </>
           )}
         </Button>
@@ -303,15 +304,6 @@ export function SignupForm() {
         <GoogleIcon />
         Continue with Google
       </AuthButton>
-      <p className="au-foot">
-        Already have an account?{" "}
-        <Link
-          href="/login"
-          className="au-link"
-        >
-          Sign in
-        </Link>
-      </p>
     </form>
   );
 }

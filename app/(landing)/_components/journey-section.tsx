@@ -51,19 +51,6 @@ export function JourneySection() {
           },
         });
       });
-
-      // Parallax: each figure drifts a little further than the one before it.
-      gsap.utils.toArray<HTMLElement>("[data-stat]").forEach((element, index) => {
-        gsap.fromTo(
-          element,
-          { y: 26 + index * 22 },
-          {
-            y: -8 - index * 12,
-            ease: "none",
-            scrollTrigger: { trigger: element, start: "top bottom", end: "bottom top", scrub: 0.6 },
-          },
-        );
-      });
     }, rootRef);
 
     return () => context.revert();
@@ -84,20 +71,31 @@ export function JourneySection() {
           title="Degrees prove theory. Employers hire capability."
         />
 
-        <div className="mt-14 grid gap-4 sm:grid-cols-3">
-          {gapStats.map((stat) => (
+        <Reveal className="mt-14 grid overflow-hidden rounded-xl border border-(--line) bg-(--bg) sm:grid-cols-3">
+          {gapStats.map((stat, index) => (
             <div
-              className="rounded-3xl border border-(--line) bg-(--bg) p-7 transition-colors duration-300 hover:border-(--primary-soft-line)"
-              data-stat
+              className={cn(
+                "group p-7 transition-colors duration-300 hover:bg-(--surface-2) lg:p-9",
+                index > 0 && "border-t border-(--line) sm:border-t-0 sm:border-l",
+              )}
               key={stat.label}
             >
-              <p className="font-heading text-[clamp(2.6rem,5vw,4rem)] leading-none font-extrabold tracking-tight text-(--primary-text)">
-                <CountUp {...stat} />
+              <p className="font-heading text-[clamp(2.4rem,4.4vw,3.5rem)] leading-none font-extrabold tracking-tight text-(--primary-text)">
+                <CountUp decimals={stat.decimals} suffix={stat.suffix} value={stat.value} />
               </p>
-              <p className="mt-3 text-[15px] leading-snug text-(--text-muted)">{stat.label}</p>
+              <p className="mt-3 min-h-11 text-[15px] leading-snug text-(--text-muted)">{stat.label}</p>
+              <div aria-hidden="true" className="mt-5 h-1 overflow-hidden rounded-full bg-(--surface-3)">
+                <motion.div
+                  className="h-full rounded-full bg-(--primary-solid)"
+                  initial={{ width: 0 }}
+                  transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+                  viewport={{ once: true, amount: 0.8 }}
+                  whileInView={{ width: stat.bar === null ? "100%" : `${stat.bar}%` }}
+                />
+              </div>
             </div>
           ))}
-        </div>
+        </Reveal>
         <p className="mt-10 text-center text-[13px] text-(--text-subtle)">
           Pakistan&apos;s IT/CS graduate market. Source: P@SHA, 2025-26, as cited in the Skill-Verse project proposal.
         </p>
@@ -112,7 +110,7 @@ export function JourneySection() {
               title="Ten weeks. Four modules. One profile."
             />
 
-            <div className="sticky top-20 z-10 rounded-3xl border border-(--line) bg-(--surface) p-4 shadow-(--shadow-lg) sm:p-6 lg:static lg:mt-8">
+            <div className="sticky top-20 z-10 rounded-xl border border-(--line) bg-(--surface) p-4 shadow-(--shadow-lg) sm:p-6 lg:static lg:mt-8">
               <div className="flex items-center gap-4 sm:gap-6">
                 <div className="relative size-22 shrink-0 sm:size-36">
                   <svg aria-hidden="true" className="size-full -rotate-90" viewBox="0 0 136 136">
@@ -151,7 +149,7 @@ export function JourneySection() {
                       {journey.slice(0, step + 1).map(({ proof }) => (
                         <motion.span
                           animate={{ opacity: 1, scale: 1 }}
-                          className="inline-flex items-center gap-1 rounded-full bg-(--primary-soft) px-2.5 py-1 text-[11px] font-bold text-(--on-primary-soft) sm:text-xs"
+                          className="inline-flex items-center gap-1 rounded-md bg-(--primary-soft) px-2.5 py-1 text-[11px] font-bold text-(--on-primary-soft) sm:text-xs"
                           exit={{ opacity: 0, scale: 0.8 }}
                           initial={{ opacity: 0, scale: 0.8 }}
                           key={proof}
@@ -178,14 +176,14 @@ export function JourneySection() {
                 <li className="lg:flex lg:min-h-[68svh] lg:items-center" data-journey-step key={when}>
                   <div
                     className={cn(
-                      "rounded-3xl border p-6 transition-all duration-500 sm:p-8",
+                      "rounded-xl border p-6 transition-all duration-500 sm:p-8",
                       active
                         ? "border-(--primary-soft-line) bg-(--bg) opacity-100 shadow-(--shadow-md)"
                         : "border-transparent opacity-45",
                     )}
                   >
                     <p className="flex items-center gap-2.5 text-sm font-bold text-(--primary-text)">
-                      <span className="grid size-9 place-items-center rounded-xl bg-(--primary-soft) text-(--on-primary-soft)">
+                      <span className="grid size-9 place-items-center rounded-lg bg-(--primary-soft) text-(--on-primary-soft)">
                         <Icon size={17} />
                       </span>
                       {when} · {details.label}

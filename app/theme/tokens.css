@@ -124,7 +124,7 @@
   --sidebar-border: var(--line);
   --sidebar-ring: var(--primary-solid);
 
-  --radius: 0.75rem;
+  --radius: 0.5rem;
 }
 
 .dark {

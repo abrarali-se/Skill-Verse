@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowRight, Check, Mail } from "lucide-react";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { authLinkClass } from "@/components/shared/auth-link";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { authErrorMessage } from "@/lib/auth-messages";
@@ -12,10 +13,10 @@ import { createClient } from "@/lib/client";
 
 const RESEND_COOLDOWN = 30;
 
-const STEPS = [
-  "Open the email from Skill-Verse",
-  "Select the verification link",
-  "Come back and sign in",
+const INBOXES = [
+  { label: "Gmail", href: "https://mail.google.com" },
+  { label: "Outlook", href: "https://outlook.live.com/mail" },
+  { label: "Yahoo", href: "https://mail.yahoo.com" },
 ];
 
 export function VerifyLinkForm() {
@@ -56,34 +57,38 @@ export function VerifyLinkForm() {
   }
 
   return (
-    <div className="au-verify">
-      <div aria-hidden="true" className="au-verify-mark">
-        <i />
-        <span><Mail size={30} /></span>
-        <b><Check size={13} strokeWidth={3} /></b>
+    <div className="grid gap-4">
+      {email && (
+        <p className="rounded-lg border border-(--line) bg-(--surface) px-3.5 py-3 text-sm wrap-anywhere text-(--text-muted)">
+          Sent to <strong className="font-semibold text-(--text)">{email}</strong>
+        </p>
+      )}
+
+      <div>
+        <p className="mb-2 text-[13.5px] font-semibold">Open your inbox</p>
+        <div className="grid grid-cols-3 gap-2">
+          {INBOXES.map(({ label, href }) => (
+            <Button asChild key={label} variant="outline">
+              <a href={href} rel="noreferrer" target="_blank">
+                {label}
+                <ExternalLink className="size-3.5 text-(--text-subtle)" />
+              </a>
+            </Button>
+          ))}
+        </div>
       </div>
 
-      {email && <p className="au-verify-email">Sent to <strong>{email}</strong></p>}
-
-      <ol className="au-verify-steps">
-        {STEPS.map((step, index) => (
-          <li key={step} style={{ animationDelay: `${index * 80}ms` }}>
-            <b>{index + 1}</b>
-            {step}
-          </li>
-        ))}
-      </ol>
-
-      <div className="au-stack">
-        <Button onClick={() => router.push("/login")}>
-          I&apos;ve verified my email <ArrowRight size={16} />
+      <div className="grid gap-2.5">
+        <Button className="h-11" onClick={() => router.push("/login")}>
+          I&apos;ve verified my email <ArrowRight className="transition-transform duration-200 group-hover/button:translate-x-0.5" />
         </Button>
 
         <Button
+          className="h-11"
+          disabled={isResending || cooldown > 0}
+          onClick={() => void resendVerification()}
           type="button"
           variant="outline"
-          onClick={() => void resendVerification()}
-          disabled={isResending || cooldown > 0}
         >
           {isResending && <Spinner />}
           {isResending
@@ -94,9 +99,9 @@ export function VerifyLinkForm() {
         </Button>
       </div>
 
-      <p className="au-foot">
+      <p className="text-center text-sm text-(--text-muted)">
         Wrong email?{" "}
-        <button type="button" className="au-link" onClick={() => router.push("/signup")}>
+        <button className={authLinkClass} onClick={() => router.push("/signup")} type="button">
           Change it
         </button>
       </p>

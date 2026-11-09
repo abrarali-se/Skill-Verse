@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 
-import { refuseUserAction, requireAdmin } from "@/lib/admin-auth";
-import { LOG_WARNING, writeAdminLog } from "@/lib/admin-log";
+import { initialsFor, isRootEmail, refuseUserAction, requireAdmin } from "@/lib/admin-auth";
+import { getAuditRows, LOG_WARNING, writeAdminLog } from "@/lib/admin-log";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 async function deleteRows(table: string, column: string, ids: string[]) {
@@ -12,6 +12,55 @@ async function deleteRows(table: string, column: string, ids: string[]) {
 }
 
 const bodySchema = z.object({ reason: z.string().trim().min(3).max(500) });
+
+export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+    const actor = await requireAdmin("viewer");
+    if (actor instanceof NextResponse) return actor;
+
+    const parsedId = z.uuid().safeParse((await context.params).id);
+    if (!parsedId.success) return NextResponse.json({ error: "A valid user ID is required." }, { status: 400 });
+    const id = parsedId.data;
+
+    const service = createAdminClient();
+    const { data: auth, error: authError } = await service.auth.admin.getUserById(id);
+    if (authError || !auth.user) return NextResponse.json({ error: "This user was not found." }, { status: 404 });
+
+    const [{ data: profile }, { data: skills, error: skillsError }, { count: offers }, { count: sessions }] = await Promise.all([
+        service.from("profiles").select("display_name, username, bio, avatar_url, role, trust_score, is_banned").eq("id", id).maybeSingle(),
+        service.from("user_skills").select("type, skills(name)").eq("user_id", id).is("archived_at", null),
+        service.from("user_skills").select("id", { count: "exact", head: true }).eq("user_id", id).is("archived_at", null),
+        service.from("swap_requests").select("id", { count: "exact", head: true }).eq("status", "accepted").or(`sender_id.eq.${id},receiver_id.eq.${id}`),
+    ]);
+    if (skillsError) console.error("Failed to load user skills.", skillsError.message);
+
+    const user = auth.user;
+    const name = profile?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || "Unnamed user";
+    const skillNames = (type: string) => ((skills ?? []) as unknown as { type: string; skills: { name: string } | null }[])
+        .filter((row) => row.type === type && row.skills)
+        .map((row) => row.skills!.name);
+
+    return NextResponse.json({
+        id,
+        name,
+        email: user.email ?? "",
+        username: profile?.username ?? null,
+        bio: profile?.bio ?? null,
+        initials: initialsFor(name),
+        avatarUrl: profile?.avatar_url ?? user.user_metadata?.avatar_url ?? null,
+        role: profile?.role === "admin" ? "Admin" : "User",
+        isRoot: isRootEmail(user.email),
+        status: profile?.is_banned ? "Suspended" : "Active",
+        verified: Boolean(user.email_confirmed_at),
+        providers: user.app_metadata?.providers ?? [],
+        profileComplete: user.user_metadata?.profile_completed === true,
+        trust: Number(profile?.trust_score ?? 0),
+        joinedAt: user.created_at,
+        lastSignInAt: user.last_sign_in_at ?? null,
+        skills: { teach: skillNames("teach"), learn: skillNames("learn") },
+        counts: { offers: offers ?? 0, sessions: sessions ?? 0 },
+        history: await getAuditRows({ limit: 30, targetUserId: id }).catch(() => []),
+    }, { headers: { "Cache-Control": "no-store" } });
+}
 
 export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
     const actor = await requireAdmin("editor");
@@ -48,6 +97,13 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
         await deleteRows("chat_messages", "conversation_id", conversations.map((conversation) => conversation.id));
         await deleteRows("ratings", "session_id", sessionIds);
         await deleteRows("chat_conversations", "session_id", sessionIds);
+        const { data: ownChats, error: ownChatsError } = await serviceClient
+            .from("chat_conversations")
+            .select("id")
+            .or(`user_a_id.eq.${id},user_b_id.eq.${id}`);
+        if (ownChatsError) throw ownChatsError;
+        await deleteRows("chat_messages", "conversation_id", ownChats.map((chat) => chat.id));
+        await deleteRows("chat_conversations", "id", ownChats.map((chat) => chat.id));
         await deleteRows("swap_sessions", "id", sessionIds);
         await deleteRows("swap_requests", "id", requestIds);
         await deleteRows("swap_requests", "sender_id", [id]);

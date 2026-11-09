@@ -1,11 +1,12 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import * as z from "zod";
 
 import { authErrorMessage } from "@/lib/auth-messages";
 import { allowAuthRequest, clientAddress } from "@/lib/auth-rate-limit";
 import { createClient } from "@/lib/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { recordActivity } from "@/lib/user-activity";
 import { REMEMBER_COOKIE, rememberCookieOptions } from "@/lib/supabase/session-cookies";
 
 const MAX_ATTEMPTS = 5;
@@ -39,11 +40,10 @@ export async function POST(request: NextRequest) {
   const email = body.data.email.trim().toLowerCase();
   const service = createAdminClient();
 
-  const { data: account, error: accountError } = await service
-    .from("user_auth_management")
-    .select("account_status, email_verified, providers")
-    .eq("email", email)
-    .maybeSingle();
+  const [{ data: account, error: accountError }, { data: attempts, error: attemptsError }] = await Promise.all([
+    service.from("user_auth_management").select("user_id, account_status, email_verified, providers").eq("email", email).maybeSingle(),
+    service.from("auth_login_attempts").select("locked_until").eq("email", email).maybeSingle(),
+  ]);
 
   if (accountError) {
     console.error("Unable to read auth management record.", accountError);
@@ -64,12 +64,6 @@ export async function POST(request: NextRequest) {
   if (!providers.includes("email") && providers.includes("google")) {
     return failure(400, "google_only", "This account uses Google sign-in. Please continue with Google.");
   }
-
-  const { data: attempts, error: attemptsError } = await service
-    .from("auth_login_attempts")
-    .select("locked_until")
-    .eq("email", email)
-    .maybeSingle();
 
   if (attemptsError) console.error("Unable to read login attempts.", attemptsError.message);
 
@@ -98,6 +92,7 @@ export async function POST(request: NextRequest) {
       return failure(error.status ?? 500, error.code ?? "auth_error", authErrorMessage(error));
     }
 
+    await recordActivity(account.user_id, "Security", "Failed sign-in", "Incorrect email or password.");
     const { data: result, error: recordError } = await service.rpc("record_login_failure", {
       p_email: email,
       p_max_attempts: MAX_ATTEMPTS,
@@ -120,8 +115,13 @@ export async function POST(request: NextRequest) {
     return failure(401, "invalid_credentials", `Incorrect email or password.${warning}`, { attemptsLeft });
   }
 
-  const { error: clearError } = await service.rpc("clear_login_failures", { p_email: email });
-  if (clearError) console.error("Unable to clear login failures.", clearError.message);
+  // Only needed after earlier failures, and it doesn't hold up the sign-in.
+  if (attempts) {
+    after(async () => {
+      const { error: clearError } = await service.rpc("clear_login_failures", { p_email: email });
+      if (clearError) console.error("Unable to clear login failures.", clearError.message);
+    });
+  }
 
   return NextResponse.json(
     { profileComplete: data.user.user_metadata?.profile_completed === true },

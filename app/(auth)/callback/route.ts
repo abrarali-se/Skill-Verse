@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
     !requestedNext.startsWith('/\\') &&
     requestedNext !== '/'
     ? requestedNext
-    : '/skill-swap'
+    : '/dashboard'
 
   if (searchParams.get('error_code') === 'user_banned') {
     return NextResponse.redirect(`${origin}/login?error=account_suspended`)
@@ -41,8 +41,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=oauth_callback_failed`)
   }
 
-  const profileIsComplete = userData.user.user_metadata?.profile_completed === true
-  const destination = profileIsComplete ? next : '/profile/complete'
-
-  return NextResponse.redirect(`${origin}${destination}`)
+  return NextResponse.redirect(`${origin}${next}`)
 }

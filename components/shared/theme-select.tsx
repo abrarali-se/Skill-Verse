@@ -1,22 +1,27 @@
 "use client";
 
 import { Check, ChevronDown } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { usePresence } from "@/components/shared/motion";
+import { cn } from "@/lib/utils";
 import { APP_THEMES } from "@/lib/theme/themes";
 import { useAppTheme } from "@/lib/theme/use-app-theme";
 
-function swatchColour(hue: number) {
-  return `oklch(0.58 0.13 ${hue})`;
+function Swatch({ hue }: { hue: number }) {
+  return (
+    <i
+      className="block size-3.5 shrink-0 rounded-full ring-2 ring-(--surface) outline outline-(--line-strong)"
+      style={{ background: `oklch(0.58 0.13 ${hue})` }}
+    />
+  );
 }
 
 /** Dropdown that saves the colour theme to the signed-in user's account. */
-export function ThemeSelect({ className = "" }: { className?: string }) {
+export function ThemeSelect({ className, labelClassName }: { className?: string; labelClassName?: string }) {
   const { themeId, selectTheme } = useAppTheme();
   const [open, setOpen] = useState(false);
-  const menu = usePresence(open, 140);
   const rootRef = useRef<HTMLDivElement>(null);
   const active = APP_THEMES.find((theme) => theme.id === themeId) ?? APP_THEMES[0];
 
@@ -49,37 +54,48 @@ export function ThemeSelect({ className = "" }: { className?: string }) {
   }
 
   return (
-    <div className={`theme-select ${className}`} ref={rootRef}>
+    <div className={cn("relative", className)} ref={rootRef}>
       <button
-        type="button"
-        className="theme-select-trigger"
-        aria-haspopup="listbox"
         aria-expanded={open}
+        aria-haspopup="listbox"
         aria-label={`Colour theme: ${active.name}`}
+        className="flex h-9 items-center gap-2 rounded-lg border border-(--line) bg-(--surface) px-2.5 text-[13px] font-semibold whitespace-nowrap text-(--text) transition-colors duration-150 hover:bg-(--surface-2) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--primary-solid)"
         onClick={() => setOpen((value) => !value)}
+        type="button"
       >
-        <i style={{ background: swatchColour(active.hue) }} />
-        <span>{active.name}</span>
-        <ChevronDown size={14} data-open={open} />
+        <Swatch hue={active.hue} />
+        <span className={labelClassName}>{active.name}</span>
+        <ChevronDown className={cn("text-(--text-subtle) transition-transform duration-200", open && "rotate-180")} size={14} />
       </button>
 
-      {menu.mounted && (
-        <div className="theme-select-menu sv-pop" data-state={menu.status} role="listbox" aria-label="Colour theme">
-          {APP_THEMES.map((theme) => (
-            <button
-              key={theme.id}
-              type="button"
-              role="option"
-              aria-selected={theme.id === themeId}
-              onClick={() => void choose(theme.id)}
-            >
-              <i style={{ background: swatchColour(theme.hue) }} />
-              {theme.name}
-              {theme.id === themeId && <Check size={14} strokeWidth={3} />}
-            </button>
-          ))}
-        </div>
-      )}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            animate={{ opacity: 1, y: 0 }}
+            aria-label="Colour theme"
+            className="absolute top-[calc(100%+6px)] right-0 z-40 grid min-w-38 gap-0.5 rounded-lg border border-(--line) bg-(--surface) p-1 shadow-(--shadow-lg)"
+            exit={{ opacity: 0, y: -4 }}
+            initial={{ opacity: 0, y: -4 }}
+            role="listbox"
+            transition={{ duration: 0.16 }}
+          >
+            {APP_THEMES.map((theme) => (
+              <button
+                aria-selected={theme.id === themeId}
+                className="flex h-9 items-center gap-2.5 rounded-md px-2.5 text-left text-[13.5px] font-semibold text-(--text) transition-colors duration-150 hover:bg-(--surface-2)"
+                key={theme.id}
+                onClick={() => void choose(theme.id)}
+                role="option"
+                type="button"
+              >
+                <Swatch hue={theme.hue} />
+                {theme.name}
+                {theme.id === themeId && <Check className="ml-auto text-(--primary-text)" size={14} strokeWidth={3} />}
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -44,7 +44,7 @@ export function FaqSection() {
               <Reveal delay={Math.min(index * 0.04, 0.2)} key={question}>
                 <div
                   className={cn(
-                    "rounded-2xl border bg-(--surface) transition-[border-color,box-shadow] duration-300",
+                    "rounded-lg border bg-(--surface) transition-[border-color,box-shadow] duration-300",
                     expanded ? "border-(--primary-soft-line) shadow-(--shadow-md)" : "border-(--line) hover:border-(--line-strong)",
                   )}
                 >
@@ -52,7 +52,7 @@ export function FaqSection() {
                     <button
                       aria-controls={`faq-answer-${index}`}
                       aria-expanded={expanded}
-                      className="flex w-full items-center justify-between gap-4 rounded-2xl p-5 text-left font-heading text-[17px] font-bold focus-visible:outline-2 focus-visible:outline-(--primary-solid) sm:px-6"
+                      className="flex w-full items-center justify-between gap-4 rounded-lg p-5 text-left font-heading text-[17px] font-bold focus-visible:outline-2 focus-visible:outline-(--primary-solid) sm:px-6"
                       id={`faq-question-${index}`}
                       onClick={() => setOpen(expanded ? null : index)}
                       type="button"
@@ -61,7 +61,7 @@ export function FaqSection() {
                       <motion.span
                         animate={{ rotate: expanded ? 45 : 0 }}
                         className={cn(
-                          "grid size-8 shrink-0 place-items-center rounded-full transition-colors duration-200",
+                          "grid size-8 shrink-0 place-items-center rounded-md transition-colors duration-200",
                           expanded ? "bg-(--primary-solid) text-(--on-primary)" : "bg-(--surface-3) text-(--text)",
                         )}
                         transition={{ type: "spring", stiffness: 300, damping: 22 }}

@@ -1,110 +1,76 @@
 "use client";
 
-import { ArrowDown, ArrowRight } from "lucide-react";
-import { motion, useScroll, useTransform } from "motion/react";
-import dynamic from "next/dynamic";
+import { ArrowRight, Check } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
-import { useRef } from "react";
 
+import { Button } from "@/components/ui/button";
+import { HeroProfileCard } from "./hero-profile-card";
 import { useLanding } from "./landing-provider";
 
-// Three.js is large, so it loads on its own after the page shell.
-const HeroScene = dynamic(() => import("./hero-scene").then((module) => module.HeroScene), { ssr: false });
-
 const EASE = [0.22, 1, 0.36, 1] as const;
-const LINES = ["Learn it.", "Build it.", "Prove it."];
+const FACTS = ["Free to join", "One profile for everything", "Works in your browser"];
 
 export function Hero() {
   const { ready, scrollToSection } = useLanding();
-  const sectionRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end start"] });
-
-  // Parallax: the copy lifts away faster than the book behind it.
-  const copyY = useTransform(scrollYProgress, [0, 1], [0, -130]);
-  const copyOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
-  const sceneY = useTransform(scrollYProgress, [0, 1], [0, 70]);
 
   const entrance = (delay: number) => ({
-    animate: ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 26 },
+    animate: ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 },
     initial: false as const,
-    transition: { duration: 0.9, delay: ready ? delay : 0, ease: EASE },
+    transition: { duration: 0.7, delay: ready ? delay : 0, ease: EASE },
   });
 
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative flex min-h-svh items-center overflow-hidden pt-28 pb-16 lg:pt-24 lg:pb-10"
+      className="relative flex min-h-svh items-center pt-28 pb-16 lg:pt-24 lg:pb-12"
       id="top"
-      ref={sectionRef}
     >
-      <div className="mx-auto grid w-full max-w-7xl items-center gap-6 px-5 sm:px-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
-        <motion.div className="relative z-10" style={{ y: copyY, opacity: copyOpacity }}>
-          <motion.p
-            {...entrance(0.05)}
-            className="inline-flex items-center gap-2 rounded-full border border-(--primary-soft-line) bg-(--primary-soft) px-3.5 py-1.5 text-[13px] font-bold text-(--on-primary-soft)"
-          >
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-(--primary-solid)" />
-            One profile for IT and CS graduates
+      <div className="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-16">
+        <div>
+          <motion.p {...entrance(0)} className="text-sm font-bold text-(--primary-text)">
+            For fresh IT and CS graduates
           </motion.p>
 
-          <h1
-            className="mt-6 font-heading text-[clamp(3.1rem,7.4vw,5.9rem)] leading-[1.02] font-extrabold tracking-[-0.04em]"
+          <motion.h1
+            {...entrance(0.06)}
+            className="mt-4 font-heading text-[clamp(2.5rem,5vw,4.1rem)] leading-[1.04] font-extrabold tracking-[-0.04em] text-balance"
             id="hero-title"
           >
-            {LINES.map((line, index) => (
-              <span className="block overflow-hidden pb-[0.08em]" key={line}>
-                <motion.span
-                  animate={ready ? { y: 0 } : { y: "112%" }}
-                  className={index === 2 ? "block text-(--primary-text)" : "block"}
-                  initial={false}
-                  transition={{ duration: 1, delay: ready ? 0.1 + index * 0.1 : 0, ease: EASE }}
-                >
-                  {line}
-                </motion.span>
-              </span>
-            ))}
-          </h1>
+            Your degree proves the theory. <span className="text-(--primary-text)">Prove the rest.</span>
+          </motion.h1>
 
-          <motion.p {...entrance(0.45)} className="mt-6 max-w-[34rem] text-lg leading-relaxed text-(--text-muted)">
-            A degree proves the theory. Skill-Verse helps you prove the rest: swap skills with peers, learn from working
-            professionals, build real projects and practise with an AI tutor.
+          <motion.p {...entrance(0.14)} className="mt-5 max-w-[35rem] text-lg leading-relaxed text-(--text-muted)">
+            Swap skills with peers, learn from working professionals, build real projects and practise with an AI
+            tutor, all on one profile that shows what you can do.
           </motion.p>
 
-          <motion.div {...entrance(0.55)} className="mt-8 flex flex-wrap gap-3">
-            <Link
-              className="group inline-flex h-13 items-center gap-2 rounded-full bg-(--primary-solid) px-7 font-bold text-(--on-primary) shadow-(--shadow-primary) transition duration-200 hover:-translate-y-0.5 hover:bg-(--primary-hover)"
-              href="/signup"
-            >
-              Start learning free
-              <ArrowRight className="transition-transform duration-200 group-hover:translate-x-1" size={18} />
-            </Link>
-            <button
-              className="inline-flex h-13 items-center gap-2 rounded-full border border-(--line-strong) bg-(--surface-glass) px-7 font-bold text-(--text) backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-(--surface-2)"
-              onClick={() => scrollToSection("#modules")}
-              type="button"
-            >
+          <motion.div {...entrance(0.22)} className="mt-8 flex flex-wrap gap-3">
+            <Button asChild size="lg">
+              <Link href="/signup">
+                Start learning free
+                <ArrowRight className="transition-transform duration-200 group-hover/button:translate-x-1" />
+              </Link>
+            </Button>
+            <Button onClick={() => scrollToSection("#modules")} size="lg" type="button" variant="outline">
               Explore the modules
-            </button>
+            </Button>
           </motion.div>
-        </motion.div>
 
-        <motion.div className="relative h-[clamp(340px,52vw,420px)] lg:h-[min(76svh,640px)]" style={{ y: sceneY }}>
-          <HeroScene />
+          <motion.ul {...entrance(0.3)} className="mt-8 flex flex-wrap gap-x-5 gap-y-2">
+            {FACTS.map((fact) => (
+              <li className="flex items-center gap-1.5 text-sm font-medium text-(--text-muted)" key={fact}>
+                <Check className="text-(--primary-text)" size={15} strokeWidth={2.75} />
+                {fact}
+              </li>
+            ))}
+          </motion.ul>
+        </div>
+
+        <motion.div {...entrance(0.2)}>
+          <HeroProfileCard />
         </motion.div>
       </div>
-
-      <motion.button
-        {...entrance(0.9)}
-        aria-label="Scroll to the modules"
-        className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 items-center gap-2 text-[13px] font-semibold text-(--text-subtle) lg:flex"
-        onClick={() => scrollToSection("#modules")}
-        type="button"
-      >
-        <motion.span animate={{ y: [0, 5, 0] }} transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}>
-          <ArrowDown size={15} />
-        </motion.span>
-        Scroll to explore
-      </motion.button>
     </section>
   );
 }

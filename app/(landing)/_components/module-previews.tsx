@@ -7,8 +7,8 @@ import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { ModuleId } from "../landing-data";
 
-const FRAME = "grid gap-3 rounded-3xl border border-(--line) bg-(--bg-subtle) p-4 shadow-(--shadow-md) sm:p-5";
-const TAG = "shrink-0 rounded-full bg-(--primary-soft) px-2.5 py-1 text-[11px] font-bold text-(--on-primary-soft)";
+const FRAME = "grid gap-3 rounded-xl border border-(--line) bg-(--bg-subtle) p-4 shadow-(--shadow-md) sm:p-5";
+const TAG = "shrink-0 rounded-md bg-(--primary-soft) px-2 py-1 text-[11px] font-bold text-(--on-primary-soft)";
 
 function Hint({ children }: { children: ReactNode }) {
   return <small className="text-xs text-(--text-muted)">{children}</small>;
@@ -20,7 +20,7 @@ function SwapPreview() {
   return (
     <div className={FRAME}>
       <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-(--accent-2-soft) text-xs font-extrabold text-(--on-accent-2-soft)">
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-(--accent-2-soft) text-xs font-extrabold text-(--on-accent-2-soft)">
           SK
         </span>
         <p className="grid min-w-0 flex-1">
@@ -31,7 +31,7 @@ function SwapPreview() {
       </div>
       <motion.p
         animate={{ opacity: 1, x: 0 }}
-        className="w-fit max-w-[88%] rounded-2xl rounded-bl-md border border-(--line) bg-(--surface) px-3.5 py-2.5 text-sm"
+        className="w-fit max-w-[88%] rounded-lg rounded-bl-sm border border-(--line) bg-(--surface) px-3.5 py-2.5 text-sm"
         initial={{ opacity: 0, x: -14 }}
         transition={{ delay: 0.15 }}
       >
@@ -39,20 +39,20 @@ function SwapPreview() {
       </motion.p>
       <motion.p
         animate={{ opacity: 1, x: 0 }}
-        className="w-fit max-w-[88%] justify-self-end rounded-2xl rounded-br-md bg-(--primary-solid) px-3.5 py-2.5 text-sm text-(--on-primary)"
+        className="w-fit max-w-[88%] justify-self-end rounded-lg rounded-br-sm bg-(--primary-solid) px-3.5 py-2.5 text-sm text-(--on-primary)"
         initial={{ opacity: 0, x: 14 }}
         transition={{ delay: 0.4 }}
       >
         Yes. Then you can show me Python functions.
       </motion.p>
       <div className="grid grid-cols-2 gap-2">
-        <span className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-(--line) bg-(--surface) text-[13px] font-bold">
+        <span className="flex h-10 items-center justify-center gap-1.5 rounded-lg border border-(--line) bg-(--surface) text-[13px] font-bold">
           <MessageCircle size={15} /> Chat
         </span>
         <button
           aria-pressed={joined}
           className={cn(
-            "flex h-10 items-center justify-center gap-1.5 rounded-xl text-[13px] font-bold transition duration-200 hover:-translate-y-0.5",
+            "flex h-10 items-center justify-center gap-1.5 rounded-lg text-[13px] font-bold transition duration-200 hover:-translate-y-0.5",
             joined ? "bg-(--success-soft) text-(--success)" : "bg-(--primary-solid) text-(--on-primary)",
           )}
           onClick={() => setJoined((value) => !value)}
@@ -77,8 +77,8 @@ function MentorPreview() {
 
   return (
     <div className={FRAME}>
-      <div className="relative grid aspect-[16/7] place-items-center overflow-hidden rounded-2xl bg-linear-to-br from-(--deep) to-(--deep-2) text-(--on-deep)">
-        <span className="grid size-12 place-items-center rounded-full bg-(--deep-surface) backdrop-blur-sm">
+      <div className="relative grid aspect-[16/7] place-items-center overflow-hidden rounded-lg bg-linear-to-br from-(--deep) to-(--deep-2) text-(--on-deep)">
+        <span className="grid size-12 place-items-center rounded-lg bg-(--deep-surface) backdrop-blur-sm">
           <Play size={20} />
         </span>
         <small className="absolute bottom-2.5 left-3 text-xs font-semibold text-(--on-deep-muted)">
@@ -89,7 +89,7 @@ function MentorPreview() {
         <button
           aria-pressed={lesson === index}
           className={cn(
-            "flex h-11 items-center justify-between gap-2 rounded-xl border px-3 text-left text-[13.5px] font-semibold transition duration-200 hover:translate-x-1",
+            "flex h-11 items-center justify-between gap-2 rounded-lg border px-3 text-left text-[13.5px] font-semibold transition duration-200 hover:translate-x-1",
             lesson === index
               ? "border-(--primary-soft-line) bg-(--primary-soft) text-(--on-primary-soft)"
               : "border-(--line) bg-(--surface)",
@@ -132,7 +132,7 @@ function ProjectsPreview() {
         <button
           aria-pressed={done[index]}
           className={cn(
-            "flex h-11 items-center gap-2.5 rounded-xl border px-3 text-left text-[13.5px] font-semibold transition duration-200 hover:translate-x-1",
+            "flex h-11 items-center gap-2.5 rounded-lg border px-3 text-left text-[13.5px] font-semibold transition duration-200 hover:translate-x-1",
             done[index]
               ? "border-(--primary-soft-line) bg-(--primary-soft) text-(--on-primary-soft)"
               : "border-(--line) bg-(--surface)",
@@ -168,7 +168,7 @@ function AiPreview() {
         return (
           <button
             className={cn(
-              "flex h-11 items-center rounded-xl border px-3 text-left text-[13.5px] font-semibold transition duration-200 hover:translate-x-1",
+              "flex h-11 items-center rounded-lg border px-3 text-left text-[13.5px] font-semibold transition duration-200 hover:translate-x-1",
               right && "border-(--success-line) bg-(--success-soft) text-(--success)",
               wrong && "border-(--danger-line) bg-(--danger-soft) text-(--danger)",
               !picked && "border-(--line) bg-(--surface)",

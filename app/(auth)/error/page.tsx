@@ -1,10 +1,16 @@
 import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
+
 export default function Page() {
   return (
-    <div className="au-actions">
-      <Link className="au-link-button" href="/forgot-password">Request a new link</Link>
-      <Link className="au-link-button au-link-button-ghost" href="/login">Back to sign in</Link>
+    <div className="grid gap-2.5">
+      <Button asChild className="h-11">
+        <Link href="/forgot-password">Request a new link</Link>
+      </Button>
+      <Button asChild className="h-11" variant="outline">
+        <Link href="/login">Back to sign in</Link>
+      </Button>
     </div>
   );
 }
