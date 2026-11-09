@@ -8,6 +8,7 @@ import { appFetch } from "@/lib/app-api";
 import { messagePreview, toChatMessage, type ConversationSummary, type MessageRow } from "@/shared/chat/chat";
 import { createClient } from "@/lib/supabase/client";
 import { useAppUser } from "@/shared/auth/app-user-context";
+import { isMutedChat } from "@/shared/chat/chat-prefs";
 
 const RELOAD_DELAY_MS = 300;
 const DELIVERED_DELAY_MS = 250;
@@ -126,8 +127,8 @@ export function ChatInboxProvider({ children }: { children: ReactNode }) {
         return [moved, ...current.filter((entry) => entry.id !== item.id)];
       });
 
-      // Like most chat apps: no pop-up while you're in Messages.
-      if (!message.mine && message.type !== "system" && !pathRef.current?.startsWith("/messages")) {
+      // Like most chat apps: no pop-up while you're in Messages, or for a chat you muted.
+      if (!message.mine && message.type !== "system" && !pathRef.current?.startsWith("/messages") && !isMutedChat(row.conversation_id)) {
         toast(known.person.name, {
           id: `chat-${row.conversation_id}`,
           description: messagePreview(message).slice(0, 120),

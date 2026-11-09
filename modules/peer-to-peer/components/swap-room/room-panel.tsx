@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, CalendarPlus, Check, CheckCircle2, ChevronDown, Clock3, ExternalLink, FileCode2, MessageSquareText, GraduationCap, History, Image as ImageIcon, Link2, Lock, Plus, Scale, Sparkles, Star, Trash2, Video, X, type LucideIcon } from "lucide-react";
+import { CalendarClock, CalendarPlus, Check, CheckCircle2, ChevronDown, Clock3, ExternalLink, FileCode2, MessageSquareText, GraduationCap, History, Image as ImageIcon, Link2, Lock, Pin, Plus, Scale, Sparkles, Star, Trash2, Video, X, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -14,10 +14,12 @@ import { appFetch } from "@/lib/app-api";
 import { formatMinutes, formatWhen, MEETING_LENGTHS, MEETING_STATUS_LABELS, planProgress, type RoomGoal, type RoomMedia, type RoomMeeting, type Side } from "@/modules/peer-to-peer/lib/swap-room";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
+import { messagePreview, type ChatMessage } from "@/shared/chat/chat";
+import { formatTime } from "@/shared/chat/chat-parts";
 import { ImageViewer } from "@/shared/chat/image-viewer";
 import type { NewMeeting, SwapRoomApi } from "./use-swap-room";
 
-export const PANEL_TABS = ["Plan", "Sessions", "Media", "Review"] as const;
+export const PANEL_TABS = ["Plan", "Sessions", "Media", "Saved", "Review"] as const;
 export type PanelTab = (typeof PANEL_TABS)[number];
 
 export interface RoomInfo {
@@ -444,7 +446,48 @@ function ReviewTab({ info, api }: { info: RoomInfo; api: SwapRoomApi }) {
   );
 }
 
-export function RoomPanel({ id, info, api, tab, onTab, onSchedule, onShowInChat, mediaKey }: { id: string; info: RoomInfo; api: SwapRoomApi; tab: PanelTab; onTab: (tab: PanelTab) => void; onSchedule: () => void; onShowInChat: (messageId: string) => void; mediaKey: number }) {
+/** Saved messages: what's pinned for both of you, and what you starred for yourself. */
+function SavedTab({ info, pinned, refreshKey, onShowInChat }: { info: RoomInfo; pinned: ChatMessage[]; refreshKey: number; onShowInChat: (messageId: string) => void }) {
+  const [starred, setStarred] = useState<ChatMessage[] | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    appFetch<ChatMessage[]>(`/api/chat/${info.conversationId}/message-actions`)
+      .then((list) => !cancelled && setStarred(list))
+      .catch((loadError: Error) => !cancelled && setError(loadError.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [info.conversationId, refreshKey]);
+
+  const row = (message: ChatMessage) => (
+    <li key={message.id}>
+      <button className="flex w-full items-start gap-2.5 rounded-md p-1.5 text-left transition-colors duration-150 hover:bg-(--surface-2)" onClick={() => onShowInChat(message.id)} title="Show in chat" type="button">
+        <span className="grid min-w-0 flex-1">
+          <span className="line-clamp-2 text-[13px]">{messagePreview(message) || "Photo"}</span>
+          <small className="text-xs text-(--text-subtle)">{message.mine ? "You" : first(info.partnerName)} · {new Date(message.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, {formatTime(message.createdAt)}</small>
+        </span>
+        <MessageSquareText className="mt-0.5 shrink-0 text-(--text-subtle)" size={14} />
+      </button>
+    </li>
+  );
+
+  return (
+    <div className="grid gap-3">
+      <Section icon={Pin} meta={String(pinned.length)} subtitle="Both of you see these at the top of the chat" title="Pinned">
+        {pinned.length ? <ul>{pinned.map(row)}</ul> : <p className="text-[13px] text-(--text-muted)">Pin a message from its menu to keep it handy. Up to three stay pinned.</p>}
+      </Section>
+      <Section icon={Star} meta={starred ? String(starred.length) : undefined} subtitle="Only you can see your stars" title="Starred">
+        {error && !starred && <ErrorNote message={error} />}
+        {!starred && !error && <RowsSkeleton label="Loading starred messages" rows={2} />}
+        {starred && (starred.length ? <ul>{starred.map(row)}</ul> : <p className="text-[13px] text-(--text-muted)">Star messages you want to find again, like links, notes or code.</p>)}
+      </Section>
+    </div>
+  );
+}
+
+export function RoomPanel({ id, info, api, tab, onTab, onSchedule, onShowInChat, mediaKey, pinned, savedKey }: { id: string; info: RoomInfo; api: SwapRoomApi; tab: PanelTab; onTab: (tab: PanelTab) => void; onSchedule: () => void; onShowInChat: (messageId: string) => void; mediaKey: number; pinned: ChatMessage[]; savedKey: number }) {
   return (
     <div className="flex h-full min-h-0 flex-col bg-(--bg)">
       <div className={cn("shrink-0 border-b border-(--line) bg-(--surface) p-3", id === "room-drawer" && "pr-12")}>
@@ -452,10 +495,11 @@ export function RoomPanel({ id, info, api, tab, onTab, onSchedule, onShowInChat,
       </div>
       <div className="min-h-0 flex-1 animate-in overflow-y-auto p-3 duration-200 fade-in" key={tab}>
         {api.error && <ErrorNote message={api.error} />}
-        {!api.room && !api.error && tab !== "Media" && <RowsSkeleton label="Loading the swap plan" rows={4} />}
+        {!api.room && !api.error && tab !== "Media" && tab !== "Saved" && <RowsSkeleton label="Loading the swap plan" rows={4} />}
         {api.room && tab === "Plan" && <PlanTab api={api} info={info} />}
         {api.room && tab === "Sessions" && <SessionsTab api={api} info={info} onSchedule={onSchedule} />}
         {tab === "Media" && <MediaTab info={info} onShowInChat={onShowInChat} refreshKey={mediaKey} />}
+        {tab === "Saved" && <SavedTab info={info} onShowInChat={onShowInChat} pinned={pinned} refreshKey={savedKey} />}
         {api.room && tab === "Review" && <ReviewTab api={api} info={info} key={api.room.myReview?.updatedAt ?? "new"} />}
       </div>
     </div>

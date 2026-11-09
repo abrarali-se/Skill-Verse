@@ -1,14 +1,15 @@
 "use client";
 
-import { AlertCircle, Bot, CalendarPlus, Check, CheckCheck, CheckSquare, ChevronDown, Clock3, Code2, Copy, Flag, ImagePlus, Pencil, Reply, RotateCw, Send, Trash2, X } from "lucide-react";
+import { AlertCircle, Bot, CalendarPlus, Check, CheckCheck, CheckSquare, ChevronDown, Clock3, Code2, Copy, Flag, ImagePlus, Info, Pencil, Pin, PinOff, Reply, RotateCw, Send, Star, StarOff, ThumbsUp, Trash2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Select } from "@/components/app-ui/select";
 import { Button } from "@/components/ui/button";
-import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGE_BYTES, MAX_MESSAGE_LENGTH, REPORT_REASONS, type ChatMessage, type ReportReason } from "@/shared/chat/chat";
+import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGE_BYTES, MAX_MESSAGE_LENGTH, REACTIONS, REPORT_REASONS, type ChatMessage, type ReportReason } from "@/shared/chat/chat";
+import { readDraft, saveDraft } from "@/shared/chat/chat-prefs";
 import { cn } from "@/lib/utils";
 
 /** A message on screen. Ones you just sent carry their sending state until the server answers. */
@@ -43,14 +44,14 @@ export function dayLabel(value: string) {
 }
 
 /** Turns web addresses into links that open safely in a new tab. */
-function renderText(text: string): ReactNode[] {
-  return text.split(LINK).map((part, index) =>
+function renderText(text: string, term?: string): ReactNode[] {
+  return text.split(LINK).flatMap((part, index) =>
     /^https?:\/\//i.test(part) ? (
       <a className="font-medium break-all text-(--primary-text) underline underline-offset-2" href={part} key={index} rel="noopener noreferrer nofollow ugc" target="_blank">
         {part}
       </a>
     ) : (
-      part
+      marked(part, term, String(index))
     ),
   );
 }
@@ -92,7 +93,7 @@ export async function copyText(text: string, done: string) {
   }
 }
 
-export type MessageAction = "reply" | "copy" | "edit" | "select" | "delete" | "report";
+export type MessageAction = "reply" | "copy" | "edit" | "pin" | "star" | "info" | "select" | "delete" | "report";
 
 /** The quoted message shown above a reply. */
 export interface QuoteInfo {
@@ -108,36 +109,92 @@ interface MessageBubbleProps {
   grouped: boolean;
   quote: QuoteInfo | null;
   canEdit: boolean;
+  /** Reactions and pins need an open chat. */
+  canReact: boolean;
   selecting: boolean;
   selected: boolean;
   highlighted: boolean;
+  /** Words to mark while searching the chat. */
+  searchTerm?: string;
   onAction: (action: MessageAction, message: LocalMessage) => void;
+  onReact: (message: LocalMessage, emoji: string | null) => void;
   onToggleSelect: (message: LocalMessage) => void;
   onOpenImage: (message: LocalMessage) => void;
   onJumpTo: (messageId: string) => void;
   onRetry: (message: LocalMessage) => void;
 }
 
-function BubbleMenu({ message, canEdit, onAction }: { message: LocalMessage; canEdit: boolean; onAction: (action: MessageAction, message: LocalMessage) => void }) {
+/** Marks the search term inside a piece of text. */
+function marked(text: string, term: string | undefined, keyPrefix: string): ReactNode[] {
+  const needle = term?.trim();
+  if (!needle) return [text];
+  const lower = needle.toLowerCase();
+  const pattern = new RegExp(`(${needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
+  return text.split(pattern).map((part, index) =>
+    part.toLowerCase() === lower ? (
+      <mark className="rounded-sm bg-(--warning-soft) px-0.5 text-(--text)" key={`${keyPrefix}-${index}`}>{part}</mark>
+    ) : (
+      part
+    ),
+  );
+}
+
+const MENU_GAP = 6;
+
+function BubbleMenu({ message, canEdit, canReact, onAction, onReact }: { message: LocalMessage; canEdit: boolean; canReact: boolean; onAction: (action: MessageAction, message: LocalMessage) => void; onReact: (message: LocalMessage, emoji: string | null) => void }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const close = (event: MouseEvent) => !rootRef.current?.contains(event.target as Node) && setOpen(false);
     const escape = (event: globalThis.KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    // The menu is placed on the screen, so it closes when the messages scroll under it.
+    const scrolled = (event: Event) => !menuRef.current?.contains(event.target as Node) && setOpen(false);
     document.addEventListener("mousedown", close);
     window.addEventListener("keydown", escape);
+    window.addEventListener("scroll", scrolled, true);
+    window.addEventListener("resize", scrolled);
     return () => {
       document.removeEventListener("mousedown", close);
       window.removeEventListener("keydown", escape);
+      window.removeEventListener("scroll", scrolled, true);
+      window.removeEventListener("resize", scrolled);
     };
   }, [open]);
 
+  // Opens upwards when the space below, inside the message list, is too small.
+  // Otherwise the last messages' menus would hide under the message box.
+  // It's fixed to the screen, so the scrolling list can't clip it.
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!open || !rootRef.current || !menu) return;
+    const anchor = rootRef.current.getBoundingClientRect();
+    const bounds = rootRef.current.closest('[role="log"]')?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
+    const { offsetWidth: width, offsetHeight: height } = menu;
+    const fitsBelow = bounds.bottom - anchor.bottom >= height + MENU_GAP;
+    const fitsAbove = anchor.top - bounds.top >= height + MENU_GAP;
+    const above = !fitsBelow && (fitsAbove || anchor.top - bounds.top > bounds.bottom - anchor.bottom);
+    const rawTop = fitsBelow ? anchor.bottom + MENU_GAP : fitsAbove ? anchor.top - height - MENU_GAP : above ? Math.max(bounds.top, anchor.top - height - MENU_GAP) : anchor.bottom + MENU_GAP;
+    const top = Math.min(Math.max(rawTop, MENU_GAP), window.innerHeight - height - MENU_GAP);
+    const rawLeft = message.mine ? anchor.right - width : anchor.left;
+    const left = Math.min(Math.max(rawLeft, MENU_GAP), window.innerWidth - width - MENU_GAP);
+    // Written straight to the element, before the browser paints, so it never shows in the wrong place.
+    menu.style.top = `${top}px`;
+    menu.style.left = `${left}px`;
+    menu.style.transformOrigin = `${message.mine ? "right" : "left"} ${above ? "bottom" : "top"}`;
+    menu.style.visibility = "visible";
+  }, [open, message.mine]);
+
+  const mineReaction = message.reactions?.find((item) => item.mine)?.emoji ?? null;
   const items: { action: MessageAction; label: string; icon: typeof Copy; danger?: boolean }[] = [
     { action: "reply", label: "Reply", icon: Reply },
     ...(message.type !== "image" || message.content ? [{ action: "copy" as const, label: "Copy", icon: Copy }] : []),
     ...(canEdit ? [{ action: "edit" as const, label: "Edit", icon: Pencil }] : []),
+    ...(canReact ? [{ action: "pin" as const, label: message.pinnedAt ? "Unpin" : "Pin", icon: message.pinnedAt ? PinOff : Pin }] : []),
+    { action: "star", label: message.starred ? "Unstar" : "Star", icon: message.starred ? StarOff : Star },
+    ...(message.mine ? [{ action: "info" as const, label: "Info", icon: Info }] : []),
     { action: "select", label: "Select", icon: CheckSquare },
     ...(!message.mine ? [{ action: "report" as const, label: "Report", icon: Flag, danger: true }] : []),
     { action: "delete", label: "Delete", icon: Trash2, danger: true },
@@ -152,12 +209,34 @@ function BubbleMenu({ message, canEdit, onAction }: { message: LocalMessage; can
         {open && (
           <motion.div
             animate={{ opacity: 1, scale: 1 }}
-            className={cn("absolute top-full z-30 mt-1 grid w-40 gap-0.5 rounded-lg border border-(--line) bg-(--surface) p-1 shadow-(--shadow-lg)", message.mine ? "right-0 origin-top-right" : "left-0 origin-top-left")}
+            className={cn(
+              "invisible fixed top-0 left-0 z-50 grid w-52 gap-0.5 rounded-xl border border-(--line) bg-(--surface) p-1 shadow-(--shadow-lg)",
+            )}
             exit={{ opacity: 0, scale: 0.96 }}
             initial={{ opacity: 0, scale: 0.96 }}
+            ref={menuRef}
             role="menu"
             transition={{ duration: 0.12 }}
           >
+            {canReact && (
+              <div className="mb-0.5 flex items-center justify-between border-b border-(--line) px-1 pt-0.5 pb-1.5">
+                {REACTIONS.map((emoji) => (
+                  <button
+                    aria-label={`React with ${emoji}`}
+                    aria-pressed={mineReaction === emoji}
+                    className={cn("grid size-7 place-items-center rounded-full text-[17px] transition duration-150 hover:scale-115 hover:bg-(--surface-2)", mineReaction === emoji && "bg-(--primary-soft)")}
+                    key={emoji}
+                    onClick={() => {
+                      setOpen(false);
+                      onReact(message, mineReaction === emoji ? null : emoji);
+                    }}
+                    type="button"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            )}
             {items.map(({ action, label, icon: Icon, danger }) => (
               <button
                 className={cn("flex h-8 items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] font-medium transition-colors duration-150", danger ? "text-(--danger) hover:bg-(--danger-soft)" : "hover:bg-(--surface-2)")}
@@ -179,7 +258,35 @@ function BubbleMenu({ message, canEdit, onAction }: { message: LocalMessage; can
   );
 }
 
-export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, selecting, selected, highlighted, onAction, onToggleSelect, onOpenImage, onJumpTo, onRetry }: MessageBubbleProps) {
+/** The reactions under a message. Tapping one adds or takes back yours. */
+function Reactions({ message, canReact, onReact }: { message: LocalMessage; canReact: boolean; onReact: (message: LocalMessage, emoji: string | null) => void }) {
+  const list = message.reactions ?? [];
+  if (list.length === 0 || message.deleted) return null;
+
+  return (
+    <div className={cn("-mt-1 mb-0.5 flex flex-wrap gap-1 px-1", message.mine ? "justify-end" : "justify-start")}>
+      {list.map((reaction) => (
+        <button
+          aria-label={`${reaction.emoji} ${reaction.count}${reaction.mine ? ", including you" : ""}`}
+          className={cn(
+            "inline-flex h-6 animate-in items-center gap-1 rounded-full border px-1.5 text-[12px] font-semibold shadow-(--shadow-sm) transition-colors duration-150 zoom-in-90",
+            reaction.mine ? "border-(--primary-soft-line) bg-(--primary-soft) text-(--on-primary-soft)" : "border-(--line) bg-(--surface) text-(--text-muted)",
+            canReact ? "hover:border-(--primary-solid)" : "cursor-default",
+          )}
+          disabled={!canReact}
+          key={reaction.emoji}
+          onClick={() => onReact(message, reaction.mine ? null : reaction.emoji)}
+          type="button"
+        >
+          <span className="text-[13px] leading-none">{reaction.emoji}</span>
+          {reaction.count > 1 && <span className="tabular-nums">{reaction.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, canReact, selecting, selected, highlighted, searchTerm, onAction, onReact, onToggleSelect, onOpenImage, onJumpTo, onRetry }: MessageBubbleProps) {
   const { mine } = message;
   const settled = !message.pending && !message.failed && !message.deleted;
   const uploading = message.pending && message.type === "image";
@@ -258,13 +365,17 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
                   message.failed && "opacity-70",
                 )}
               >
-                {renderText(message.content)}
+                {renderText(message.content, searchTerm)}
               </p>
             )}
           </>
         )}
 
+        <Reactions canReact={canReact && settled} message={message} onReact={onReact} />
+
         <span className="mt-0.5 flex items-center gap-1.5 px-1 text-[11.5px] text-(--text-subtle)">
+          {message.pinnedAt && !message.deleted && <Pin aria-label="Pinned" className="text-(--primary-text)" size={11} />}
+          {message.starred && !message.deleted && <Star aria-label="Starred" className="fill-current text-(--warning)" size={11} />}
           {message.editedAt && !message.deleted && <span>Edited ·</span>}
           {formatTime(message.createdAt)}
           {mine && !message.deleted && <Ticks message={message} />}
@@ -281,7 +392,12 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
           <Button aria-label="Reply" className="max-md:hidden" onClick={() => onAction("reply", message)} size="icon-xs" title="Reply" type="button" variant="ghost">
             <Reply size={13} />
           </Button>
-          <BubbleMenu canEdit={canEdit} message={message} onAction={onAction} />
+          {canReact && (
+            <Button aria-label="React with a thumbs up" className="max-md:hidden" onClick={() => onReact(message, message.reactions?.find((item) => item.mine)?.emoji === "👍" ? null : "👍")} size="icon-xs" title="Thumbs up" type="button" variant="ghost">
+              <ThumbsUp size={13} />
+            </Button>
+          )}
+          <BubbleMenu canEdit={canEdit} canReact={canReact} message={message} onAction={onAction} onReact={onReact} />
         </div>
       )}
     </div>
@@ -336,10 +452,12 @@ interface ComposerProps {
   editing: { id: string; content: string } | null;
   onSaveEdit: (content: string) => void;
   onCancelEdit: () => void;
+  /** Keeps unsent text for this chat, so it's still there when you come back. */
+  draftKey?: string;
 }
 
-export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelReply, editing, onSaveEdit, onCancelEdit }: ComposerProps) {
-  const [text, setText] = useState(editing?.content ?? "");
+export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelReply, editing, onSaveEdit, onCancelEdit, draftKey }: ComposerProps) {
+  const [text, setText] = useState(() => editing?.content ?? (draftKey && typeof window !== "undefined" ? readDraft(draftKey) : ""));
   const [isCode, setIsCode] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -391,6 +509,7 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
     const replyToId = reply?.id;
     onSend(file ? { type: "image", content: text.trim(), file, replyToId } : { type: isCode ? "code" : "text", content: isCode ? text : text.trim(), replyToId });
     setText("");
+    if (draftKey) saveDraft(draftKey, "");
     clearFile();
     setIsCode(false);
     textRef.current?.focus();
@@ -454,7 +573,10 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
           maxLength={MAX_MESSAGE_LENGTH}
           onChange={(event) => {
             setText(event.target.value);
-            if (!editing) onTyping();
+            if (!editing) {
+              onTyping();
+              if (draftKey) saveDraft(draftKey, event.target.value);
+            }
           }}
           onKeyDown={handleKeyDown}
           placeholder={file ? "Add a caption" : isCode ? "Paste or write code. Ctrl + Enter sends." : `Message ${name}`}

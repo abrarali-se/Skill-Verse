@@ -19,6 +19,18 @@ export interface ChatMessage {
   /** The message this one answers, when it's a reply. */
   replyToId: string | null;
   editedAt: string | null;
+  /** Set while the message is pinned to the top of the chat. */
+  pinnedAt: string | null;
+  /** Filled in by the API. Live updates leave them as they were. */
+  reactions?: MessageReaction[];
+  /** Saved by you. Only you can see your stars. */
+  starred?: boolean;
+}
+
+export interface MessageReaction {
+  emoji: string;
+  count: number;
+  mine: boolean;
 }
 
 export interface ConversationSummary {
@@ -37,6 +49,8 @@ export interface ConversationSummary {
 export interface ConversationDetail extends ConversationSummary {
   messages: ChatMessage[];
   hasMore: boolean;
+  /** Pinned messages, newest first, even when they're older than the loaded page. */
+  pinned: ChatMessage[];
 }
 
 /** A chat_messages row, as the API and the live connection both receive it. */
@@ -53,6 +67,7 @@ export interface MessageRow {
   deleted_at: string | null;
   reply_to_id?: string | null;
   edited_at?: string | null;
+  pinned_at?: string | null;
 }
 
 export function toChatMessage(row: MessageRow, userId: string): ChatMessage {
@@ -70,6 +85,7 @@ export function toChatMessage(row: MessageRow, userId: string): ChatMessage {
     deleted,
     replyToId: row.reply_to_id ?? null,
     editedAt: deleted ? null : (row.edited_at ?? null),
+    pinnedAt: deleted ? null : (row.pinned_at ?? null),
   };
 }
 
@@ -79,6 +95,10 @@ export const DELETE_FOR_EVERYONE_MS = 48 * 60 * 60 * 1000;
 export const EDIT_WINDOW_MS = 15 * 60 * 1000;
 /** Most messages you can select at once. */
 export const MAX_SELECTED = 100;
+/** Most messages a chat can have pinned. Pinning another unpins the oldest. */
+export const MAX_PINNED = 3;
+/** The quick reactions. The server accepts only these. */
+export const REACTIONS = ["👍", "❤️", "😂", "😮", "🙏", "🎉"] as const;
 
 export const MAX_MESSAGE_LENGTH = 2000;
 export const MESSAGE_PAGE_SIZE = 50;

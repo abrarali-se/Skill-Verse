@@ -1,4 +1,4 @@
-import { messagePreview, toChatMessage, type ChatState, type ConversationSummary, type MessageRow } from "@/shared/chat/chat";
+import { MAX_PINNED, messagePreview, toChatMessage, type ChatMessage, type ChatState, type ConversationSummary, type MessageReaction, type MessageRow } from "@/shared/chat/chat";
 import { skillNames } from "@/modules/peer-to-peer/server/swap-requests";
 import { loadPeople } from "@/modules/peer-to-peer/server/matching";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -19,7 +19,7 @@ export interface ConversationRow {
 export { toChatMessage, type MessageRow };
 
 export const CONVERSATION_COLUMNS = "id, user_a_id, user_b_id, swap_request_id, locked_at, lock_reason, created_at, last_message_at";
-export const MESSAGE_COLUMNS = "id, conversation_id, sender_id, content, message_type, media_url, created_at, delivered_at, read_at, deleted_at, reply_to_id, edited_at";
+export const MESSAGE_COLUMNS = "id, conversation_id, sender_id, content, message_type, media_url, created_at, delivered_at, read_at, deleted_at, reply_to_id, edited_at, pinned_at";
 
 export const otherParty = (conversation: ConversationRow, userId: string) => (conversation.user_a_id === userId ? conversation.user_b_id : conversation.user_a_id);
 
@@ -129,4 +129,45 @@ export async function markReceipts(service: Service, conversationIds: string[], 
     service.from("chat_messages").update({ delivered_at: now }).in("conversation_id", conversationIds).neq("sender_id", userId).is("delivered_at", null),
     read && service.from("chat_messages").update({ read_at: now }).in("conversation_id", conversationIds).neq("sender_id", userId).is("read_at", null),
   ]);
+}
+
+/**
+ * Turns rows into messages with their reactions and this person's stars.
+ * Both lookups run side by side, one query each for the whole page.
+ */
+export async function withExtras(service: Service, rows: MessageRow[], userId: string): Promise<ChatMessage[]> {
+  const ids = rows.filter((row) => !row.deleted_at).map((row) => row.id);
+  const [reactions, stars] = ids.length
+    ? await Promise.all([
+        service.from("chat_message_reactions").select("message_id, user_id, emoji").in("message_id", ids),
+        service.from("chat_message_stars").select("message_id").eq("user_id", userId).in("message_id", ids),
+      ])
+    : [{ data: [] }, { data: [] }];
+
+  const byMessage = new Map<string, MessageReaction[]>();
+  for (const row of (reactions.data ?? []) as { message_id: string; user_id: string; emoji: string }[]) {
+    const list = byMessage.get(row.message_id) ?? [];
+    const entry = list.find((item) => item.emoji === row.emoji);
+    if (entry) {
+      entry.count += 1;
+      entry.mine ||= row.user_id === userId;
+    } else list.push({ emoji: row.emoji, count: 1, mine: row.user_id === userId });
+    byMessage.set(row.message_id, list);
+  }
+  const starred = new Set(((stars.data ?? []) as { message_id: string }[]).map((row) => row.message_id));
+
+  return rows.map((row) => ({ ...toChatMessage(row, userId), reactions: byMessage.get(row.id) ?? [], starred: starred.has(row.id) }));
+}
+
+/** The conversation's pinned messages, newest pin first. */
+export async function pinnedMessages(service: Service, conversationId: string, userId: string) {
+  const { data } = await service
+    .from("chat_messages")
+    .select(MESSAGE_COLUMNS)
+    .eq("conversation_id", conversationId)
+    .not("pinned_at", "is", null)
+    .is("deleted_at", null)
+    .order("pinned_at", { ascending: false })
+    .limit(MAX_PINNED);
+  return withExtras(service, (data ?? []) as MessageRow[], userId);
 }

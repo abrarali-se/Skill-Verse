@@ -155,7 +155,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
   if (body.data.scope === "everyone") {
     const { data, error } = await service
       .from("chat_messages")
-      .update({ deleted_at: new Date().toISOString(), content: "", media_url: null, edited_at: null })
+      .update({ deleted_at: new Date().toISOString(), content: "", media_url: null, edited_at: null, pinned_at: null, pinned_by: null })
       .in("id", ids)
       .eq("conversation_id", conversation.id)
       .eq("sender_id", user.id)

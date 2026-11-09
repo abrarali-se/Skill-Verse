@@ -1,9 +1,10 @@
 "use client";
 
-import { Ban, Lock, MessagesSquare, Search } from "lucide-react";
+import { Ban, Bell, BellOff, Lock, MessagesSquare, MoreVertical, Pin, PinOff, Search } from "lucide-react";
 import { motion, MotionConfig } from "motion/react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { EmptyState, ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import type { ConversationSummary } from "@/shared/chat/chat";
 import { cn } from "@/lib/utils";
 import { useChatInbox } from "@/shared/chat/chat-inbox";
+import { MAX_PINNED_CHATS, toggleMutedChat, togglePinnedChat, useChatPrefs } from "@/shared/chat/chat-prefs";
 import { PersonAvatar } from "@/modules/peer-to-peer/components/people/person-bits";
 import { formatTime } from "@/shared/chat/chat-parts";
 import { ChatThread } from "./chat-thread";
@@ -21,17 +23,77 @@ function listTime(value: string) {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(date);
 }
 
-function ConversationItem({ item, active, onSelect }: { item: ConversationSummary; active: boolean; onSelect: () => void }) {
+const FILTERS = ["All", "Unread", "Active", "Closed"] as const;
+type Filter = (typeof FILTERS)[number];
+
+/** Pin or mute a chat. Both are kept on this device. */
+function ItemMenu({ item, pinned, muted }: { item: ConversationSummary; pinned: boolean; muted: boolean }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => !rootRef.current?.contains(event.target as Node) && setOpen(false);
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  const actions = [
+    {
+      label: pinned ? "Unpin chat" : "Pin to top",
+      icon: pinned ? PinOff : Pin,
+      run: () => {
+        const now = togglePinnedChat(item.id);
+        if (!now && !pinned) toast.error(`You can pin up to ${MAX_PINNED_CHATS} chats.`);
+      },
+    },
+    { label: muted ? "Unmute" : "Mute notifications", icon: muted ? Bell : BellOff, run: () => void toggleMutedChat(item.id) },
+  ];
+
+  return (
+    <div className="relative" ref={rootRef}>
+      <button
+        aria-expanded={open}
+        aria-label={`Options for ${item.person.name}`}
+        className="grid size-7 place-items-center rounded-md text-(--text-subtle) opacity-0 transition duration-150 group-focus-within/item:opacity-100 group-hover/item:opacity-100 hover:bg-(--surface-3) hover:text-(--text) aria-expanded:opacity-100 max-md:opacity-100"
+        onClick={() => setOpen((value) => !value)}
+        type="button"
+      >
+        <MoreVertical size={15} />
+      </button>
+      {open && (
+        <div className="absolute top-full right-0 z-30 mt-1 grid w-48 animate-in gap-0.5 rounded-lg border border-(--line) bg-(--surface) p-1 shadow-(--shadow-lg) duration-100 fade-in zoom-in-95" role="menu">
+          {actions.map(({ label, icon: Icon, run }) => (
+            <button
+              className="flex h-8 items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] font-medium transition-colors duration-150 hover:bg-(--surface-2)"
+              key={label}
+              onClick={() => {
+                setOpen(false);
+                run();
+              }}
+              role="menuitem"
+              type="button"
+            >
+              <Icon size={14} /> {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ConversationItem({ item, active, pinned, muted, draft, onSelect }: { item: ConversationSummary; active: boolean; pinned: boolean; muted: boolean; draft: string; onSelect: () => void }) {
   const closed = item.state !== "open";
   const preview = item.lastMessage
     ? `${item.lastMessage.mine ? "You: " : ""}${item.lastMessage.preview}`
     : item.youTeach && item.youLearn ? `${item.youTeach} ⇄ ${item.youLearn}` : "No messages yet";
 
   return (
-    <li>
+    <li className="group/item relative">
       <button
         aria-current={active ? "true" : undefined}
-        className={cn("relative flex w-full items-center gap-3 rounded-lg p-2.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary-solid)", !active && "hover:bg-(--surface-2)")}
+        className={cn("relative flex w-full items-center gap-3 rounded-lg p-2.5 pr-9 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary-solid)", !active && "hover:bg-(--surface-2)")}
         onClick={onSelect}
         type="button"
       >
@@ -40,19 +102,30 @@ function ConversationItem({ item, active, onSelect }: { item: ConversationSummar
         <span className="relative grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-0.5">
           <span className="flex items-baseline justify-between gap-2">
             <strong className="truncate text-sm font-bold">{item.person.name}</strong>
-            {item.lastMessage && <small className="shrink-0 text-[11.5px] text-(--text-subtle)">{listTime(item.lastMessage.at)}</small>}
+            {item.lastMessage && <small className={cn("shrink-0 text-[11.5px]", item.unread && !muted ? "font-semibold text-(--primary-text)" : "text-(--text-subtle)")}>{listTime(item.lastMessage.at)}</small>}
           </span>
           <span className="flex items-center gap-1.5">
             {closed && (item.state.startsWith("blocked") ? <Ban className="shrink-0 text-(--text-subtle)" size={12} /> : <Lock className="shrink-0 text-(--text-subtle)" size={12} />)}
-            <span className={cn("truncate text-[13px]", item.unread ? "font-semibold text-(--text)" : "text-(--text-muted)")}>{preview}</span>
+            {draft && !active ? (
+              <span className="truncate text-[13px] text-(--text-muted)"><span className="font-semibold text-(--danger)">Draft:</span> {draft}</span>
+            ) : (
+              <span className={cn("truncate text-[13px]", item.unread ? "font-semibold text-(--text)" : "text-(--text-muted)")}>{preview}</span>
+            )}
+            <span className="ml-auto flex shrink-0 items-center gap-1 pl-1">
+              {muted && <BellOff aria-label="Muted" className="text-(--text-subtle)" size={12} />}
+              {pinned && <Pin aria-label="Pinned" className="text-(--text-subtle)" size={12} />}
+              {item.unread > 0 && (
+                <span className={cn("grid h-4.5 min-w-4.5 place-items-center rounded-full px-1 text-[10.5px] font-bold", muted ? "bg-(--surface-3) text-(--text-muted)" : "bg-(--primary-solid) text-(--on-primary)")}>
+                  {item.unread > 99 ? "99+" : item.unread}<span className="sr-only"> unread</span>
+                </span>
+              )}
+            </span>
           </span>
         </span>
-        {item.unread > 0 && (
-          <span className="relative grid h-4.5 min-w-4.5 shrink-0 place-items-center rounded-full bg-(--primary-solid) px-1 text-[10.5px] font-bold text-(--on-primary)">
-            {item.unread > 99 ? "99+" : item.unread}<span className="sr-only"> unread</span>
-          </span>
-        )}
       </button>
+      <span className="absolute top-1/2 right-1.5 -translate-y-1/2">
+        <ItemMenu item={item} muted={muted} pinned={pinned} />
+      </span>
     </li>
   );
 }
@@ -61,13 +134,28 @@ export function MessagesView({ initialRoomId }: { initialRoomId?: string }) {
   const { conversations: data, error, reload, markRead, setOpenConversation } = useChatInbox();
   const [selectedId, setSelectedId] = useState<string | null>(initialRoomId ?? null);
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("All");
+  const prefs = useChatPrefs();
 
   const selected = data?.find((item) => item.id === selectedId) ?? null;
 
   const visible = useMemo(() => {
     const search = query.trim().toLowerCase();
-    return (data ?? []).filter((item) => !search || `${item.person.name} ${item.youTeach ?? ""} ${item.youLearn ?? ""}`.toLowerCase().includes(search));
-  }, [data, query]);
+    const shown = (data ?? []).filter((item) => {
+      if (search && !`${item.person.name} ${item.youTeach ?? ""} ${item.youLearn ?? ""}`.toLowerCase().includes(search)) return false;
+      if (filter === "Unread") return item.unread > 0;
+      if (filter === "Active") return item.state === "open";
+      if (filter === "Closed") return item.state !== "open";
+      return true;
+    });
+    // Pinned chats stay on top, in the order you pinned them.
+    const rank = (id: string) => {
+      const index = prefs.pinned.indexOf(id);
+      return index === -1 ? Infinity : index;
+    };
+    return shown.map((item, index) => ({ item, index })).sort((a, b) => rank(a.item.id) - rank(b.item.id) || a.index - b.index).map(({ item }) => item);
+  }, [data, query, filter, prefs.pinned]);
+  const unreadCount = (data ?? []).filter((item) => item.unread > 0).length;
 
   // New messages in the open chat don't count as unread.
   useEffect(() => {
@@ -91,6 +179,20 @@ export function MessagesView({ initialRoomId }: { initialRoomId?: string }) {
               <Search className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--text-subtle)" size={15} />
               <Input aria-label="Search conversations" className="h-9 pl-9" onChange={(event) => setQuery(event.target.value)} placeholder="Search people or skills" type="search" value={query} />
             </span>
+            <div aria-label="Filter conversations" className="mt-2.5 flex gap-1.5 overflow-x-auto" role="group">
+              {FILTERS.map((name) => (
+                <button
+                  aria-pressed={filter === name}
+                  className={cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-3 text-[12.5px] font-semibold transition-colors duration-150", filter === name ? "border-transparent bg-(--primary-soft) text-(--on-primary-soft)" : "border-(--line) text-(--text-muted) hover:bg-(--surface-2) hover:text-(--text)")}
+                  key={name}
+                  onClick={() => setFilter(name)}
+                  type="button"
+                >
+                  {name}
+                  {name === "Unread" && unreadCount > 0 && <span className="tabular-nums">{unreadCount}</span>}
+                </button>
+              ))}
+            </div>
           </header>
 
           {error && <ErrorNote message={error} />}
@@ -98,9 +200,9 @@ export function MessagesView({ initialRoomId }: { initialRoomId?: string }) {
 
           <ul className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-0.5 overflow-x-hidden overflow-y-auto p-2">
             {visible.map((item) => (
-              <ConversationItem active={item.id === selectedId} item={item} key={item.id} onSelect={() => select(item.id)} />
+              <ConversationItem active={item.id === selectedId} draft={prefs.drafts[item.id] ?? ""} item={item} key={item.id} muted={prefs.muted.includes(item.id)} onSelect={() => select(item.id)} pinned={prefs.pinned.includes(item.id)} />
             ))}
-            {data && data.length > 0 && visible.length === 0 && <li className="p-4 text-center text-[13px] text-(--text-muted)">No conversations match.</li>}
+            {data && data.length > 0 && visible.length === 0 && <li className="p-4 text-center text-[13px] text-(--text-muted)">{filter === "Unread" && !query ? "You're all caught up." : "No conversations match."}</li>}
           </ul>
 
           {data && data.length === 0 && (

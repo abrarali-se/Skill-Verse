@@ -1,7 +1,7 @@
 "use client";
 
 import { generateReactHelpers } from "@uploadthing/react";
-import { ArrowDown, ArrowLeft, Ban, CalendarClock, CalendarPlus, CheckCircle2, Copy, Flag, Lock, MoreHorizontal, Star, Target, Trash2, UserRound, Video, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, CalendarClock, CalendarPlus, CheckCircle2, ChevronDown, ChevronUp, Copy, Flag, Lock, MoreHorizontal, Pin, Search, Star, StarOff, Target, Trash2, UserRound, Video, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
@@ -13,7 +13,7 @@ import { Modal } from "@/components/app-ui/modal";
 import { ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
 import { appFetch } from "@/lib/app-api";
-import { CHAT_STATE_TEXT, DELETE_FOR_EVERYONE_MS, EDIT_WINDOW_MS, MAX_SELECTED, messagePreview, toChatMessage, type ChatMessage, type ChatState, type ConversationDetail, type ConversationSummary, type MessageRow, type ReportReason } from "@/shared/chat/chat";
+import { CHAT_STATE_TEXT, DELETE_FOR_EVERYONE_MS, EDIT_WINDOW_MS, MAX_PINNED, MAX_SELECTED, messagePreview, toChatMessage, type ChatMessage, type ChatState, type ConversationDetail, type ConversationSummary, type MessageReaction, type MessageRow, type ReportReason } from "@/shared/chat/chat";
 import { createClient } from "@/lib/supabase/client";
 import { formatWhen, planProgress } from "@/modules/peer-to-peer/lib/swap-room";
 import { useNow } from "@/lib/use-now";
@@ -22,7 +22,8 @@ import type { OurFileRouter } from "@/shared/uploads/uploadthing";
 import { useAppUser } from "@/shared/auth/app-user-context";
 import { PersonAvatar } from "@/modules/peer-to-peer/components/people/person-bits";
 import { PersonDrawer } from "@/modules/peer-to-peer/components/people/person-drawer";
-import { Composer, copyText, dayLabel, MessageBubble, ReportForm, TypingRow, type Draft, type LocalMessage, type MessageAction, type QuoteInfo } from "@/shared/chat/chat-parts";
+import { toggleMutedChat, useChatPrefs } from "@/shared/chat/chat-prefs";
+import { Composer, copyText, dayLabel, formatTime, MessageBubble, ReportForm, TypingRow, type Draft, type LocalMessage, type MessageAction, type QuoteInfo } from "@/shared/chat/chat-parts";
 import { ImageViewer, type ViewerImage } from "@/shared/chat/image-viewer";
 import { ProgressRing, RoomPanel, ScheduleForm, type PanelTab, type RoomInfo } from "./room-panel";
 import { useSwapRoom } from "./use-swap-room";
@@ -41,7 +42,7 @@ const PHOTO_MAX_SIDE = 1600;
 const PHOTO_QUALITY = 0.85;
 
 /** Conversations opened in this tab. Coming back to one shows it at once, then it refreshes. */
-const threadCache = new Map<string, { messages: LocalMessage[]; hasMore: boolean }>();
+const threadCache = new Map<string, { messages: LocalMessage[]; hasMore: boolean; pinned: LocalMessage[] }>();
 
 /** Shrinks big photos to a sensible size. GIFs and small images are sent as they are. */
 async function shrinkPhoto(file: File): Promise<File> {
@@ -112,11 +113,35 @@ function merge(current: LocalMessage[], incoming: LocalMessage[]) {
       pending: false,
       failed: false,
       progress: undefined,
+      reactions: message.reactions ?? existing?.reactions ?? [],
+      starred: message.starred ?? existing?.starred ?? false,
     });
   }
   // Times can arrive in slightly different formats, so compare them as dates.
   return [...byId.values()].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
 }
+
+/**
+ * Applies one person's reaction change to a message's list.
+ * A chat has two people, so the other person's share of a count is everything that isn't yours.
+ */
+function applyReaction(list: MessageReaction[], emoji: string | null, byMe: boolean): MessageReaction[] {
+  const next = list
+    .map((item) => (byMe ? (item.mine ? { ...item, count: item.count - 1, mine: false } : item) : item.count - (item.mine ? 1 : 0) > 0 ? { ...item, count: item.count - 1 } : item))
+    .filter((item) => item.count > 0);
+  if (!emoji) return next;
+  const found = next.find((item) => item.emoji === emoji);
+  return found ? next.map((item) => (item === found ? { ...item, count: item.count + 1, mine: item.mine || byMe } : item)) : [...next, { emoji, count: 1, mine: byMe }];
+}
+
+/** Keeps the pinned list in step with a message: newest pin first, three at most. */
+function withPin(list: LocalMessage[], message: LocalMessage) {
+  const rest = list.filter((item) => item.id !== message.id);
+  if (!message.pinnedAt || message.deleted) return rest;
+  return [message, ...rest].sort((a, b) => (b.pinnedAt ?? "").localeCompare(a.pinnedAt ?? "")).slice(0, MAX_PINNED);
+}
+
+const longWhen = (value: string | null) => (value ? new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(value)) : "Not yet");
 
 const toRow = (message: ChatMessage, senderId: string): MessageRow => ({
   id: message.id,
@@ -131,9 +156,10 @@ const toRow = (message: ChatMessage, senderId: string): MessageRow => ({
   deleted_at: message.deleted ? message.createdAt : null,
   reply_to_id: message.replyToId,
   edited_at: message.editedAt,
+  pinned_at: message.pinnedAt,
 });
 
-function HeaderMenu({ blocked, onProfile, onReport, onBlock, onSchedule, onReview }: { blocked: boolean; onProfile: () => void; onReport: () => void; onBlock: () => void; onSchedule: () => void; onReview: () => void }) {
+function HeaderMenu({ blocked, muted, onProfile, onReport, onBlock, onSchedule, onReview, onSearch, onSaved, onMute }: { blocked: boolean; muted: boolean; onProfile: () => void; onReport: () => void; onBlock: () => void; onSchedule: () => void; onReview: () => void; onSearch: () => void; onSaved: () => void; onMute: () => void }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -152,6 +178,9 @@ function HeaderMenu({ blocked, onProfile, onReport, onBlock, onSchedule, onRevie
   const items = [
     { label: "Schedule a session", icon: CalendarPlus, action: onSchedule, className: "sm:hidden" },
     { label: "Leave a review", icon: Star, action: onReview, className: "sm:hidden" },
+    { label: "Search in chat", icon: Search, action: onSearch, className: "sm:hidden" },
+    { label: "Pinned and starred", icon: Star, action: onSaved },
+    { label: muted ? "Unmute notifications" : "Mute notifications", icon: muted ? Bell : BellOff, action: onMute },
     { label: "View profile", icon: UserRound, action: onProfile },
     { label: "Report", icon: Flag, action: onReport, danger: true },
     { label: blocked ? "Unblock" : "Block", icon: Ban, action: onBlock, danger: !blocked },
@@ -204,6 +233,15 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
 
   const [messages, setMessages] = useState<LocalMessage[] | null>(() => threadCache.get(id)?.messages ?? null);
   const [hasMore, setHasMore] = useState(() => threadCache.get(id)?.hasMore ?? false);
+  const [pinned, setPinned] = useState<LocalMessage[]>(() => threadCache.get(id)?.pinned ?? []);
+  const [pinIndex, setPinIndex] = useState(0);
+  const [infoFor, setInfoFor] = useState<LocalMessage | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [term, setTerm] = useState("");
+  const [matchIndex, setMatchIndex] = useState(0);
+  const [savedKey, setSavedKey] = useState(0);
+  const prefs = useChatPrefs();
+  const muted = prefs.muted.includes(id);
   const [replyTo, setReplyTo] = useState<LocalMessage | null>(null);
   const [editing, setEditing] = useState<LocalMessage | null>(null);
   const [selected, setSelected] = useState<Set<string> | null>(null);
@@ -250,8 +288,8 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
 
   // Keep this chat in memory, so opening it again is instant.
   useEffect(() => {
-    if (messages) threadCache.set(id, { messages: messages.filter((item) => !item.pending && !item.failed), hasMore });
-  }, [id, messages, hasMore]);
+    if (messages) threadCache.set(id, { messages: messages.filter((item) => !item.pending && !item.failed), hasMore, pinned });
+  }, [id, messages, hasMore, pinned]);
 
   /**
    * If another tab signed in to a different account, this tab would send as that account.
@@ -288,6 +326,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
         const oldest = detail.messages[0]?.createdAt ?? "";
         setMessages((current) => merge((current ?? []).filter((item) => item.pending || item.failed || fresh.has(item.id) || item.createdAt < oldest), detail.messages));
         setHasMore(detail.hasMore);
+        setPinned(detail.pinned ?? []);
         markRead();
       })
       .catch((loadError: Error) => !cancelled && setError(loadError.message));
@@ -306,6 +345,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
       if (hiddenIds.current.has(row.id)) return;
       const message = toChatMessage(row, user.id);
       let added = false;
+      setPinned((current) => (message.pinnedAt || current.some((item) => item.id === message.id) ? withPin(current, message) : current));
       setMessages((current) => {
         if (!current) return current;
         added = !current.some((item) => item.id === message.id);
@@ -331,6 +371,11 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
         if (userId === user.id) return;
         // They've just read everything you had sent.
         setMessages((current) => current?.map((item) => (item.mine && !item.readAt && !item.pending && !item.failed ? { ...item, deliveredAt: item.deliveredAt ?? at, readAt: at } : item)) ?? current);
+      })
+      .on("broadcast", { event: "reaction" }, ({ payload }) => {
+        const { userId, messageId, emoji } = payload as { userId: string; messageId: string; emoji: string | null };
+        if (userId === user.id) return;
+        setMessages((current) => current?.map((item) => (item.id === messageId ? { ...item, reactions: applyReaction(item.reactions ?? [], emoji, false) } : item)) ?? current);
       })
       .on("broadcast", { event: "typing" }, ({ payload }) => {
         if ((payload as { userId?: string }).userId === user.id) return;
@@ -489,6 +534,9 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
         deleted: false,
         replyToId: draft.replyToId ?? null,
         editedAt: null,
+        pinnedAt: null,
+        reactions: [],
+        starred: false,
         pending: true,
         progress: draft.file ? 0 : undefined,
       },
@@ -524,6 +572,66 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
     if (action === "select") setSelected(new Set([message.id]));
     if (action === "delete") setDeleting([message]);
     if (action === "report") setReport({ message });
+    if (action === "pin") void setPin(message, !message.pinnedAt);
+    if (action === "star") void setStars([message], !message.starred);
+    if (action === "info") setInfoFor(message);
+  }
+
+  /** Your reaction shows at once, then the server and their screen catch up. */
+  async function react(message: LocalMessage, emoji: string | null) {
+    const before = message.reactions ?? [];
+    setMessages((current) => current?.map((item) => (item.id === message.id ? { ...item, reactions: applyReaction(item.reactions ?? [], emoji, true) } : item)) ?? current);
+    try {
+      await appFetch(`/api/chat/${id}/message-actions`, { method: "POST", body: { action: "react", messageId: message.id, emoji } });
+      void channelRef.current?.send({ type: "broadcast", event: "reaction", payload: { userId: user.id, messageId: message.id, emoji } });
+    } catch (reactError) {
+      setMessages((current) => current?.map((item) => (item.id === message.id ? { ...item, reactions: before } : item)) ?? current);
+      toast.error(reactError instanceof Error ? reactError.message : "Your reaction couldn't be saved.");
+    }
+  }
+
+  async function setPin(message: LocalMessage, pin: boolean) {
+    try {
+      const saved = await appFetch<ChatMessage | null>(`/api/chat/${id}/message-actions`, { method: "POST", body: { action: "pin", messageId: message.id, pinned: pin } });
+      if (!saved) return;
+      setMessages((current) => merge(current ?? [], [saved]));
+      setPinned((current) => withPin(current, saved));
+      setPinIndex(0);
+      setSavedKey((key) => key + 1);
+      void channelRef.current?.send({ type: "broadcast", event: "message", payload: toRow(saved, message.mine ? user.id : person.id) });
+      toast.success(pin ? "Message pinned for both of you." : "Message unpinned.");
+    } catch (pinError) {
+      toast.error(pinError instanceof Error ? pinError.message : "The pin couldn't be saved.");
+    }
+  }
+
+  async function setStars(items: LocalMessage[], star: boolean) {
+    const ids = items.map((item) => item.id);
+    setMessages((current) => current?.map((item) => (ids.includes(item.id) ? { ...item, starred: star } : item)) ?? current);
+    try {
+      await appFetch(`/api/chat/${id}/message-actions`, { method: "POST", body: { action: "star", ids, starred: star } });
+      setSavedKey((key) => key + 1);
+      toast.success(star ? (ids.length === 1 ? "Message starred." : `${ids.length} messages starred.`) : ids.length === 1 ? "Star removed." : "Stars removed.");
+    } catch (starError) {
+      setMessages((current) => current?.map((item) => (ids.includes(item.id) ? { ...item, starred: !star } : item)) ?? current);
+      toast.error(starError instanceof Error ? starError.message : "Unable to update your stars.");
+    }
+  }
+
+  function toggleMute() {
+    const now = toggleMutedChat(id);
+    toast.success(now ? `Notifications from ${firstName} are muted on this device.` : `Notifications from ${firstName} are on.`);
+  }
+
+  function openSearch() {
+    setSelected(null);
+    setSearchOpen(true);
+  }
+
+  function closeSearch() {
+    setSearchOpen(false);
+    setTerm("");
+    setMatchIndex(0);
   }
 
   function toggleSelect(message: LocalMessage) {
@@ -553,6 +661,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
       if (scope === "everyone") {
         const removed = items.map((item) => ({ ...item, deleted: true, content: "", mediaUrl: null, editedAt: null }));
         setMessages((current) => merge(current ?? [], removed));
+        setPinned((current) => current.filter((item) => !ids.includes(item.id)));
         // Their screen updates now rather than waiting for the database.
         for (const item of removed) void channelRef.current?.send({ type: "broadcast", event: "message", payload: toRow(item, user.id) });
       } else {
@@ -693,8 +802,13 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   const showPanel = hasSwap && panelOpen;
   const avatar = <PersonAvatar person={person} size="sm" />;
   const closedText = open ? null : summary.state === "locked" && summary.lockReason ? `${CHAT_STATE_TEXT.locked} Reason: ${summary.lockReason}` : CHAT_STATE_TEXT[summary.state as Exclude<ChatState, "open">];
-  const panel = (panelId: string) => <RoomPanel api={room} id={panelId} info={info} mediaKey={mediaKey} onSchedule={() => setScheduling(true)} onShowInChat={(messageId) => void jumpTo(messageId)} onTab={setTab} tab={tab} />;
+  const panel = (panelId: string) => <RoomPanel api={room} id={panelId} info={info} mediaKey={mediaKey} onSchedule={() => setScheduling(true)} onShowInChat={(messageId) => void jumpTo(messageId)} onTab={setTab} pinned={pinned} savedKey={savedKey} tab={tab} />;
   const byId = new Map((messages ?? []).map((item) => [item.id, item]));
+  const needle = term.trim().toLowerCase();
+  const matches = needle.length >= 2 ? (messages ?? []).filter((item) => !item.deleted && item.type !== "system" && item.content.toLowerCase().includes(needle)) : [];
+  const activeMatch = matches.length ? matches[Math.min(matchIndex, matches.length - 1)] : null;
+  const shownPin = pinned.length ? pinned[pinIndex % pinned.length] : null;
+  const allStarred = selectedMessages.length > 0 && selectedMessages.every((item) => item.starred);
   const viewerImages: ViewerImage[] = [...(messages ?? []).filter((item) => item.type === "image" && item.mediaUrl && !item.deleted && !item.pending).map((item) => ({ id: item.id, url: item.mediaUrl!, caption: item.content, createdAt: item.createdAt, by: item.mine ? "You" : person.name }))];
 
   return (
@@ -706,6 +820,9 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
               <X size={18} />
             </Button>
             <strong className="flex-1 text-sm font-bold">{selected.size} selected</strong>
+            <Button onClick={() => { void setStars(selectedMessages, !allStarred); setSelected(null); }} size="sm" title={allStarred ? "Remove stars" : "Star"} type="button" variant="outline">
+              {allStarred ? <StarOff size={15} /> : <Star size={15} />} <span className="hidden sm:inline">{allStarred ? "Unstar" : "Star"}</span>
+            </Button>
             <Button disabled={!selectedMessages.some((item) => item.content)} onClick={copySelected} size="sm" type="button" variant="outline">
               <Copy size={15} /> <span className="hidden sm:inline">Copy</span>
             </Button>
@@ -714,7 +831,34 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
             </Button>
           </div>
         )}
-        <header className={cn("flex h-16 shrink-0 items-center gap-2 border-b border-(--line) bg-(--surface) px-3 sm:px-4", selected && "hidden")}>
+        {searchOpen && !selected && (
+          <div className="flex h-16 shrink-0 animate-in items-center gap-2 border-b border-(--line) bg-(--surface) px-3 duration-150 fade-in sm:px-4">
+            <span className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--text-subtle)" size={15} />
+              <input
+                aria-label="Search this chat"
+                autoFocus
+                className="h-9 w-full rounded-lg border border-(--line-strong) bg-(--surface) pr-3 pl-9 text-sm outline-none transition duration-150 focus:border-(--primary-solid) focus:ring-4 focus:ring-(--glow)"
+                onChange={(event) => { setTerm(event.target.value); setMatchIndex(0); }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") closeSearch();
+                  if (event.key === "Enter" && matches.length) {
+                    const next = (matchIndex + (event.shiftKey ? matches.length - 1 : 1)) % matches.length;
+                    setMatchIndex(next);
+                    void jumpTo(matches[next].id);
+                  }
+                }}
+                placeholder="Search messages"
+                value={term}
+              />
+            </span>
+            <span className="w-14 shrink-0 text-center text-xs text-(--text-muted) tabular-nums">{needle.length >= 2 ? (matches.length ? `${Math.min(matchIndex, matches.length - 1) + 1} of ${matches.length}` : "None") : ""}</span>
+            <Button aria-label="Previous match" disabled={!matches.length} onClick={() => { const next = (matchIndex + matches.length - 1) % matches.length; setMatchIndex(next); void jumpTo(matches[next].id); }} size="icon-sm" type="button" variant="ghost"><ChevronUp size={17} /></Button>
+            <Button aria-label="Next match" disabled={!matches.length} onClick={() => { const next = (matchIndex + 1) % matches.length; setMatchIndex(next); void jumpTo(matches[next].id); }} size="icon-sm" type="button" variant="ghost"><ChevronDown size={17} /></Button>
+            <Button aria-label="Close search" onClick={closeSearch} size="icon-sm" type="button" variant="ghost"><X size={17} /></Button>
+          </div>
+        )}
+        <header className={cn("flex h-16 shrink-0 items-center gap-2 border-b border-(--line) bg-(--surface) px-3 sm:px-4", (selected || searchOpen) && "hidden")}>
           <Button aria-label="Back to conversations" className="md:hidden" onClick={onBack} size="icon-sm" type="button" variant="ghost">
             <ArrowLeft size={18} />
           </Button>
@@ -729,6 +873,10 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
           </button>
 
           <div className="flex shrink-0 items-center gap-1">
+            {muted && <BellOff aria-label="Muted" className="mr-1 text-(--text-subtle)" size={15} />}
+            <Button aria-label="Search in chat" className="hidden sm:inline-flex" onClick={openSearch} size="icon-sm" title="Search in chat" type="button" variant="ghost">
+              <Search size={17} />
+            </Button>
             {hasSwap && (
               <>
                 <Button className="hidden sm:inline-flex" disabled size="sm" title="Video calls are coming soon" type="button" variant="outline">
@@ -757,9 +905,39 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
                 </Button>
               </>
             )}
-            <HeaderMenu blocked={summary.state === "blocked_by_you"} onBlock={toggleBlock} onProfile={() => setProfileOpen(true)} onReport={() => setReport({ message: null })} onReview={() => openTab("Review")} onSchedule={() => setScheduling(true)} />
+            <HeaderMenu blocked={summary.state === "blocked_by_you"} muted={muted} onBlock={toggleBlock} onMute={toggleMute} onProfile={() => setProfileOpen(true)} onReport={() => setReport({ message: null })} onReview={() => openTab("Review")} onSaved={() => openTab("Saved")} onSchedule={() => setScheduling(true)} onSearch={openSearch} />
           </div>
         </header>
+
+        {shownPin && (
+          <div className="flex shrink-0 items-center gap-2 border-b border-(--line) bg-(--surface) py-1.5 pr-2 pl-3 sm:pl-4">
+            {pinned.length > 1 && (
+              <span aria-hidden className="grid h-8 shrink-0 gap-0.5">
+                {pinned.map((item) => <span className={cn("w-[3px] rounded-full", item.id === shownPin.id ? "bg-(--primary-solid)" : "bg-(--line-strong)")} key={item.id} />)}
+              </span>
+            )}
+            <button
+              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-0.5 text-left"
+              onClick={() => {
+                void jumpTo(shownPin.id);
+                setPinIndex((value) => value + 1);
+              }}
+              title={pinned.length > 1 ? "Show in chat, then the next pin" : "Show in chat"}
+              type="button"
+            >
+              <Pin className="shrink-0 text-(--primary-text)" size={14} />
+              <span className="grid min-w-0">
+                <small className="text-[11px] font-semibold text-(--primary-text)">Pinned{pinned.length > 1 ? ` · ${(pinIndex % pinned.length) + 1} of ${pinned.length}` : ""}</small>
+                <span className="truncate text-[13px]">{messagePreview(shownPin) || "Photo"}</span>
+              </span>
+            </button>
+            {open && (
+              <Button aria-label="Unpin this message" onClick={() => void setPin(shownPin, false)} size="icon-xs" title="Unpin" type="button" variant="ghost">
+                <X size={14} />
+              </Button>
+            )}
+          </div>
+        )}
 
         {hasSwap && focus.some((item) => item.goal) && (
           <div className="grid shrink-0 grid-cols-1 gap-px border-b border-(--line) bg-(--line) sm:grid-cols-2">
@@ -801,6 +979,9 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
 
             {messages && (
               <>
+                {searchOpen && hasMore && needle.length >= 2 && (
+                  <p className="mb-2 text-center text-xs text-(--text-muted)">Search covers the messages loaded so far. Load earlier messages to search further back.</p>
+                )}
                 {hasMore && (
                   <div className="mb-3 flex justify-center">
                     <Button disabled={loadingOlder} onClick={() => void loadOlder()} size="sm" type="button" variant="outline">{loadingOlder ? "Loading" : "Load earlier messages"}</Button>
@@ -834,13 +1015,16 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
                           <MessageBubble
                             avatar={avatar}
                             canEdit={canEditMessage(message)}
+                            canReact={open}
                             grouped={grouped}
-                            highlighted={highlight === message.id}
+                            highlighted={highlight === message.id || activeMatch?.id === message.id}
                             message={message}
                             name={person.name}
                             onAction={handleAction}
                             onJumpTo={(messageId) => void jumpTo(messageId)}
                             onOpenImage={(item) => setViewerId(item.id)}
+                            onReact={(item, emoji) => void react(item, emoji)}
+                            searchTerm={needle.length >= 2 ? term : undefined}
                             onRetry={retry}
                             onToggleSelect={toggleSelect}
                             quote={message.replyToId ? (byId.get(message.replyToId) ? quoteFor(byId.get(message.replyToId)!) : { id: message.replyToId, name: "Earlier message", preview: "Tap to find it" }) : null}
@@ -893,6 +1077,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
             onSchedule={hasSwap ? () => setScheduling(true) : undefined}
             onSend={send}
             onTyping={sendTyping}
+            draftKey={id}
             reply={replyTo ? quoteFor(replyTo) : null}
           />
         )}
@@ -945,6 +1130,28 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
 
       <Modal description="Reports go to the Skill-Verse admin team." onClose={() => setReport(null)} open={Boolean(report)} title={report?.message ? "Report this message" : `Report ${person.name}`}>
         <ReportForm aboutMessage={Boolean(report?.message)} name={firstName} onClose={() => setReport(null)} onSubmit={sendReport} />
+      </Modal>
+
+      <Modal description="When your message was sent, reached them and was read." onClose={() => setInfoFor(null)} open={Boolean(infoFor)} title="Message info">
+        {infoFor && (
+          <div className="grid gap-3">
+            <p className="line-clamp-3 rounded-xl bg-(--primary-soft) px-3.5 py-2 text-sm">{messagePreview(infoFor) || "Photo"}</p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+              <dt className="text-(--text-muted)">Sent</dt>
+              <dd className="text-right font-medium">{longWhen(infoFor.createdAt)}</dd>
+              <dt className="text-(--text-muted)">Delivered</dt>
+              <dd className="text-right font-medium">{longWhen(infoFor.deliveredAt)}</dd>
+              <dt className="text-(--text-muted)">Read</dt>
+              <dd className="text-right font-medium">{longWhen(infoFor.readAt)}</dd>
+              {infoFor.editedAt && (
+                <>
+                  <dt className="text-(--text-muted)">Edited</dt>
+                  <dd className="text-right font-medium">{formatTime(infoFor.editedAt)}</dd>
+                </>
+              )}
+            </dl>
+          </div>
+        )}
       </Modal>
 
       <ConfirmDialog onClose={() => setConfirm(null)} request={confirm} />

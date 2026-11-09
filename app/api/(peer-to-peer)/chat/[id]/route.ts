@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import * as z from "zod";
 
 import { MESSAGE_PAGE_SIZE, type ConversationDetail } from "@/shared/chat/chat";
-import { conversationFor, hiddenFor, markReceipts, MESSAGE_COLUMNS, summarizeConversations, toChatMessage, type MessageRow } from "@/modules/peer-to-peer/server/conversations";
+import { conversationFor, hiddenFor, markReceipts, MESSAGE_COLUMNS, pinnedMessages, summarizeConversations, withExtras, type MessageRow } from "@/modules/peer-to-peer/server/conversations";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/shared/auth/user-auth";
 
@@ -26,19 +26,27 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     if (before.success) query = query.lt("created_at", before.data);
 
     // Everything runs side by side. Opening a conversation also means its messages reached this person.
-    const [{ data, error }, [summary]] = await Promise.all([query, summarizeConversations(service, [conversation], user.id), markReceipts(service, [conversation.id], user.id, false)]);
+    const [{ data, error }, [summary], pinned] = await Promise.all([
+      query,
+      summarizeConversations(service, [conversation], user.id),
+      // Pins only matter for the first page.
+      before.success ? Promise.resolve([]) : pinnedMessages(service, conversation.id, user.id),
+      markReceipts(service, [conversation.id], user.id, false),
+    ]);
     if (error) throw error;
     if (!summary) return NextResponse.json(NOT_FOUND, { status: 404 });
 
     const rows = (data ?? []) as MessageRow[];
     const page = rows.slice(0, MESSAGE_PAGE_SIZE);
-    const hidden = await hiddenFor(service, user.id, page.map((row) => row.id));
+    const hidden = await hiddenFor(service, user.id, [...page.map((row) => row.id), ...pinned.map((item) => item.id)]);
+    const messages = await withExtras(service, page.reverse().filter((row) => !hidden.has(row.id)), user.id);
 
     return NextResponse.json(
       {
         ...summary,
-        messages: page.reverse().filter((row) => !hidden.has(row.id)).map((row) => toChatMessage(row, user.id)),
+        messages,
         hasMore: rows.length > MESSAGE_PAGE_SIZE,
+        pinned: pinned.filter((item) => !hidden.has(item.id)),
       } satisfies ConversationDetail,
       { headers: { "Cache-Control": "no-store" } },
     );
