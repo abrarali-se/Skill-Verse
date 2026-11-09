@@ -1,4 +1,4 @@
-import { AuditView } from "@/app/(admin)/_components/views/audit-view";
+import { AuditView } from "@/modules/admin/components/views/audit-view";
 
 export const metadata = { title: "Audit log" };
 

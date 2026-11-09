@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 
-import { endUserSessions, refuseUserAction, requireAdmin } from "@/lib/admin-auth";
-import { LOG_WARNING, writeAdminLog } from "@/lib/admin-log";
+import { endUserSessions, refuseUserAction, requireAdmin } from "@/modules/admin/server/admin-auth";
+import { LOG_WARNING, writeAdminLog } from "@/modules/admin/server/admin-log";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const bodySchema = z.object({

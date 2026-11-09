@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 
-import { requireAdmin } from "@/lib/admin-auth";
-import { LOG_WARNING, writeAdminLog } from "@/lib/admin-log";
-import type { AdminReportDetail, ReportedMessage } from "@/lib/admin-moderation";
-import { REPORT_COLUMNS, toAdminReports, type ReportRow } from "@/lib/admin-reports";
-import type { ChatMessageType } from "@/lib/chat";
-import { notify } from "@/lib/notify";
+import { requireAdmin } from "@/modules/admin/server/admin-auth";
+import { LOG_WARNING, writeAdminLog } from "@/modules/admin/server/admin-log";
+import type { AdminReportDetail, ReportedMessage } from "@/modules/admin/lib/moderation";
+import { REPORT_COLUMNS, toAdminReports, type ReportRow } from "@/modules/admin/server/reports";
+import type { ChatMessageType } from "@/shared/chat/chat";
+import { notify } from "@/shared/notifications/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type Context = { params: Promise<{ id: string }> };
