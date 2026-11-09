@@ -14,7 +14,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 /** Key in app_metadata, which users can't edit themselves, that stores the access level. */
 export const ADMIN_ACCESS_KEY = "admin_access";
 
-export const rootAdminEmail = (process.env.ROOT_ADMIN_EMAIL || "abrarali.se@gmail.com").toLowerCase();
+/** Set ROOT_ADMIN_EMAIL in the environment. When it is missing, no account has root access. */
+export const rootAdminEmail = (process.env.ROOT_ADMIN_EMAIL ?? "").trim().toLowerCase();
 
 export interface AdminActor {
   user: User;
@@ -22,7 +23,7 @@ export interface AdminActor {
 }
 
 export function isRootEmail(email: string | undefined) {
-  return email?.toLowerCase() === rootAdminEmail;
+  return Boolean(rootAdminEmail) && email?.trim().toLowerCase() === rootAdminEmail;
 }
 
 export function accessForUser(user: Pick<User, "email" | "app_metadata">): AdminAccess {
