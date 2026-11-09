@@ -2,11 +2,11 @@ import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import * as z from "zod";
 
-import { requireAdmin } from "@/lib/admin-auth";
-import { writeAdminLog } from "@/lib/admin-log";
-import { allowAuthRequest } from "@/lib/auth-rate-limit";
+import { requireAdmin } from "@/modules/admin/server/admin-auth";
+import { writeAdminLog } from "@/modules/admin/server/admin-log";
+import { allowAuthRequest } from "@/shared/auth/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { passwordSchema } from "@/schemas/auth";
+import { passwordSchema } from "@/shared/auth/schemas";
 
 const bodySchema = z.object({ currentPassword: z.string().min(1), newPassword: passwordSchema });
 

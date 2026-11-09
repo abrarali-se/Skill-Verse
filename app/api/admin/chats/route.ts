@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 
-import { requireAdmin } from "@/lib/admin-auth";
-import type { AdminConversation } from "@/lib/admin-moderation";
-import { personOrRemoved, personRefs } from "@/lib/admin-moderation-server";
-import { CONVERSATION_COLUMNS, type ConversationRow } from "@/lib/chat-server";
-import { skillNames } from "@/lib/swap-requests";
+import { requireAdmin } from "@/modules/admin/server/admin-auth";
+import type { AdminConversation } from "@/modules/admin/lib/moderation";
+import { personOrRemoved, personRefs } from "@/modules/admin/server/moderation";
+import { CONVERSATION_COLUMNS, type ConversationRow } from "@/modules/peer-to-peer/server/conversations";
+import { skillNames } from "@/modules/peer-to-peer/server/swap-requests";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const querySchema = z.object({ state: z.enum(["all", "active", "paused", "reported"]).default("all") });

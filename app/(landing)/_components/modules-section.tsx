@@ -13,7 +13,10 @@ import { modulePreviews } from "./module-previews";
 import { Reveal, SectionHeading } from "./section-heading";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-const HOVER_INTENT_MS = 120;
+// A short pause before opening, so sweeping the pointer across the row doesn't flick every column open.
+const HOVER_INTENT_MS = 220;
+// Ease-in-out: the columns start and settle gently instead of snapping.
+const COLUMN_EASE = "ease-[cubic-bezier(0.65,0,0.35,1)]";
 
 function ModuleCopy({ module }: { module: LandingModule }) {
   return (
@@ -72,7 +75,8 @@ function ModuleColumns() {
         return (
           <div
             className={cn(
-              "relative min-w-0 basis-22 overflow-hidden rounded-xl border transition-[flex-grow,border-color,background-color] duration-500 ease-smooth",
+              "relative min-w-0 basis-22 overflow-hidden rounded-xl border transition-[flex-grow,border-color,background-color] duration-700 motion-reduce:duration-0",
+              COLUMN_EASE,
               active ? "grow border-(--primary-soft-line) bg-(--surface)" : "grow-0 border-(--line) bg-(--surface)/70 hover:bg-(--surface)",
             )}
             key={id}
@@ -85,7 +89,7 @@ function ModuleColumns() {
               aria-selected={active}
               aria-label={label}
               className={cn(
-                "group absolute inset-0 flex flex-col items-center justify-between py-6 transition-opacity duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary-solid)",
+                "group absolute inset-0 flex flex-col items-center justify-between py-6 transition-opacity duration-300 ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary-solid)",
                 active ? "pointer-events-none opacity-0" : "opacity-100",
               )}
               onClick={() => setActiveModule(id)}
@@ -107,12 +111,12 @@ function ModuleColumns() {
             <AnimatePresence initial={false}>
               {active && (
                 <motion.div
-                  animate={{ opacity: 1 }}
+                  animate={{ opacity: 1, x: 0 }}
                   className="absolute inset-y-0 left-0 grid w-[calc(min(100vw,80rem)-4rem-3*5.5rem-2.25rem)] grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-10 p-10"
-                  exit={{ opacity: 0, transition: { duration: 0.12 } }}
-                  initial={{ opacity: 0 }}
+                  exit={{ opacity: 0, x: -8, transition: { duration: 0.22, ease: EASE } }}
+                  initial={{ opacity: 0, x: 12 }}
                   role="tabpanel"
-                  transition={{ duration: 0.3, delay: 0.16 }}
+                  transition={{ duration: 0.45, delay: 0.3, ease: EASE }}
                 >
                   <div>
                     <p className="mb-3 flex items-center gap-2.5 text-[13.5px] font-bold text-(--primary-text)">

@@ -1,4 +1,4 @@
-import { UserDetailView } from "@/app/(admin)/_components/views/user-detail-view";
+import { UserDetailView } from "@/modules/admin/components/views/user-detail-view";
 
 export const metadata = { title: "User details" };
 
