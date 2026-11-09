@@ -2,6 +2,8 @@
 export interface PersonSummary {
   id: string;
   name: string;
+  /** Used in profile links: /people/username. */
+  username: string;
   initials: string;
   avatarUrl: string | null;
   headline: string;

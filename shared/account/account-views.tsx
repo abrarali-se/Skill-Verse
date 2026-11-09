@@ -23,6 +23,8 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { PreferencesInput } from "@/shared/account/schemas";
 import { useAppUser } from "@/shared/auth/app-user-context";
+import { profileCompleteness } from "@/shared/account/completeness";
+import { nextUsernameChange, normalizeUsername, USERNAME_CHANGE_DAYS } from "@/shared/account/username";
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : "Something went wrong. Please try again.");
 
@@ -43,6 +45,8 @@ export function ProfileView() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [photoOpen, setPhotoOpen] = useState(false);
+  const nextChange = nextUsernameChange(user.usernameChangedAt);
+  const completeness = profileCompleteness({ ...values, avatarUrl: user.avatarUrl });
 
   const set = (key: keyof typeof values) => (event: { target: { value: string } }) => setValues((current) => ({ ...current, [key]: event.target.value }));
 
@@ -86,6 +90,16 @@ export function ProfileView() {
             {values.location && <p className="mt-0.5 text-[13px] wrap-anywhere text-(--text-subtle)">{values.location}</p>}
           </div>
           {values.bio && <p className="border-t border-(--line) p-5 text-sm leading-relaxed wrap-anywhere text-(--text-muted)">{values.bio}</p>}
+          <div className="border-t border-(--line) p-5">
+            <div className="mb-1.5 flex items-center justify-between text-[13px]">
+              <span className="font-semibold">Profile strength</span>
+              <span className="font-bold tabular-nums">{completeness.percent}%</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-(--surface-3)">
+              <span className={cn("block h-full rounded-full transition-[width] duration-500", completeness.low ? "bg-(--warning)" : "bg-(--primary-solid)")} style={{ width: `${completeness.percent}%` }} />
+            </div>
+            {completeness.missing.length > 0 && <p className="mt-2 text-[12.5px] text-(--text-muted)">Still missing: {completeness.missing.map((item) => item.label.toLowerCase()).join(", ")}.</p>}
+          </div>
         </Card>
 
         <Card>
@@ -97,8 +111,21 @@ export function ProfileView() {
               <Field id="profile-name" label="Display name">
                 <Input id="profile-name" maxLength={60} minLength={2} onChange={set("name")} required value={values.name} />
               </Field>
-              <Field id="profile-username" label="Username">
-                <Input id="profile-username" maxLength={30} minLength={3} onChange={set("username")} pattern="[A-Za-z0-9._]+" required value={values.username} />
+              <Field
+                hint={nextChange ? `You can change it again on ${nextChange.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.` : `Lowercase letters, numbers and _. Once every ${USERNAME_CHANGE_DAYS} days.`}
+                id="profile-username"
+                label="Username"
+              >
+                <Input
+                  disabled={Boolean(nextChange)}
+                  id="profile-username"
+                  maxLength={30}
+                  minLength={3}
+                  onChange={(event) => setValues((current) => ({ ...current, username: normalizeUsername(event.target.value).replace(/[^a-z0-9_]/g, "") }))}
+                  pattern="[a-z0-9_]+"
+                  required
+                  value={values.username}
+                />
               </Field>
               <Field id="profile-headline" label="Headline">
                 <Input id="profile-headline" maxLength={100} onChange={set("headline")} placeholder="For example: CS graduate learning backend" value={values.headline} />

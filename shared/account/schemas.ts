@@ -1,8 +1,16 @@
 import * as z from "zod";
 
+import { normalizeUsername, usernameProblem } from "@/shared/account/username";
+
 export const profileSchema = z.object({
   name: z.string().trim().min(2, "Enter your name.").max(60),
-  username: z.string().trim().regex(/^[A-Za-z0-9._]{3,30}$/, "Use 3 to 30 letters, numbers, dots or underscores."),
+  username: z
+    .string()
+    .transform(normalizeUsername)
+    .superRefine((value, context) => {
+      const problem = usernameProblem(value);
+      if (problem) context.addIssue({ code: "custom", message: problem });
+    }),
   headline: z.string().trim().max(100),
   location: z.string().trim().max(80),
   bio: z.string().trim().max(500),

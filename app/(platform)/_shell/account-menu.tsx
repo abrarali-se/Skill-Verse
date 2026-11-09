@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LayoutDashboard, LogOut, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
+import { ArrowRight, ChevronDown, LayoutDashboard, LogOut, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -11,6 +11,7 @@ import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 import { hardNavigate } from "@/lib/hard-navigate";
 import { cn } from "@/lib/utils";
+import { profileCompleteness } from "@/shared/account/completeness";
 import { useAppUser } from "@/shared/auth/app-user-context";
 
 const LINKS = [
@@ -24,6 +25,8 @@ export function AccountMenu() {
   const user = useAppUser();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  // A thin profile gets a yellow dot on the avatar and a shortcut to finish it.
+  const completeness = profileCompleteness(user);
 
   useEffect(() => {
     if (!open) return;
@@ -63,7 +66,16 @@ export function AccountMenu() {
         onClick={() => setOpen((value) => !value)}
         type="button"
       >
-        <Avatar initials={user.initials} size="sm" url={user.avatarUrl} />
+        <span className="relative">
+          <Avatar initials={user.initials} size="sm" url={user.avatarUrl} />
+          {completeness.low && (
+            <span className="absolute -top-0.5 -right-0.5 flex size-3">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-(--warning) opacity-60 motion-reduce:hidden" />
+              <span className="relative size-3 rounded-full border-2 border-(--surface) bg-(--warning)" title="Your profile is incomplete" />
+            </span>
+          )}
+        </span>
+        <span className="sr-only">{completeness.low ? "Your profile is incomplete." : ""}</span>
         <ChevronDown className={cn("text-(--text-subtle) transition-transform duration-200", open && "rotate-180")} size={14} />
       </button>
 
@@ -84,6 +96,19 @@ export function AccountMenu() {
                 <small className="truncate text-[12.5px] text-(--text-muted)">{user.email}</small>
               </span>
             </div>
+
+            {completeness.low && (
+              <Link className="group mx-1.5 mt-1.5 flex items-center gap-3 rounded-lg border border-(--warning-line) bg-(--warning-soft) p-3 transition-colors duration-150 hover:border-(--warning)" href="/welcome" onClick={() => setOpen(false)} role="menuitem">
+                <span className="grid min-w-0 flex-1 gap-1">
+                  <strong className="text-[13px] font-bold">Complete your profile</strong>
+                  <span className="h-1.5 overflow-hidden rounded-full bg-(--surface)">
+                    <span className="block h-full rounded-full bg-(--warning)" style={{ width: `${completeness.percent}%` }} />
+                  </span>
+                  <small className="text-[12px] text-(--text-muted)">{completeness.percent}% done · {completeness.missing.length} {completeness.missing.length === 1 ? "thing" : "things"} left for the best experience</small>
+                </span>
+                <ArrowRight className="shrink-0 text-(--text-muted) transition-transform duration-200 group-hover:translate-x-0.5" size={15} />
+              </Link>
+            )}
 
             <div className="grid gap-0.5 p-1.5">
               <Link className="flex h-9.5 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 hover:bg-(--surface-2)" href="/dashboard" onClick={() => setOpen(false)} role="menuitem">

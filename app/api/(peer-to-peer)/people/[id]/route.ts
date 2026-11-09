@@ -6,6 +6,7 @@ import { excludedPeople, isBlockedBetween, loadPeople, pairStatuses, personSkill
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PersonProfile, ProfilePost, ProfileReview } from "@/modules/peer-to-peer/lib/swaps";
 import { requireUser } from "@/shared/auth/user-auth";
+import { looksLikeId, normalizeUsername, USERNAME_PATTERN } from "@/shared/account/username";
 
 const NOT_FOUND = { error: "This person isn't available." };
 const REVIEWS_SHOWN = 10;
@@ -15,11 +16,19 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const user = await requireUser();
   if (user instanceof NextResponse) return user;
 
-  const parsed = z.uuid().safeParse((await context.params).id);
-  if (!parsed.success || parsed.data === user.id) return NextResponse.json(NOT_FOUND, { status: 404 });
-
-  const id = parsed.data;
+  // Profiles open by username. Old links that use the id still work.
+  const handle = decodeURIComponent((await context.params).id);
   const service = createAdminClient();
+  let id: string | null = null;
+  if (looksLikeId(handle)) id = z.uuid().safeParse(handle).success ? handle : null;
+  else {
+    const name = normalizeUsername(handle);
+    if (USERNAME_PATTERN.test(name)) {
+      const { data: found } = await service.from("profiles").select("id").eq("username", name).maybeSingle();
+      id = (found?.id as string | undefined) ?? null;
+    }
+  }
+  if (!id || id === user.id) return NextResponse.json(NOT_FOUND, { status: 404 });
 
   try {
     const [excluded, blocked] = await Promise.all([excludedPeople(service, user.id), isBlockedBetween(service, user.id, id)]);

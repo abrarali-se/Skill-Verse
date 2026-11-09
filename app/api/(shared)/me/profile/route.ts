@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { recordActivity } from "@/shared/activity/user-activity";
 import { requireUser } from "@/shared/auth/user-auth";
 import { profileSchema } from "@/shared/account/schemas";
+import { nextUsernameChange, USERNAME_CHANGE_DAYS } from "@/shared/account/username";
 
 const UPLOAD_HOST = /^https:\/\/([a-z0-9-]+\.ufs\.sh|utfs\.io)\//i;
 const avatarSchema = z.object({ avatarUrl: z.string().url().regex(UPLOAD_HOST).nullable() });
@@ -20,9 +21,26 @@ export async function PATCH(request: Request) {
 
   const { name, username, headline, location, bio } = body.data;
   const service = createAdminClient();
+
+  // A new username is allowed once a week, so profile links stay stable.
+  const { data: current } = await service.from("profiles").select("username, last_username_change").eq("id", user.id).maybeSingle();
+  const renaming = current?.username !== username;
+  const waitUntil = renaming ? nextUsernameChange(current?.last_username_change ?? null) : null;
+  if (waitUntil) {
+    const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" }).format(waitUntil);
+    return NextResponse.json({ error: `You can change your username once every ${USERNAME_CHANGE_DAYS} days. Next change: ${when}.` }, { status: 409 });
+  }
+
   const { error } = await service
     .from("profiles")
-    .update({ display_name: name, username, headline: headline || null, location: location || null, bio: bio || null })
+    .update({
+      display_name: name,
+      username,
+      headline: headline || null,
+      location: location || null,
+      bio: bio || null,
+      ...(renaming && { last_username_change: new Date().toISOString() }),
+    })
     .eq("id", user.id);
 
   if (error) {

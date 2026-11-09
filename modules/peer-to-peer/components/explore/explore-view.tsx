@@ -1,16 +1,17 @@
 "use client";
 
-import { ArrowLeftRight, Compass, GraduationCap, Search, Sparkles } from "lucide-react";
-import { motion } from "motion/react";
+import { ArrowLeftRight, Award, BarChart3, CalendarDays, Compass, Languages, MessageSquare, Search, Video } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { Badge, Card, EmptyState, ErrorNote, PageHeader, RowsSkeleton, SegmentedTabs } from "@/components/app-ui/primitives";
+import { Card, EmptyState, ErrorNote, PageHeader, RowsSkeleton, SegmentedTabs } from "@/components/app-ui/primitives";
 import { Select } from "@/components/app-ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { refreshData, useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
-import { labelFor, SESSION_FORMATS, SKILL_AVAILABILITY, SKILL_LEVELS, type SkillCatalog } from "@/modules/peer-to-peer/lib/skills";
+import { labelFor, POST_LANGUAGES, SESSION_FORMATS, SESSION_LENGTHS, SKILL_AVAILABILITY, SKILL_LEVELS, type SkillCatalog } from "@/modules/peer-to-peer/lib/skills";
+import { CardFrame, CardItem, ExchangeBox, Facts, LevelMeter, TypeTag } from "@/modules/peer-to-peer/components/cards/card-parts";
+import { cn } from "@/lib/utils";
 import type { ExploreItem } from "@/modules/peer-to-peer/lib/swaps";
 import { PersonAvatar, TrustLine } from "@/modules/peer-to-peer/components/people/person-bits";
 import { PersonDrawer } from "@/modules/peer-to-peer/components/people/person-drawer";
@@ -23,55 +24,48 @@ const SEARCH_DELAY_MS = 300;
 
 function ExploreCard({ item, onOpen, onRequest }: { item: ExploreItem; onOpen: () => void; onRequest: () => void }) {
   const teaching = item.type === "teach";
+  const slots = item.skill.availability.map((slot) => labelFor(SKILL_AVAILABILITY, slot));
 
   return (
-    <motion.li animate={{ opacity: 1, y: 0 }} initial={{ opacity: 0, y: 6 }} transition={{ duration: 0.2 }}>
-      <article className="flex h-full flex-col rounded-xl border border-(--line) bg-(--surface) shadow-(--shadow-sm) transition duration-200 ease-smooth hover:-translate-y-0.5 hover:border-(--line-strong) hover:shadow-(--shadow-md)">
-        <button className="flex items-center gap-3 border-b border-(--line) p-3.5 text-left transition-colors duration-150 hover:bg-(--surface-2)" onClick={onOpen} type="button">
+    <CardItem>
+      <CardFrame accent={item.type}>
+        <button className="flex items-center gap-3 p-4 pb-0 text-left" onClick={onOpen} type="button">
           <PersonAvatar person={item.person} />
           <span className="grid min-w-0 flex-1">
-            <strong className="truncate text-sm font-bold">{item.person.name}</strong>
+            <strong className="truncate text-sm font-bold group-hover/card:underline">{item.person.name}</strong>
             <TrustLine person={item.person} />
           </span>
         </button>
 
-        <div className="flex flex-1 flex-col p-3.5">
-          <div className="flex items-start justify-between gap-2">
-            <span className="grid min-w-0">
-              <small className="flex items-center gap-1 text-xs font-semibold text-(--text-subtle)">
-                {teaching ? <Sparkles size={12} /> : <GraduationCap size={12} />}
-                {teaching ? "Can teach" : "Wants to learn"}
-              </small>
-              <strong className="truncate font-heading text-[17px] font-extrabold">{item.skill.name}</strong>
-            </span>
-            <Badge tone={teaching ? "primary" : "info"}>{teaching ? "Offer" : "Request"}</Badge>
+        <div className="flex flex-1 flex-col gap-3 p-4">
+          <div className="min-w-0">
+            <TypeTag type={item.type} />
+            <h3 className="mt-1.5 truncate font-heading text-[18px] leading-tight font-extrabold">{item.skill.name}</h3>
           </div>
 
-          <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-(--surface-2) px-2.5 py-2 text-[12.5px]">
-            <ArrowLeftRight className="mt-0.5 shrink-0 text-(--primary-text)" size={13} />
-            <span className="min-w-0">
-              <span className="text-(--text-subtle)">{teaching ? "Wants in return: " : "Can teach in return: "}</span>
-              <strong className="font-semibold">{item.exchange.length ? item.exchange.map((skill) => skill.name).join(", ") : item.openToAny ? "Anything" : "Open to offers"}</strong>
-              {item.exchange.length > 0 && item.openToAny && <span className="text-(--text-muted)">, or anything</span>}
-            </span>
+          <p className={cn("line-clamp-2 min-h-10 text-[13px] leading-5", item.description ? "text-(--text-muted)" : "text-(--text-subtle) italic")}>
+            {item.description || (teaching ? "No description yet." : "No goal written yet.")}
           </p>
 
-          <p className="mt-2 line-clamp-2 min-h-10 text-[13px] leading-5 text-(--text-muted)">{item.description || (teaching ? "No description yet." : "No goal written yet.")}</p>
+          <ExchangeBox empty="Open to offers" label={teaching ? "Wants to learn in return" : "Can teach in return"} openToAny={item.openToAny} skills={item.exchange.map((skill) => skill.name)} />
 
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            <Badge>{labelFor(SKILL_LEVELS, item.skill.level)}</Badge>
-            {teaching && item.years !== null && <Badge>{item.years} {item.years === 1 ? "year" : "years"}</Badge>}
-            <Badge>{labelFor(SESSION_FORMATS, item.format)}</Badge>
-            {item.skill.availability.slice(0, 2).map((slot) => <Badge key={slot}>{labelFor(SKILL_AVAILABILITY, slot)}</Badge>)}
-          </div>
+          <Facts
+            items={[
+              { icon: BarChart3, label: <LevelMeter level={item.skill.level} /> },
+              ...(teaching && item.years !== null ? [{ icon: Award, label: `${item.years} ${item.years === 1 ? "year" : "years"}` }] : []),
+              { icon: CalendarDays, label: slots.length ? slots.slice(0, 2).join(", ") + (slots.length > 2 ? ` +${slots.length - 2}` : "") : "Flexible" },
+              { icon: item.format === "chat" ? MessageSquare : Video, label: `${labelFor(SESSION_FORMATS, item.format)} · ${labelFor(SESSION_LENGTHS, String(item.sessionMinutes))}` },
+              { icon: Languages, label: item.languages.map((language) => labelFor(POST_LANGUAGES, language)).join(", ") },
+            ]}
+          />
 
-          <div className="mt-auto flex gap-2 pt-4">
+          <div className="mt-auto flex gap-2 pt-1">
             <Button className="flex-1" onClick={onOpen} size="sm" type="button" variant="outline">View profile</Button>
             <Button className="flex-1" onClick={onRequest} size="sm" type="button"><ArrowLeftRight size={14} /> Request swap</Button>
           </div>
         </div>
-      </article>
-    </motion.li>
+      </CardFrame>
+    </CardItem>
   );
 }
 

@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ArrowLeftRight, CalendarDays, CheckCircle2, Clock3, Globe2, GraduationCap, MapPin, MessagesSquare, Monitor, ShieldCheck, Sparkles, Star, Users } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { Avatar, Badge, Card, ErrorNote, formatDate, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
@@ -75,6 +75,14 @@ export function ProfileView({ personId }: { personId: string }) {
   const load = useCallback(() => appFetch<PersonProfile>(`/api/people/${personId}`), [personId]);
   const { data, error, loading } = useApiData(load, `/api/people/${personId}`);
   const [target, setTarget] = useState<RequestTarget | null>(null);
+  const username = data?.person.username;
+
+  // An old link with the id shows the username address instead, without reloading.
+  useEffect(() => {
+    if (username && personId !== username && window.location.pathname.startsWith("/people/")) {
+      window.history.replaceState(null, "", `/people/${username}`);
+    }
+  }, [personId, username]);
 
   const back = (
     <Link className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-(--text-muted) transition-colors duration-150 hover:text-(--text)" href="/explore">

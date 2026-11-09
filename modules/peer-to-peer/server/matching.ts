@@ -139,6 +139,7 @@ export async function loadPeople(service: Service, ids: string[]) {
     people.set(profile.id, {
       id: profile.id,
       name,
+      username: profile.username ?? "",
       initials: initialsFor(name),
       avatarUrl: profile.avatar_url ?? null,
       headline: profile.headline ?? "",

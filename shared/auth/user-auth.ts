@@ -19,6 +19,10 @@ export interface AppUser {
   hasPassword: boolean;
   joinedAt: string;
   isAdmin: boolean;
+  /** False until the welcome steps are finished or skipped. */
+  onboardingCompleted: boolean;
+  /** When the username was last changed, for the once-a-week rule. */
+  usernameChangedAt: string | null;
 }
 
 export interface SignedInUser {
@@ -71,7 +75,7 @@ export const getAppUser = cache(async (): Promise<AppUser | null> => {
 
   const { data: profile } = await createAdminClient()
     .from("profiles")
-    .select("display_name, full_name, username, avatar_url, headline, location, bio, role, is_email_verified, created_at")
+    .select("display_name, full_name, username, avatar_url, headline, location, bio, role, is_email_verified, created_at, onboarding_completed, last_username_change")
     .eq("id", claims.sub)
     .maybeSingle();
 
@@ -96,5 +100,8 @@ export const getAppUser = cache(async (): Promise<AppUser | null> => {
     hasPassword: providers.includes("email"),
     joinedAt: profile?.created_at ?? new Date(0).toISOString(),
     isAdmin: profile?.role === "admin",
+    // A missing profile row shouldn't trap anyone in the welcome steps.
+    onboardingCompleted: profile ? profile.onboarding_completed !== false : true,
+    usernameChangedAt: profile?.last_username_change ?? null,
   };
 });

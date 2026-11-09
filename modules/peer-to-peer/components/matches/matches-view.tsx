@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowLeftRight, ArrowRight, BookOpenCheck, Plus, Search, Sparkles, type LucideIcon } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { ArrowLeftRight, ArrowRight, BookOpenCheck, GraduationCap, Plus, Search, Sparkles, type LucideIcon } from "lucide-react";
+import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 
@@ -15,6 +15,7 @@ import { labelFor, SKILL_LEVELS, type SkillLevel } from "@/modules/peer-to-peer/
 import { relevanceLabel, type SkillRef, type SwapMatch } from "@/modules/peer-to-peer/lib/swaps";
 import { PairBadge, PersonAvatar, TrustLine } from "@/modules/peer-to-peer/components/people/person-bits";
 import { PersonDrawer } from "@/modules/peer-to-peer/components/people/person-drawer";
+import { CardFrame, CardItem, ScoreRing } from "@/modules/peer-to-peer/components/cards/card-parts";
 import { RequestModal, type RequestTarget } from "@/modules/peer-to-peer/components/swaps/request-modal";
 
 const SORTS = [
@@ -29,19 +30,23 @@ const TRUST_OPTIONS = [
   { value: "80", label: "80 and above" },
 ];
 
-function SkillChips({ label, skills }: { label: string; skills: SkillRef[] }) {
-  if (skills.length === 0) return null;
-
+function SkillChips({ label, icon: Icon, skills, empty }: { label: string; icon: LucideIcon; skills: SkillRef[]; empty: string }) {
   return (
-    <div className="min-w-0">
-      <p className="mb-1 text-[11.5px] font-semibold text-(--text-subtle)">{label}</p>
-      <ul className="flex flex-wrap gap-1">
-        {skills.map((skill) => (
-          <li className="rounded-md border border-(--line) bg-(--surface-2) px-2 py-0.5 text-[12.5px] font-semibold" key={skill.skillId} title={labelFor(SKILL_LEVELS, skill.level)}>
-            {skill.name}
-          </li>
-        ))}
-      </ul>
+    <div className="min-w-0 rounded-xl border border-(--line) bg-(--surface-2) p-2.5">
+      <p className="mb-1.5 flex items-center gap-1.5 text-[11.5px] font-semibold text-(--text-subtle)"><Icon className="text-(--primary-text)" size={12} /> {label}</p>
+      {skills.length ? (
+        <ul className="grid gap-1">
+          {skills.slice(0, 3).map((skill) => (
+            <li className="flex items-center justify-between gap-2 rounded-md bg-(--surface) px-2 py-1 text-[12.5px]" key={skill.skillId}>
+              <span className="truncate font-semibold">{skill.name}</span>
+              <span className="shrink-0 text-[11px] text-(--text-subtle)">{labelFor(SKILL_LEVELS, skill.level)}</span>
+            </li>
+          ))}
+          {skills.length > 3 && <li className="px-2 text-[12px] text-(--text-muted)">+{skills.length - 3} more</li>}
+        </ul>
+      ) : (
+        <p className="text-[12.5px] text-(--text-muted)">{empty}</p>
+      )}
     </div>
   );
 }
@@ -51,52 +56,50 @@ function MatchCard({ match, onOpen, onRequest }: { match: SwapMatch; onOpen: () 
   const first = match.person.name.split(" ")[0];
 
   return (
-    <motion.li animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} initial={{ opacity: 0, y: 6 }} layout="position" transition={{ duration: 0.2 }}>
-      <article className="flex h-full flex-col rounded-xl border border-(--line) bg-(--surface) p-4 shadow-(--shadow-sm) transition duration-200 ease-smooth hover:border-(--line-strong) hover:shadow-(--shadow-md)">
-        <div className="flex items-start gap-3">
-          <button aria-label={`View ${match.person.name}`} className="rounded-lg" onClick={onOpen} type="button"><PersonAvatar person={match.person} /></button>
+    <CardItem>
+      <CardFrame>
+        <div className="flex items-start gap-3 p-4 pb-0">
+          <button aria-label={`View ${match.person.name}`} className="rounded-full" onClick={onOpen} type="button"><PersonAvatar person={match.person} /></button>
           <span className="grid min-w-0 flex-1">
             <button className="truncate text-left text-sm font-bold hover:underline" onClick={onOpen} type="button">{match.person.name}</button>
             <TrustLine person={match.person} />
+            <span className="mt-1">
+              {match.tier === "full" ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-(--success-soft) px-2 py-0.5 text-[11.5px] font-bold text-(--success)"><ArrowLeftRight size={11} /> Two-way match</span>
+              ) : (
+                <Badge tone={relevance.tone}>One-way · {relevance.label}</Badge>
+              )}
+            </span>
           </span>
-          <span className="grid shrink-0 justify-items-end gap-1">
-            <strong className="font-heading text-lg leading-none font-extrabold tabular-nums">{match.score}%</strong>
-            {match.tier === "partial" && <Badge tone={relevance.tone}>{relevance.label}</Badge>}
+          <span className="grid justify-items-center gap-0.5" title="Match score">
+            <ScoreRing value={match.score} />
+            <small className="text-[10.5px] text-(--text-subtle)">match</small>
           </span>
         </div>
 
-        <div className="mt-3 h-1 overflow-hidden rounded-full bg-(--surface-3)">
-          <span className="block h-full rounded-full bg-(--primary-solid) transition-[width] duration-500 ease-smooth" style={{ width: `${match.score}%` }} />
-        </div>
+        <div className="flex flex-1 flex-col gap-2.5 p-4">
+          <SkillChips empty={`Nothing on ${first}'s list yet`} icon={Sparkles} label={`You teach ${first}`} skills={match.youTeach} />
+          <SkillChips empty="Nothing on your list yet" icon={GraduationCap} label={`${first} teaches you`} skills={match.youLearn} />
+          {match.viaOpen && <p className="text-xs text-(--text-muted)">Works because one of you is open to learning anything in return.</p>}
 
-        <div className="mt-3 grid gap-2.5">
-          <SkillChips label={`You can teach ${first}`} skills={match.youTeach} />
-          <SkillChips label={`${first} can teach you`} skills={match.youLearn} />
-          {match.viaOpen && <p className="text-xs text-(--text-muted)">This match works because one of you is open to learning anything in return.</p>}
-          {match.tier === "partial" && (
-            <p className="text-xs text-(--text-muted)">
-              {match.youLearn.length ? `${first} hasn't listed anything you teach yet, but may still be open to a swap.` : `${first} doesn't teach anything on your list yet.`}
-            </p>
-          )}
+          <div className="mt-auto flex items-center gap-2 pt-1">
+            {match.pairStatus === "none" ? (
+              <>
+                <Button className="flex-1" onClick={onOpen} size="sm" type="button" variant="outline">Profile</Button>
+                <Button className="flex-1" onClick={onRequest} size="sm" type="button"><ArrowLeftRight size={14} /> Request swap</Button>
+              </>
+            ) : (
+              <>
+                <PairBadge status={match.pairStatus} />
+                <Button asChild className="ml-auto" size="sm" variant="ghost">
+                  <Link href="/swaps">Open <ArrowRight size={14} /></Link>
+                </Button>
+              </>
+            )}
+          </div>
         </div>
-
-        <div className="mt-auto flex items-center gap-2 pt-4">
-          {match.pairStatus === "none" ? (
-            <>
-              <Button className="flex-1" onClick={onOpen} size="sm" type="button" variant="outline">Profile</Button>
-              <Button className="flex-1" onClick={onRequest} size="sm" type="button"><ArrowLeftRight size={14} /> Request swap</Button>
-            </>
-          ) : (
-            <>
-              <PairBadge status={match.pairStatus} />
-              <Button asChild className="ml-auto" size="sm" variant="ghost">
-                <Link href="/swaps">Open <ArrowRight size={14} /></Link>
-              </Button>
-            </>
-          )}
-        </div>
-      </article>
-    </motion.li>
+      </CardFrame>
+    </CardItem>
   );
 }
 

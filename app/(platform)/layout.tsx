@@ -15,6 +15,8 @@ export const metadata: Metadata = {
 async function SignedInApp({ children }: { children: ReactNode }) {
   const user = await getAppUser();
   if (!user) redirect("/login");
+  // New members start with the welcome steps. Skipping them counts too.
+  if (!user.onboardingCompleted) redirect("/welcome");
 
   return (
     <AppUserProvider user={user}>

@@ -1,7 +1,7 @@
 "use client";
 
-import { Archive, ArrowLeftRight, BookOpenCheck, Eye, EyeOff, GraduationCap, Pause, Pencil, Plus, RotateCcw, Search, ShieldAlert, Sparkles, Trash2, Users } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { Archive, Award, BarChart3, BookOpenCheck, CalendarDays, Eye, EyeOff, GraduationCap, Languages, MessageSquare, Pause, Pencil, Plus, RotateCcw, Search, ShieldAlert, Sparkles, Trash2, Users, Video } from "lucide-react";
+import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -14,7 +14,9 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
-import { labelFor, listingStrength, SKILL_LEVELS, type SkillListing } from "@/modules/peer-to-peer/lib/skills";
+import { labelFor, listingStrength, POST_LANGUAGES, SESSION_FORMATS, SESSION_LENGTHS, SKILL_AVAILABILITY, type SkillListing } from "@/modules/peer-to-peer/lib/skills";
+import { CardFrame, CardItem, ExchangeBox, Facts, LevelMeter, MiniStats, TypeTag } from "@/modules/peer-to-peer/components/cards/card-parts";
+import { cn } from "@/lib/utils";
 
 const TABS = ["All", "Teaching", "Learning", "Paused", "Archived"] as const;
 type Tab = (typeof TABS)[number];
@@ -25,16 +27,8 @@ const SORTS = [
   { value: "name", label: "Name A to Z" },
 ];
 
-function StrengthBar({ score }: { score: number }) {
-  return (
-    <div className="flex items-center gap-2">
-      <div className="h-1 flex-1 overflow-hidden rounded-full bg-(--surface-3)">
-        <span className="block h-full rounded-full bg-(--primary-solid) transition-[width] duration-500 ease-smooth" style={{ width: `${score}%` }} />
-      </div>
-      <span className="text-xs font-semibold text-(--text-muted) tabular-nums">{score}%</span>
-    </div>
-  );
-}
+const availabilityText = (slots: string[]) => (slots.length ? slots.map((slot) => labelFor(SKILL_AVAILABILITY, slot)).join(", ") : "No times set");
+const lengthText = (minutes: number) => labelFor(SESSION_LENGTHS, String(minutes));
 
 interface SkillCardProps {
   item: SkillListing;
@@ -44,72 +38,75 @@ interface SkillCardProps {
 
 function SkillCard({ item, onToggle, onDelete }: SkillCardProps) {
   const teaching = item.type === "teach";
-  const { score } = listingStrength(item.type, item);
+  const { score, tips } = listingStrength(item.type, item);
+  const removed = item.moderation.status === "removed";
+  const live = item.visibility === "public" && !removed;
 
   return (
-    <motion.li
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.98 }}
-      initial={{ opacity: 0, scale: 0.98 }}
-      layout="position"
-      transition={{ duration: 0.2 }}
-    >
-      <article className="group flex h-full flex-col rounded-xl border border-(--line) bg-(--surface) shadow-(--shadow-sm) transition duration-200 ease-smooth hover:-translate-y-0.5 hover:border-(--line-strong) hover:shadow-(--shadow-md)">
-        <Link className="block flex-1 p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary-solid)" href={`/skills/${item.id}`}>
-          <div className="flex items-start gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--primary-soft) text-(--on-primary-soft)">
-              {teaching ? <Sparkles size={17} /> : <GraduationCap size={17} />}
-            </span>
-            <span className="grid min-w-0 flex-1">
-              <strong className="truncate text-[15px] font-bold">{item.skillName}</strong>
-              <small className="truncate text-[12.5px] text-(--text-muted)">{item.category}</small>
-            </span>
-            {item.moderation.status === "removed" ? (
+    <CardItem>
+      <CardFrame accent={item.type} className={cn(!live && "opacity-90")}>
+        <Link className="flex flex-1 flex-col gap-3 p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary-solid)" href={`/skills/${item.id}`}>
+          <div className="flex items-center justify-between gap-2">
+            <TypeTag mine type={item.type} />
+            {removed ? (
               <Badge tone="danger"><ShieldAlert size={12} /> Taken down</Badge>
+            ) : live ? (
+              <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-(--success)"><span className="size-1.5 rounded-full bg-(--success)" /> Live</span>
             ) : (
-              <Badge tone={teaching ? "primary" : "info"}>{teaching ? "Offer" : "Request"}</Badge>
+              <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-(--text-muted)"><Pause size={12} /> Paused</span>
             )}
           </div>
 
-          <p className="mt-3 line-clamp-2 min-h-10 text-[13.5px] leading-5 text-(--text-muted)">
-            {item.description || (teaching ? "No description yet. Add one so learners know what to expect." : "No goal yet. Add one so teachers can help you better.")}
-          </p>
-
-          <p className="mt-2 flex items-start gap-1.5 text-[12.5px]">
-            <ArrowLeftRight className="mt-0.5 shrink-0 text-(--primary-text)" size={13} />
-            <span className="min-w-0 truncate">
-              <span className="text-(--text-subtle)">{teaching ? "Wants: " : "Offers: "}</span>
-              <strong className="font-semibold">{item.exchange.length ? item.exchange.map((skill) => skill.name).join(", ") : item.openToAny ? "Anything" : "Not set"}</strong>
-            </span>
-          </p>
-
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-(--text-muted)">
-            <span>{labelFor(SKILL_LEVELS, item.level)}</span>
-            <span className="inline-flex items-center gap-1">
-              <Users size={13} /> {item.stats.demand} {teaching ? "want this" : "can teach"}
-            </span>
+          <div className="min-w-0">
+            <h3 className="truncate font-heading text-[18px] leading-tight font-extrabold">{item.skillName}</h3>
+            <p className="mt-0.5 truncate text-[12.5px] text-(--text-subtle)">{item.category}</p>
           </div>
 
-          <div className="mt-3">
-            <StrengthBar score={score} />
+          <p className={cn("line-clamp-2 min-h-10 text-[13.5px] leading-5", item.description ? "text-(--text-muted)" : "text-(--text-subtle) italic")}>
+            {item.description || (teaching ? "Add a description so learners know what to expect." : "Add a goal so teachers know how to help.")}
+          </p>
+
+          <ExchangeBox empty={teaching ? "Say what you'd like to learn back" : "Say what you can teach back"} label={teaching ? "In return I'd like to learn" : "In return I can teach"} openToAny={item.openToAny} skills={item.exchange.map((skill) => skill.name)} />
+
+          <Facts
+            items={[
+              { icon: BarChart3, label: <LevelMeter level={item.level} /> },
+              ...(teaching && item.years !== null ? [{ icon: Award, label: `${item.years} ${item.years === 1 ? "year" : "years"}` }] : []),
+              { icon: CalendarDays, label: availabilityText(item.availability) },
+              { icon: item.format === "chat" ? MessageSquare : Video, label: `${labelFor(SESSION_FORMATS, item.format)} · ${lengthText(item.sessionMinutes)}` },
+              { icon: Languages, label: item.languages.map((language) => labelFor(POST_LANGUAGES, language)).join(", ") },
+            ]}
+          />
+
+          <MiniStats items={[{ label: teaching ? "Want this" : "Can teach", value: item.stats.demand }, { label: "Views", value: item.stats.views }, { label: "Requests", value: item.stats.requests }]} />
+
+          <div>
+            <div className="mb-1 flex items-center justify-between text-[12px]">
+              <span className="font-semibold text-(--text-muted)">Post strength</span>
+              <span className="font-bold tabular-nums">{score}%</span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-(--surface-3)">
+              <span className={cn("block h-full rounded-full transition-[width] duration-500 ease-smooth", score >= 80 ? "bg-(--primary-solid)" : "bg-(--warning)")} style={{ width: `${score}%` }} />
+            </div>
+            {tips[0] && <p className="mt-1.5 truncate text-[12px] text-(--text-subtle)" title={tips.join(" ")}>Tip: {tips[0]}</p>}
           </div>
         </Link>
 
         <footer className="flex items-center justify-between gap-2 border-t border-(--line) px-4 py-2.5">
           <label className="flex cursor-pointer items-center gap-2 text-[12.5px] font-medium text-(--text-muted)">
             <Switch
-              aria-label={item.visibility === "public" ? `Pause ${item.skillName}` : `Make ${item.skillName} active`}
-              checked={item.visibility === "public" && item.moderation.status === "active"}
-              disabled={item.moderation.status === "removed"}
+              aria-label={item.visibility === "public" ? `Pause ${item.skillName}` : `Make ${item.skillName} live`}
+              checked={live}
+              disabled={removed}
               onCheckedChange={() => onToggle(item)}
               size="sm"
             />
-            {item.moderation.status === "removed" ? (
-              <span className="inline-flex items-center gap-1 text-(--danger)" title={item.moderation.reason ?? undefined}><ShieldAlert size={13} /> Taken down by an admin</span>
-            ) : item.visibility === "public" ? (
-              <span className="inline-flex items-center gap-1"><Eye size={13} /> Active</span>
+            {removed ? (
+              <span className="inline-flex items-center gap-1 text-(--danger)" title={item.moderation.reason ?? undefined}>Taken down by an admin</span>
+            ) : live ? (
+              <span className="inline-flex items-center gap-1"><Eye size={13} /> Shown in matches</span>
             ) : (
-              <span className="inline-flex items-center gap-1"><Pause size={13} /> Paused</span>
+              <span className="inline-flex items-center gap-1"><EyeOff size={13} /> Hidden</span>
             )}
           </label>
           <span className="flex items-center gap-0.5">
@@ -123,8 +120,8 @@ function SkillCard({ item, onToggle, onDelete }: SkillCardProps) {
             </Button>
           </span>
         </footer>
-      </article>
-    </motion.li>
+      </CardFrame>
+    </CardItem>
   );
 }
 

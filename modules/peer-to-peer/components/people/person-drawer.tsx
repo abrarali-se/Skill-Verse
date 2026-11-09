@@ -61,7 +61,7 @@ function DrawerBody({ personId, onRequest }: { personId: string; onRequest: (pro
           {data.stats.reviewCount > 0 && <span className="inline-flex items-center gap-1 text-xs text-(--text-muted)"><Star className="fill-current text-(--warning)" size={12} /> {data.stats.avgRating.toFixed(1)} ({data.stats.reviewCount})</span>}
           <PairBadge status={data.pairStatus} />
         </div>
-        <Link className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-(--primary-text) hover:underline" href={`/people/${person.id}`}>
+        <Link className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-(--primary-text) hover:underline" href={`/people/${person.username || person.id}`}>
           View full profile <ExternalLink size={13} />
         </Link>
       </header>

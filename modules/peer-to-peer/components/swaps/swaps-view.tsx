@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Check, EyeOff, History, Inbox, MessagesSquare, Send, X } from "lucide-react";
+import { ArrowLeftRight, Check, Clock3, EyeOff, GraduationCap, History, Inbox, MessagesSquare, Quote, Send, Sparkles, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
@@ -15,6 +15,7 @@ import { SWAP_STATUS_LABELS, type SwapBoard, type SwapItem } from "@/modules/pee
 import { cn } from "@/lib/utils";
 import { PersonAvatar, TrustLine } from "@/modules/peer-to-peer/components/people/person-bits";
 import { PersonDrawer } from "@/modules/peer-to-peer/components/people/person-drawer";
+import { CardFrame, CardItem } from "@/modules/peer-to-peer/components/cards/card-parts";
 
 type Tab = keyof SwapBoard;
 
@@ -29,58 +30,78 @@ const STATUS_TONES = { pending: "warning", accepted: "success", rejected: "dange
 
 function SwapCard({ item, tab, busy, onAction, onOpenPerson }: { item: SwapItem; tab: Tab; busy: boolean; onAction: (item: SwapItem, action: "accept" | "reject" | "ignore" | "cancel") => void; onOpenPerson: () => void }) {
   const first = item.person.name.split(" ")[0];
+  const when = formatDateTime(item.respondedAt ?? item.createdAt);
+  const status =
+    tab === "received" ? { text: `${first} sent you a request`, tone: "warning" as const }
+      : tab === "sent" ? { text: `Waiting for ${first}`, tone: "neutral" as const }
+        : tab === "active" ? { text: "Swap in progress", tone: "success" as const }
+          : { text: SWAP_STATUS_LABELS[item.status], tone: STATUS_TONES[item.status] };
 
   return (
-    <motion.li animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} initial={{ opacity: 0, y: 6 }} layout="position" transition={{ duration: 0.2 }}>
-      <article className="rounded-xl border border-(--line) bg-(--surface) p-4 shadow-(--shadow-sm)">
-        <div className="flex flex-wrap items-start gap-3">
-          <button aria-label={`View ${item.person.name}`} className="rounded-lg" onClick={onOpenPerson} type="button"><PersonAvatar person={item.person} /></button>
+    <CardItem>
+      <CardFrame>
+        <div className="flex items-start gap-3 p-4 pb-0">
+          <button aria-label={`View ${item.person.name}`} className="rounded-full" onClick={onOpenPerson} type="button"><PersonAvatar person={item.person} /></button>
           <span className="grid min-w-0 flex-1">
             <button className="truncate text-left text-sm font-bold hover:underline" onClick={onOpenPerson} type="button">{item.person.name}</button>
             <TrustLine person={item.person} />
           </span>
-          <span className="grid justify-items-end gap-1">
-            {tab === "history" && <Badge tone={STATUS_TONES[item.status]}>{SWAP_STATUS_LABELS[item.status]}</Badge>}
-            <small className="text-xs text-(--text-subtle)">{formatDateTime(item.respondedAt ?? item.createdAt)}</small>
+          <span className="grid shrink-0 justify-items-end gap-1">
+            <Badge tone={status.tone}>{status.text}</Badge>
+            <small className="flex items-center gap-1 text-[11.5px] text-(--text-subtle)"><Clock3 size={11} /> {when}</small>
           </span>
         </div>
 
-        <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg bg-(--surface-2) p-3 text-center">
-          <span className="grid min-w-0"><small className="text-[11.5px] text-(--text-subtle)">You teach</small><strong className="truncate text-sm font-bold">{item.youTeach}</strong></span>
-          <ArrowLeftRight className="text-(--primary-text)" size={16} />
-          <span className="grid min-w-0"><small className="text-[11.5px] text-(--text-subtle)">You learn</small><strong className="truncate text-sm font-bold">{item.youLearn}</strong></span>
+        <div className="flex flex-1 flex-col gap-3 p-4">
+          {/* The trade itself, read left to right. */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2">
+            <div className="grid min-w-0 content-center rounded-xl border border-(--primary-soft-line) bg-(--primary-soft) px-3 py-2.5">
+              <small className="flex items-center gap-1 text-[11px] font-semibold text-(--on-primary-soft)"><Sparkles size={11} /> You teach</small>
+              <strong className="truncate text-[14px] font-extrabold">{item.youTeach}</strong>
+            </div>
+            <span className="grid place-items-center text-(--text-subtle)"><ArrowLeftRight size={16} /></span>
+            <div className="grid min-w-0 content-center rounded-xl border border-(--info-line) bg-(--info-soft) px-3 py-2.5">
+              <small className="flex items-center gap-1 text-[11px] font-semibold text-(--info)"><GraduationCap size={11} /> You learn</small>
+              <strong className="truncate text-[14px] font-extrabold">{item.youLearn}</strong>
+            </div>
+          </div>
+
+          {item.message && (
+            <blockquote className="rounded-xl border-l-[3px] border-(--line-strong) bg-(--surface-2) px-3 py-2 text-[13px] leading-relaxed wrap-anywhere text-(--text-muted)">
+              <span className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold text-(--text-subtle)"><Quote size={11} /> {tab === "sent" ? "Your note" : `${first}'s note`}</span>
+              {item.message}
+            </blockquote>
+          )}
+          {tab === "history" && item.cancelReason && (
+            <p className="text-[13px] text-(--text-muted)">{item.cancelledByYou ? "Your reason" : `${first}'s reason`}: {item.cancelReason}</p>
+          )}
+
+          <div className="mt-auto pt-1">
+            {tab === "received" && (
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button className="mr-auto" disabled={busy} onClick={() => onAction(item, "ignore")} size="sm" title="Hide it without telling them" type="button" variant="ghost"><EyeOff size={14} /> Ignore</Button>
+                <Button disabled={busy} onClick={() => onAction(item, "reject")} size="sm" type="button" variant="outline"><X size={14} /> Decline</Button>
+                <Button disabled={busy} onClick={() => onAction(item, "accept")} size="sm" type="button"><Check size={14} /> Accept</Button>
+              </div>
+            )}
+            {tab === "sent" && (
+              <div className="flex items-center justify-between gap-2">
+                <small className="flex items-center gap-1.5 text-xs text-(--text-muted)"><span className="size-1.5 animate-pulse rounded-full bg-(--warning)" /> Not answered yet</small>
+                <Button disabled={busy} onClick={() => onAction(item, "cancel")} size="sm" type="button" variant="outline">Withdraw</Button>
+              </div>
+            )}
+            {tab === "active" && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Button disabled={busy} onClick={() => onAction(item, "cancel")} size="sm" type="button" variant="ghost">Cancel swap</Button>
+                <Button asChild size="sm">
+                  <Link href={item.conversationId ? `/messages?room=${item.conversationId}` : "/messages"}><MessagesSquare size={14} /> Open chat</Link>
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
-
-        {item.message && <p className="mt-3 text-[13.5px] leading-relaxed wrap-anywhere text-(--text-muted)">&ldquo;{item.message}&rdquo;</p>}
-        {tab === "history" && item.cancelReason && (
-          <p className="mt-2 text-[13px] text-(--text-muted)">{item.cancelledByYou ? "Your reason" : `${first}'s reason`}: {item.cancelReason}</p>
-        )}
-
-        {tab === "received" && (
-          <div className="mt-4 flex flex-wrap justify-end gap-2">
-            <Button disabled={busy} onClick={() => onAction(item, "ignore")} size="sm" title="Hide it without telling them" type="button" variant="ghost"><EyeOff size={14} /> Ignore</Button>
-            <Button disabled={busy} onClick={() => onAction(item, "reject")} size="sm" type="button" variant="outline"><X size={14} /> Decline</Button>
-            <Button disabled={busy} onClick={() => onAction(item, "accept")} size="sm" type="button"><Check size={14} /> Accept</Button>
-          </div>
-        )}
-
-        {tab === "sent" && (
-          <div className="mt-4 flex items-center justify-between gap-2">
-            <small className="text-xs text-(--text-muted)">Waiting for {first} to reply</small>
-            <Button disabled={busy} onClick={() => onAction(item, "cancel")} size="sm" type="button" variant="outline">Withdraw</Button>
-          </div>
-        )}
-
-        {tab === "active" && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-            <Button disabled={busy} onClick={() => onAction(item, "cancel")} size="sm" type="button" variant="ghost">Cancel swap</Button>
-            <Button asChild size="sm">
-              <Link href={item.conversationId ? `/messages?room=${item.conversationId}` : "/messages"}><MessagesSquare size={14} /> Open chat</Link>
-            </Button>
-          </div>
-        )}
-      </article>
-    </motion.li>
+      </CardFrame>
+    </CardItem>
   );
 }
 
