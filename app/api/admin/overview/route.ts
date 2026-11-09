@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { requireAdmin } from "@/lib/admin-auth";
-import { getAuditRows } from "@/lib/admin-log";
+import { requireAdmin } from "@/modules/admin/server/admin-auth";
+import { getAuditRows } from "@/modules/admin/server/admin-log";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const CHART_DAYS = 14;

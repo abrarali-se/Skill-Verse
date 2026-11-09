@@ -1,4 +1,4 @@
-export { modules, type ModuleId, type PlatformModule as LandingModule } from "@/lib/platform-modules";
+export { modules, type ModuleId, type PlatformModule as LandingModule } from "@/shared/platform/modules";
 
 /** Figures come from the team's project proposal, which cites P@SHA 2025-26. */
 export const gapStats = [

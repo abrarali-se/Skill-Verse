@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 
-import { requireAdmin } from "@/lib/admin-auth";
-import type { AdminReport } from "@/lib/admin-moderation";
-import { REPORT_COLUMNS, toAdminReports, type ReportRow } from "@/lib/admin-reports";
+import { requireAdmin } from "@/modules/admin/server/admin-auth";
+import type { AdminReport } from "@/modules/admin/lib/moderation";
+import { REPORT_COLUMNS, toAdminReports, type ReportRow } from "@/modules/admin/server/reports";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const querySchema = z.object({ status: z.enum(["open", "resolved", "dismissed", "all"]).default("open") });

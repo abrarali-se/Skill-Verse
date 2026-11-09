@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers'
 import { NextResponse, type NextRequest } from 'next/server'
 
-import { createClient } from '@/lib/server'
+import { createClient } from '@/lib/supabase/server'
 import { REMEMBER_COOKIE, rememberCookieOptions } from '@/lib/supabase/session-cookies'
 
 export async function GET(request: NextRequest) {

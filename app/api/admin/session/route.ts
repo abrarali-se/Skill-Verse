@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { getAdminUser } from "@/lib/admin-auth";
+import { getAdminUser } from "@/modules/admin/server/admin-auth";
 
 export async function GET() {
   const user = await getAdminUser();
