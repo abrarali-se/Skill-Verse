@@ -14,7 +14,7 @@ interface Stroke {
 }
 
 // Pen colours come from the design tokens, read from the page at runtime.
-const COLOR_TOKENS = ["--call-text", "--primary-solid", "--chart-2", "--chart-4", "--danger", "--warning"];
+const COLOR_TOKENS = ["--call-text", "--primary-solid", "--info", "--accent-2", "--danger", "--warning"];
 const SIZES = [2, 4, 8];
 
 /**
@@ -30,7 +30,8 @@ export function CallWhiteboard({ onClose }: { onClose: () => void }) {
   const [palette] = useState<string[]>(() => {
     if (typeof document === "undefined") return [];
     const styles = getComputedStyle(document.documentElement);
-    return COLOR_TOKENS.map((token) => styles.getPropertyValue(token).trim()).filter(Boolean);
+    // Two tokens can resolve to the same colour, so each colour shows once.
+    return [...new Set(COLOR_TOKENS.map((token) => styles.getPropertyValue(token).trim()).filter(Boolean))];
   });
   const [tool, setTool] = useState<Tool>("pen");
   const [color, setColor] = useState(() => palette[0] ?? "");

@@ -249,8 +249,8 @@ export function CallRoom({ session, media, userName, userInitials, mirror, onMir
   // Keyboard shortcuts, except while typing.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement;
-      if (target.closest("input, textarea, select, [contenteditable]") || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest("input, textarea, select, [contenteditable]") || event.ctrlKey || event.metaKey || event.altKey) return;
       const key = event.key.toLowerCase();
       if (key === "m") media.toggleMic();
       else if (key === "v") void media.toggleCamera();
@@ -533,7 +533,7 @@ export function CallRoom({ session, media, userName, userInitials, mirror, onMir
           <CallButton active={board} className="hidden md:grid" icon={PenLine} label={board ? "Close the whiteboard" : "Open the whiteboard"} onClick={() => setBoard((value) => !value)} shortcut="W" />
           <span className="relative">
             <CallButton active={menu === "more"} icon={MoreVertical} label="More options" onClick={() => setMenu(menu === "more" ? null : "more")} />
-            <Popover className="right-0 w-64 sm:left-1/2 sm:right-auto sm:-translate-x-1/2" onClose={() => setMenu(null)} open={menu === "more"}>
+            <Popover className="max-sm:fixed max-sm:inset-x-3 max-sm:bottom-24 sm:left-1/2 sm:w-64 sm:-translate-x-1/2" onClose={() => setMenu(null)} open={menu === "more"}>
               <div className="sm:hidden">
                 <MenuItem icon={sharing ? MonitorX : MonitorUp} label={sharing ? "Stop presenting" : "Share your screen"} onClick={() => { setMenu(null); void toggleShare(); }} />
                 <MenuItem active={hand} icon={Hand} label={hand ? "Lower your hand" : "Raise your hand"} onClick={() => { setHand((value) => !value); setMenu(null); }} />
@@ -555,11 +555,11 @@ export function CallRoom({ session, media, userName, userInitials, mirror, onMir
         <div className="flex w-48 justify-end gap-1.5 max-lg:w-auto">
           {PANELS.map(({ id, label, icon, key }) => (
             <span className={cn("relative", id !== "chat" && "hidden lg:block")} key={id}>
-              <CallButton active={panel === id} className="size-10! bg-transparent hover:bg-(--call-surface-2)" icon={icon} label={label} onClick={() => openPanel(id)} shortcut={key} />
+              <CallButton active={panel === id} className={cn("size-10!", panel !== id && "bg-transparent hover:bg-(--call-surface-2)")} icon={icon} label={label} onClick={() => openPanel(id)} shortcut={key} />
               {id === "chat" && unread > 0 && <span className="absolute -top-0.5 -right-0.5 grid size-4.5 place-items-center rounded-full bg-(--primary-solid) text-[10px] font-bold text-(--on-primary)">{unread}</span>}
             </span>
           ))}
-          <span className="lg:hidden"><CallButton active={panel === "people"} className="size-10! bg-transparent" icon={UserRound} label="People" onClick={() => openPanel("people")} /></span>
+          <span className="lg:hidden"><CallButton active={panel === "people"} className={cn("size-10!", panel !== "people" && "bg-transparent")} icon={UserRound} label="People" onClick={() => openPanel("people")} /></span>
         </div>
       </footer>
 

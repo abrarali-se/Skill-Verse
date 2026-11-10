@@ -16,7 +16,6 @@ const PUBLIC_PATHS = new Set([
   '/error',
   '/terms',
   '/privacy',
-  '/temp-preview', // TEMP-PREVIEW: remove
 ])
 
 const REVOKED_SESSION_CODES = new Set(['session_not_found', 'user_banned', 'user_not_found', 'bad_jwt'])
