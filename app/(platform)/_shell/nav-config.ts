@@ -39,7 +39,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: "/explore", label: "Explore", icon: Compass },
       { href: "/swaps", label: "Swap requests", icon: ArrowLeftRight },
       { href: "/messages", label: "Messages", icon: MessagesSquare },
-      { href: "/sessions", label: "Sessions", icon: CalendarClock, soon: true },
+      { href: "/sessions", label: "Sessions", icon: CalendarClock },
     ],
   },
   {

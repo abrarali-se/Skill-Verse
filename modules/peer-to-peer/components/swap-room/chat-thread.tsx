@@ -910,8 +910,10 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
             </Button>
             {hasSwap && (
               <>
-                <Button className="hidden sm:inline-flex" disabled size="sm" title="Video calls are coming soon" type="button" variant="outline">
-                  <Video size={15} /> <span className="hidden md:inline">Call</span> <span className="rounded bg-(--surface-3) px-1 text-[10px] font-bold">Soon</span>
+                <Button asChild className="hidden sm:inline-flex" size="sm" variant="outline">
+                  <Link href={`/call/chat-${id}`} title={open ? "Start a video call" : "This chat is closed"}>
+                    <Video size={15} /> <span className="hidden md:inline">Call</span>
+                  </Link>
                 </Button>
                 <Button aria-label="Schedule a session" className="hidden sm:inline-flex" disabled={!open} onClick={() => setScheduling(true)} size="icon-sm" title="Schedule a session" type="button" variant="ghost">
                   <CalendarPlus size={17} />
