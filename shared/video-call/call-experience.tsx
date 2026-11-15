@@ -1,12 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { AlertTriangle, ArrowLeft, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 
+import { Button } from "@/components/ui/button";
+import { appFetch } from "@/lib/app-api";
 import { useAppUser } from "@/shared/auth/app-user-context";
 import { CallFeedback } from "./call-feedback";
 import { CallLobby } from "./call-lobby";
 import { CallRoom, type CallSummary } from "./call-room";
-import { sampleCallSession } from "./sample-data";
+import type { CallSetup } from "./types";
 import { useLocalMedia } from "./use-local-media";
 
 const MIRROR_KEY = "sv-call-mirror";
@@ -19,17 +23,10 @@ function readMirror() {
   }
 }
 
-/**
- * A whole call: the lobby to check your camera, the call itself, then feedback.
- * Your camera, microphone and screen share are real. The other person is sample data
- * until the call backend is connected.
- */
-export function CallExperience({ sessionId }: { sessionId: string }) {
+/** The lobby only checks your camera. It's released before joining, so Jitsi can use it. */
+function Lobby({ setup, onJoin }: { setup: CallSetup; onJoin: (choice: { audioMuted: boolean; videoMuted: boolean; audioLabel?: string; videoLabel?: string }) => void }) {
   const user = useAppUser();
   const media = useLocalMedia();
-  const [session] = useState(() => sampleCallSession(sessionId, Date.now()));
-  const [stage, setStage] = useState<"lobby" | "call" | "ended">("lobby");
-  const [summary, setSummary] = useState<CallSummary | null>(null);
   const [mirror, setMirrorState] = useState(() => (typeof window === "undefined" ? true : readMirror()));
 
   function setMirror(value: boolean) {
@@ -41,14 +38,82 @@ export function CallExperience({ sessionId }: { sessionId: string }) {
     }
   }
 
+  function join() {
+    const hasAudio = Boolean(media.stream?.getAudioTracks().length);
+    const hasVideo = Boolean(media.stream?.getVideoTracks().length);
+    const label = (list: MediaDeviceInfo[], id: string) => (id ? list.find((device) => device.deviceId === id)?.label : undefined);
+    const choice = {
+      audioMuted: !(media.micOn && hasAudio),
+      videoMuted: !(media.camOn && hasVideo),
+      audioLabel: label(media.devices.mics, media.micId),
+      videoLabel: label(media.devices.cams, media.camId),
+    };
+    media.stopAll();
+    onJoin(choice);
+  }
+
+  return <CallLobby media={media} mirror={mirror} onJoin={join} onMirror={setMirror} session={setup.session} userInitials={user.initials} userName={user.name} />;
+}
+
+/**
+ * A whole call: the lobby to check your camera, the Jitsi call, then feedback.
+ * The server decides who may join, and hands out the private room and a signed pass.
+ */
+export function CallExperience({ callId }: { callId: string }) {
+  const user = useAppUser();
+  const [setup, setSetup] = useState<CallSetup | null>(null);
+  const [error, setError] = useState("");
+  const [stage, setStage] = useState<"lobby" | "call" | "ended">("lobby");
+  const [choice, setChoice] = useState({ audioMuted: false, videoMuted: false } as { audioMuted: boolean; videoMuted: boolean; audioLabel?: string; videoLabel?: string });
+  const [summary, setSummary] = useState<CallSummary | null>(null);
+  const [joinCount, setJoinCount] = useState(0);
+
+  const load = useCallback(async () => {
+    try {
+      setSetup(await appFetch<CallSetup>(`/api/calls/${encodeURIComponent(callId)}`));
+      setError("");
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "This call couldn't be opened.");
+    }
+  }, [callId]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
+
+  if (error) {
+    return (
+      <div className="grid min-h-svh place-items-center bg-(--call-bg) p-6 text-(--call-text)">
+        <div className="grid max-w-sm justify-items-center gap-4 text-center">
+          <AlertTriangle className="text-(--warning)" size={30} />
+          <h1 className="font-heading text-xl font-extrabold">This call isn&apos;t available</h1>
+          <p className="text-sm text-(--call-muted)">{error}</p>
+          <Button asChild><Link href="/sessions"><ArrowLeft size={15} /> Back to sessions</Link></Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!setup) {
+    return (
+      <div className="grid min-h-svh place-items-center bg-(--call-bg) text-(--call-muted)">
+        <span className="flex items-center gap-2 text-sm"><Loader2 className="animate-spin" size={18} /> Getting your call ready</span>
+      </div>
+    );
+  }
+
   if (stage === "ended" && summary) {
     return (
       <CallFeedback
         onRejoin={() => {
-          media.retry();
-          setStage("call");
+          // A fresh pass, in case the old one is close to running out.
+          void load().then(() => {
+            setJoinCount((value) => value + 1);
+            setStage("call");
+          });
         }}
-        session={session}
+        session={setup.session}
         summary={summary}
       />
     );
@@ -57,20 +122,29 @@ export function CallExperience({ sessionId }: { sessionId: string }) {
   if (stage === "call") {
     return (
       <CallRoom
-        media={media}
-        mirror={mirror}
+        audioInputLabel={choice.audioLabel}
+        avatarUrl={user.avatarUrl}
+        key={joinCount}
         onLeave={(result) => {
-          media.stopAll();
           setSummary(result);
           setStage("ended");
         }}
-        onMirror={setMirror}
-        session={session}
-        userInitials={user.initials}
-        userName={user.name.split(" ")[0]}
+        setup={setup}
+        startAudioMuted={choice.audioMuted}
+        startVideoMuted={choice.videoMuted}
+        userName={user.name}
+        videoInputLabel={choice.videoLabel}
       />
     );
   }
 
-  return <CallLobby media={media} mirror={mirror} onJoin={() => setStage("call")} onMirror={setMirror} session={session} userInitials={user.initials} userName={user.name} />;
+  return (
+    <Lobby
+      onJoin={(picked) => {
+        setChoice(picked);
+        setStage("call");
+      }}
+      setup={setup}
+    />
+  );
 }

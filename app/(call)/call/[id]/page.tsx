@@ -18,7 +18,7 @@ export default async function CallPage({ params }: { params: Promise<{ id: strin
 
   return (
     <AppUserProvider user={user}>
-      <CallExperience sessionId={decodeURIComponent(id)} />
+      <CallExperience callId={decodeURIComponent(id)} />
     </AppUserProvider>
   );
 }

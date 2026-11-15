@@ -9,7 +9,7 @@ import { Brand } from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CallButton, DeviceSettings, LevelBars, StreamVideo } from "./call-parts";
-import type { SampleSession } from "./sample-data";
+import type { CallSession } from "./types";
 import type { LocalMedia } from "./use-local-media";
 
 const PROBLEMS = {
@@ -19,13 +19,13 @@ const PROBLEMS = {
   unsupported: { title: "This browser can't make calls", text: "Use a recent Chrome, Edge, Firefox or Safari." },
 } as const;
 
-export function CallLobby({ session, media, userName, userInitials, mirror, onMirror, onJoin }: { session: SampleSession; media: LocalMedia; userName: string; userInitials: string; mirror: boolean; onMirror: (value: boolean) => void; onJoin: () => void }) {
+export function CallLobby({ session, media, userName, userInitials, mirror, onMirror, onJoin }: { session: CallSession; media: LocalMedia; userName: string; userInitials: string; mirror: boolean; onMirror: (value: boolean) => void; onJoin: () => void }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const problem = media.problem ? PROBLEMS[media.problem] : null;
   const showVideo = media.camOn && Boolean(media.stream?.getVideoTracks().length);
   const micLive = media.micOn && Boolean(media.stream?.getAudioTracks().length);
   const partnerFirst = session.partner.name.split(" ")[0];
-  const when = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(session.startsAt));
+  const when = session.startsAt ? new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(session.startsAt)) : null;
 
   return (
     <div className="min-h-svh bg-(--call-bg) text-(--call-text)">
@@ -78,11 +78,11 @@ export function CallLobby({ session, media, userName, userInitials, mirror, onMi
 
         <section className="grid gap-6">
           <div>
-            <p className="text-[13px] font-bold text-(--primary-text)">{session.youTeach ? "You're teaching" : "You're learning"}</p>
+            <p className="text-[13px] font-bold text-(--primary-text)">{session.youTeach === null ? "Swap call" : session.youTeach ? "You're teaching" : "You're learning"}</p>
             <h1 className="mt-1 font-heading text-[clamp(1.6rem,3vw,2.2rem)] leading-tight font-extrabold">{session.topic}</h1>
             <div className="mt-3 grid gap-1.5 text-sm text-(--call-muted)">
-              <span className="flex items-center gap-2"><CalendarDays size={15} /> {when}</span>
-              <span className="flex items-center gap-2"><Clock3 size={15} /> {session.minutes} minutes</span>
+              {when ? <span className="flex items-center gap-2"><CalendarDays size={15} /> {when}</span> : <span>Started from your swap chat. {session.partner.name.split(" ")[0]} gets the link there.</span>}
+              {session.minutes && <span className="flex items-center gap-2"><Clock3 size={15} /> {session.minutes} minutes</span>}
             </div>
           </div>
 
@@ -93,16 +93,16 @@ export function CallLobby({ session, media, userName, userInitials, mirror, onMi
             </span>
             <span className="grid min-w-0">
               <strong className="truncate text-sm font-bold">{session.partner.name}</strong>
-              <small className="text-[12.5px] text-(--call-muted)">{session.partner.online ? `${partnerFirst} is online and will join soon` : `${partnerFirst} hasn't joined yet`}</small>
+              <small className="text-[12.5px] text-(--call-muted)">{session.partner.online ? `${partnerFirst} is online now` : `${partnerFirst} was last seen a while ago`}</small>
             </span>
           </div>
 
           {session.goals.length > 0 && (
             <div className="rounded-2xl bg-(--call-surface) p-3.5">
-              <p className="mb-2 flex items-center gap-1.5 text-[12.5px] font-bold text-(--call-muted)"><Target size={13} /> Today&apos;s agenda</p>
+              <p className="mb-2 flex items-center gap-1.5 text-[12.5px] font-bold text-(--call-muted)"><Target size={13} /> Goals</p>
               <ul className="grid gap-1 text-[13.5px]">
                 {session.goals.map((goal) => (
-                  <li className={cn("flex items-center gap-2", goal.done && "text-(--call-muted) line-through")} key={goal.title}>
+                  <li className={cn("flex items-center gap-2", goal.done && "text-(--call-muted) line-through")} key={goal.id}>
                     <span className={cn("size-1.5 shrink-0 rounded-full", goal.done ? "bg-(--call-muted)" : "bg-(--primary-solid)")} /> {goal.title}
                   </li>
                 ))}

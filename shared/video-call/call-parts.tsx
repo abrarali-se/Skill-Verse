@@ -1,6 +1,6 @@
 "use client";
 
-import { Hand, MicOff, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { Label } from "@/components/ui/label";
@@ -25,56 +25,6 @@ export function LevelBars({ level, className }: { level: number; className?: str
         <span className={cn("w-1 rounded-full transition-[height,background-color] duration-100", level > step ? "bg-(--primary-solid)" : "bg-(--call-line)")} key={index} style={{ height: `${30 + index * 17}%` }} />
       ))}
     </span>
-  );
-}
-
-interface TileProps {
-  name: string;
-  initials: string;
-  stream?: MediaStream | null;
-  showVideo: boolean;
-  mirrored?: boolean;
-  contain?: boolean;
-  muted?: boolean;
-  speaking?: boolean;
-  handRaised?: boolean;
-  badge?: ReactNode;
-  size?: "large" | "small";
-  className?: string;
-}
-
-/** One person on the call: their video, or their initials when the camera is off. */
-export function VideoTile({ name, initials, stream = null, showVideo, mirrored, contain, muted, speaking, handRaised, badge, size = "large", className }: TileProps) {
-  return (
-    <div
-      className={cn(
-        "relative isolate overflow-hidden rounded-2xl bg-(--call-surface) ring-2 transition-[box-shadow] duration-200",
-        speaking ? "ring-(--primary-solid)" : "ring-transparent",
-        className,
-      )}
-    >
-      {showVideo && stream ? (
-        <StreamVideo contain={contain} mirrored={mirrored} stream={stream} />
-      ) : (
-        <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_50%_40%,var(--call-surface-2),var(--call-surface))]">
-          <span className={cn("relative grid place-items-center rounded-full bg-(--primary-soft) font-heading font-extrabold text-(--on-primary-soft)", size === "large" ? "size-24 text-3xl sm:size-28" : "size-12 text-base")}>
-            {speaking && <span className="absolute inset-0 animate-ping rounded-full bg-(--primary-solid) opacity-25 motion-reduce:hidden" />}
-            {initials}
-          </span>
-        </div>
-      )}
-
-      <div className={cn("absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-linear-to-t from-(--call-overlay) to-transparent text-(--call-text)", size === "large" ? "p-3" : "p-1.5")}>
-        <span className={cn("truncate font-semibold", size === "large" ? "text-sm" : "text-[11px]")}>{name}</span>
-        {muted && <MicOff aria-label="Muted" className="shrink-0 text-(--call-danger)" size={size === "large" ? 15 : 12} />}
-        {badge}
-      </div>
-      {handRaised && (
-        <span className="absolute top-2.5 left-2.5 flex animate-in items-center gap-1 rounded-full bg-(--warning) px-2 py-1 text-xs font-bold text-(--on-status) duration-200 zoom-in-75">
-          <Hand size={13} /> {size === "large" ? "Hand raised" : ""}
-        </span>
-      )}
-    </div>
   );
 }
 
