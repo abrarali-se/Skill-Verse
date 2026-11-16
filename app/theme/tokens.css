@@ -125,6 +125,16 @@
   --sidebar-ring: var(--primary-solid);
 
   --radius: 0.5rem;
+
+  /* Video calls stay dark in both modes, like most call apps, so faces stand out. */
+  --call-bg: oklch(0.17 0.012 258);
+  --call-surface: oklch(0.23 0.014 258);
+  --call-surface-2: oklch(0.29 0.016 258);
+  --call-line: oklch(0.99 0 0 / 0.1);
+  --call-text: oklch(0.97 0.003 258);
+  --call-muted: oklch(0.75 0.012 258);
+  --call-danger: oklch(0.62 0.2 25);
+  --call-overlay: oklch(0.12 0.01 258 / 0.6);
 }
 
 .dark {
