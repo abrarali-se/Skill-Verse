@@ -75,6 +75,14 @@ function loadScript(url: string) {
 }
 
 const REACTION_PREFIX = "sv-reaction:";
+/**
+ * If the call hasn't started by then, something is wrong, so we say so.
+ * Joining JaaS often takes 10 to 20 seconds, so this leaves plenty of room.
+ * There is no "join without the pass" fallback: JaaS rooms need the pass, and without it
+ * you'd sit alone on a "waiting for the host" screen.
+ */
+const JOIN_TIMEOUT_MS = 45_000;
+const JOIN_FAILED = "The call couldn't connect. Check your connection and try again. If it keeps happening, the video call settings need checking.";
 
 interface Options {
   setup: CallSetup;
@@ -126,6 +134,13 @@ export function useJitsi({ setup, container, displayName, avatarUrl, startAudioM
     const parentNode = container.current;
     if (!parentNode) return;
     let disposed = false;
+    let joined = false;
+    const withPass = Boolean(setup.jwt);
+    const timeout = window.setTimeout(() => {
+      if (disposed || joined) return;
+      setError(JOIN_FAILED);
+      setStatus("failed");
+    }, JOIN_TIMEOUT_MS);
 
     loadScript(setup.scriptUrl)
       .then(() => {
@@ -133,7 +148,7 @@ export function useJitsi({ setup, container, displayName, avatarUrl, startAudioM
         setStatus("joining");
         const api = new window.JitsiMeetExternalAPI(setup.domain, {
           roomName: setup.roomName,
-          ...(setup.jwt && { jwt: setup.jwt }),
+          ...(withPass && setup.jwt && { jwt: setup.jwt }),
           parentNode,
           width: "100%",
           height: "100%",
@@ -176,6 +191,8 @@ export function useJitsi({ setup, container, displayName, avatarUrl, startAudioM
         const on = <T,>(event: string, listener: (data: T) => void) => api.addListener(event, listener as (data: never) => void);
 
         on<{ id: string }>("videoConferenceJoined", ({ id }) => {
+          joined = true;
+          window.clearTimeout(timeout);
           localIdRef.current = id;
           setLocalId(id);
           setStatus("joined");
@@ -207,8 +224,14 @@ export function useJitsi({ setup, container, displayName, avatarUrl, startAudioM
           const text = data?.eventData?.text ?? "";
           if (text.startsWith(REACTION_PREFIX)) handlers.current.onReaction(text.slice(REACTION_PREFIX.length), false);
         });
-        on<{ message?: string }>("errorOccurred", ({ message }) => {
-          if (message) console.warn("Jitsi:", message);
+        on<{ message?: string; name?: string; isFatal?: boolean }>("errorOccurred", ({ message, name, isFatal }) => {
+          console.warn("Jitsi:", name, message);
+          // A rejected pass or a dropped connection ends the attempt with a clear message.
+          if (isFatal && !joined) {
+            window.clearTimeout(timeout);
+            setError(/auth|password|token|jwt|notAllowed/i.test(`${name} ${message}`) ? "The video service didn't accept this call's pass. The JaaS key settings need checking." : JOIN_FAILED);
+            setStatus("failed");
+          }
         });
         on<{ type?: string; message?: string }>("cameraError", () => setVideoMuted(true));
         on<{ type?: string; message?: string }>("micError", () => setAudioMuted(true));
@@ -225,6 +248,7 @@ export function useJitsi({ setup, container, displayName, avatarUrl, startAudioM
 
     return () => {
       disposed = true;
+      window.clearTimeout(timeout);
       apiRef.current?.dispose();
       apiRef.current = null;
     };

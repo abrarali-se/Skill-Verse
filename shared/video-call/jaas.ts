@@ -15,7 +15,9 @@ const TOKEN_LIFETIME_S = 3 * 60 * 60;
 
 export function jaasConfig() {
   const appId = process.env.JAAS_APP_ID?.trim() ?? "";
-  const keyId = process.env.JAAS_KEY_ID?.trim() ?? "";
+  const rawKeyId = process.env.JAAS_KEY_ID?.trim() ?? "";
+  // JaaS key ids are "<app id>/<key>". If only the key part was pasted, the app id is added.
+  const keyId = rawKeyId && !rawKeyId.includes("/") && appId ? `${appId}/${rawKeyId}` : rawKeyId;
   const privateKey = (process.env.JAAS_PRIVATE_KEY ?? "").replace(/\\n/g, "\n").trim();
   return { appId, keyId, privateKey, ready: Boolean(appId), signs: Boolean(appId && keyId && privateKey) };
 }

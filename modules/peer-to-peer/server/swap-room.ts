@@ -1,5 +1,6 @@
 import { chatStates, conversationFor, otherParty } from "@/modules/peer-to-peer/server/conversations";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { refreshTrust } from "@/shared/trust/trust-score";
 import type { MeetingStatus, RoomGoal, RoomMeeting, RoomReview, SwapRoomData } from "@/modules/peer-to-peer/lib/swap-room";
 
 type Service = ReturnType<typeof createAdminClient>;
@@ -105,6 +106,8 @@ export async function refreshProfileStats(service: Service, userIds: string[]) {
         .from("profiles")
         .update({ total_swap_sessions: count ?? 0, avg_swap_rating: stars.length ? Math.round((stars.reduce((sum, value) => sum + value, 0) / stars.length) * 10) / 10 : 0 })
         .eq("id", userId);
+      // Sessions and reviews feed the Trust Score, so it's recalculated with them.
+      await refreshTrust(service, userId, "swap");
     }),
   );
 }

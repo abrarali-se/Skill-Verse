@@ -1,9 +1,9 @@
 "use client";
 
-import { AlertCircle, Bot, CalendarPlus, Check, CheckCheck, CheckSquare, ChevronDown, Clock3, Code2, Copy, Flag, ImagePlus, Info, Pencil, Pin, PinOff, Reply, RotateCw, Send, Star, StarOff, ThumbsUp, Trash2, X } from "lucide-react";
+import { AlertCircle, Bot, CalendarPlus, Camera, Check, CheckCheck, CheckSquare, ChevronDown, Clock3, Code2, Copy, Flag, ImagePlus, Info, Pencil, Pin, PinOff, Plus, Reply, RotateCw, Send, Star, StarOff, ThumbsUp, Trash2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
-import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Select } from "@/components/app-ui/select";
@@ -140,9 +140,11 @@ function marked(text: string, term: string | undefined, keyPrefix: string): Reac
 }
 
 const MENU_GAP = 6;
+/** How long to hold a message on a phone before its menu opens. */
+const LONG_PRESS_MS = 450;
 
-function BubbleMenu({ message, canEdit, canReact, onAction, onReact }: { message: LocalMessage; canEdit: boolean; canReact: boolean; onAction: (action: MessageAction, message: LocalMessage) => void; onReact: (message: LocalMessage, emoji: string | null) => void }) {
-  const [open, setOpen] = useState(false);
+function BubbleMenu({ message, canEdit, canReact, onAction, onReact, open, onOpenChange }: { message: LocalMessage; canEdit: boolean; canReact: boolean; onAction: (action: MessageAction, message: LocalMessage) => void; onReact: (message: LocalMessage, emoji: string | null) => void; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const setOpen = onOpenChange;
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -162,7 +164,7 @@ function BubbleMenu({ message, canEdit, canReact, onAction, onReact }: { message
       window.removeEventListener("scroll", scrolled, true);
       window.removeEventListener("resize", scrolled);
     };
-  }, [open]);
+  }, [open, setOpen]);
 
   // Opens upwards when the space below, inside the message list, is too small.
   // Otherwise the last messages' menus would hide under the message box.
@@ -202,7 +204,7 @@ function BubbleMenu({ message, canEdit, canReact, onAction, onReact }: { message
 
   return (
     <div className="relative" ref={rootRef}>
-      <Button aria-expanded={open} aria-haspopup="menu" aria-label="Message options" onClick={() => setOpen((value) => !value)} size="icon-xs" title="More" type="button" variant="ghost">
+      <Button aria-expanded={open} aria-haspopup="menu" aria-label="Message options" className="max-md:hidden" onClick={() => setOpen(!open)} size="icon-xs" title="More (or right-click the message)" type="button" variant="ghost">
         <ChevronDown size={14} />
       </Button>
       <AnimatePresence>
@@ -289,32 +291,83 @@ function Reactions({ message, canReact, onReact }: { message: LocalMessage; canR
 export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, canReact, selecting, selected, highlighted, searchTerm, onAction, onReact, onToggleSelect, onOpenImage, onJumpTo, onRetry }: MessageBubbleProps) {
   const { mine } = message;
   const settled = !message.pending && !message.failed && !message.deleted;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
+
+  // Phones: hold a message to open its menu, like most chat apps. Desktop: right-click works too.
+  function startPress(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "touch" || selecting || !settled) return;
+    const { clientX: x, clientY: y } = event;
+    press.current = {
+      x,
+      y,
+      timer: window.setTimeout(() => {
+        press.current = null;
+        navigator.vibrate?.(12);
+        setMenuOpen(true);
+      }, LONG_PRESS_MS),
+    };
+  }
+  function movePress(event: ReactPointerEvent<HTMLDivElement>) {
+    if (press.current && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > 10) endPress();
+  }
+  function endPress() {
+    if (press.current) window.clearTimeout(press.current.timer);
+    press.current = null;
+  }
   const uploading = message.pending && message.type === "image";
+  // Plain text shows its time inside the bubble. Photos, code and deleted messages keep it underneath.
+  const inlineMeta = (message.type === "text" || message.type === "image") && !message.deleted && Boolean(message.content || message.type === "image") && !message.failed;
+  const bubbleTone = mine ? "rounded-br-sm bg-(--primary-soft) text-(--text)" : "rounded-bl-sm border border-(--line) bg-(--surface)";
+  const meta = (
+    <>
+      {message.pinnedAt && !message.deleted && <Pin aria-label="Pinned" className="text-(--primary-text)" size={11} />}
+      {message.starred && !message.deleted && <Star aria-label="Starred" className="fill-current text-(--warning)" size={11} />}
+      {message.editedAt && !message.deleted && <span>Edited</span>}
+      {formatTime(message.createdAt)}
+      {mine && !message.deleted && <Ticks message={message} />}
+    </>
+  );
 
   if (message.type === "system") {
-    return <p className="my-1 text-center text-xs font-medium text-(--text-subtle)">{message.content}</p>;
+    return (
+      <p className="mx-auto flex w-fit max-w-[88%] items-start gap-1.5 rounded-xl border border-(--line) bg-(--surface)/90 px-2.5 py-1 text-center text-[12px] leading-snug font-medium text-(--text-muted) shadow-(--shadow-sm)">
+        <Info aria-hidden className="mt-px size-3.5 shrink-0 text-(--primary-text)" />
+        <span className="min-w-0 text-left">{message.content}</span>
+      </p>
+    );
   }
 
   return (
     <div
       className={cn(
-        "group relative flex gap-2.5 rounded-lg px-1 py-0.5 transition-colors duration-500",
+        "group relative flex gap-2.5 rounded-lg px-1 py-0.5 transition-colors duration-500 max-md:select-none max-md:[-webkit-touch-callout:none]",
         mine && "flex-row-reverse",
         selecting && settled && "cursor-pointer hover:bg-(--surface-2)",
         selected && "bg-(--primary-soft)/60 hover:bg-(--primary-soft)/70",
         highlighted && "bg-(--warning-soft)",
       )}
       onClick={selecting && settled ? () => onToggleSelect(message) : undefined}
+      onContextMenu={(event) => {
+        if (selecting || !settled) return;
+        event.preventDefault();
+        setMenuOpen(true);
+      }}
+      onPointerCancel={endPress}
+      onPointerDown={startPress}
+      onPointerLeave={endPress}
+      onPointerMove={movePress}
+      onPointerUp={endPress}
     >
       {selecting && (
         <span className={cn("grid size-5 shrink-0 self-center place-items-center rounded-full border-2 transition-colors duration-150", selected ? "border-(--primary-solid) bg-(--primary-solid) text-(--on-primary)" : "border-(--line-strong)", !settled && "invisible")} aria-hidden>
           {selected && <Check size={12} strokeWidth={3} />}
         </span>
       )}
-      {!mine && <div className="w-8 shrink-0">{!grouped && avatar}</div>}
+      {!mine && <div className="w-8 shrink-0 max-md:hidden">{!grouped && avatar}</div>}
 
-      <div className={cn("flex max-w-[min(42rem,85%)] min-w-0 flex-col", mine ? "items-end" : "items-start", message.type === "code" && !message.deleted && "w-full", selecting && "pointer-events-none")}>
-        {!grouped && !mine && <strong className="mb-0.5 text-[13px] font-bold">{name}</strong>}
+      <div className={cn("flex max-w-[min(42rem,85%)] min-w-0 flex-col max-md:max-w-[82%]", mine ? "items-end" : "items-start", message.type === "code" && !message.deleted && "w-full", selecting && "pointer-events-none")}>
+        {!grouped && !mine && <strong className="mb-0.5 text-[13px] font-bold max-md:hidden">{name}</strong>}
 
         {quote && !message.deleted && (
           <button
@@ -333,9 +386,10 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
         ) : (
           <>
             {message.type === "image" && message.mediaUrl && (
+              <div className={cn("overflow-hidden rounded-2xl p-1 max-md:shadow-(--shadow-sm)", bubbleTone, message.failed && "opacity-70")}>
               <button
                 aria-label={uploading ? "Photo uploading" : "Open photo"}
-                className="relative mb-1 block overflow-hidden rounded-xl border border-(--line) bg-(--surface-2)"
+                className="relative block overflow-hidden rounded-xl bg-(--surface-2)"
                 disabled={!settled}
                 onClick={() => onOpenImage(message)}
                 type="button"
@@ -354,18 +408,35 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
                     </span>
                   </span>
                 )}
+                {!message.content && inlineMeta && (
+                  <span className="absolute right-1.5 bottom-1.5 inline-flex items-center gap-1 rounded-full bg-(--overlay) px-1.5 py-0.5 text-[10.5px] leading-none text-(--on-status) [&_svg]:text-(--on-status)">{meta}</span>
+                )}
               </button>
+              {message.content && (
+                <p className="px-2 pt-1.5 pb-1 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">
+                  {renderText(message.content, searchTerm)}
+                  {inlineMeta && <span className="relative top-1.5 float-right ml-2.5 inline-flex items-center gap-1 text-[10.5px] leading-none text-(--text-subtle) select-none">{meta}</span>}
+                </p>
+              )}
+              </div>
             )}
             {message.type === "code" && <CodeBlock source={message.content} />}
-            {message.type !== "code" && message.content && (
+            {message.type === "text" && message.content && (
               <p
                 className={cn(
                   "rounded-2xl px-3.5 py-2 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap",
-                  mine ? "rounded-br-sm bg-(--primary-soft) text-(--text)" : "rounded-bl-sm border border-(--line) bg-(--surface)",
+                  bubbleTone,
+                  grouped && (mine ? "rounded-tr-md" : "rounded-tl-md"),
                   message.failed && "opacity-70",
+                  "max-md:shadow-(--shadow-sm)",
                 )}
               >
                 {renderText(message.content, searchTerm)}
+                {inlineMeta && (
+                  <span className="relative top-1.5 float-right ml-2.5 inline-flex items-center gap-1 text-[10.5px] leading-none text-(--text-subtle) select-none">
+                    {meta}
+                  </span>
+                )}
               </p>
             )}
           </>
@@ -373,18 +444,16 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
 
         <Reactions canReact={canReact && settled} message={message} onReact={onReact} />
 
+        {(!inlineMeta || message.failed) && (
         <span className="mt-0.5 flex items-center gap-1.5 px-1 text-[11.5px] text-(--text-subtle)">
-          {message.pinnedAt && !message.deleted && <Pin aria-label="Pinned" className="text-(--primary-text)" size={11} />}
-          {message.starred && !message.deleted && <Star aria-label="Starred" className="fill-current text-(--warning)" size={11} />}
-          {message.editedAt && !message.deleted && <span>Edited ·</span>}
-          {formatTime(message.createdAt)}
-          {mine && !message.deleted && <Ticks message={message} />}
+          {!inlineMeta && meta}
           {message.failed && (
             <button className="inline-flex items-center gap-1 font-semibold text-(--primary-text) hover:underline" onClick={() => onRetry(message)} type="button">
               <RotateCw size={11} /> Retry
             </button>
           )}
         </span>
+        )}
       </div>
 
       {settled && !selecting && (
@@ -397,7 +466,7 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
               <ThumbsUp size={13} />
             </Button>
           )}
-          <BubbleMenu canEdit={canEdit} canReact={canReact} message={message} onAction={onAction} onReact={onReact} />
+          <BubbleMenu canEdit={canEdit} canReact={canReact} message={message} onAction={onAction} onOpenChange={setMenuOpen} onReact={onReact} open={menuOpen} />
         </div>
       )}
     </div>
@@ -407,7 +476,7 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
 export function TypingRow({ avatar, name }: { avatar: ReactNode; name: string }) {
   return (
     <div className="flex animate-in items-center gap-3 px-2 py-1 duration-200 fade-in" role="status">
-      <div className="w-8 shrink-0">{avatar}</div>
+      <div className="w-8 shrink-0 max-md:hidden">{avatar}</div>
       <span className="flex items-center gap-2 text-[13px] text-(--text-muted)">
         {name} is typing
         <span className="flex gap-1">
@@ -459,6 +528,7 @@ interface ComposerProps {
 export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelReply, editing, onSaveEdit, onCancelEdit, draftKey }: ComposerProps) {
   const [text, setText] = useState(() => editing?.content ?? (draftKey && typeof window !== "undefined" ? readDraft(draftKey) : ""));
   const [isCode, setIsCode] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const previewRef = useRef<string | null>(null);
@@ -537,7 +607,7 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
   const banner = editing ? { icon: Pencil, title: "Editing message", text: editing.content, cancel: onCancelEdit } : reply ? { icon: Reply, title: `Replying to ${reply.name}`, text: reply.preview, cancel: onCancelReply } : null;
 
   return (
-    <form className="shrink-0 border-t border-(--line) bg-(--surface) px-3 pt-2 pb-2.5 sm:px-4" onSubmit={handleSubmit}>
+    <form className="shrink-0 border-t border-(--line) bg-(--surface) px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:px-4 sm:pb-2.5" onSubmit={handleSubmit}>
       {banner && (
         <div className="mb-2 flex animate-in items-center gap-2.5 rounded-lg border-l-[3px] border-(--primary-solid) bg-(--surface-2) py-1.5 pr-1 pl-2.5 duration-200 fade-in slide-in-from-bottom-1">
           <banner.icon className="shrink-0 text-(--primary-text)" size={15} />
@@ -566,7 +636,12 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
         </div>
       )}
 
-      <div className="flex items-end gap-1.5 rounded-xl border border-(--line-strong) bg-(--surface) p-1.5 transition duration-150 focus-within:border-(--primary-solid) focus-within:ring-4 focus-within:ring-(--glow)">
+      <div className="flex items-end gap-1.5 rounded-xl border border-(--line-strong) bg-(--surface) p-1.5 transition duration-150 focus-within:border-(--primary-solid) focus-within:ring-4 focus-within:ring-(--glow) max-md:gap-1 max-md:rounded-3xl max-md:bg-(--surface-2) max-md:focus-within:ring-0">
+        {!editing && (
+          <Button aria-expanded={toolsOpen} aria-label={toolsOpen ? "Hide tools" : "More tools"} className="rounded-full md:hidden" onClick={() => setToolsOpen((value) => !value)} size="icon-sm" type="button" variant="ghost">
+            <Plus className={cn("transition-transform duration-200", toolsOpen && "rotate-45")} size={20} />
+          </Button>
+        )}
         <textarea
           aria-label={editing ? "Edit your message" : `Message ${name}`}
           className={cn("max-h-40 min-h-8 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm [field-sizing:content] outline-none placeholder:text-(--text-subtle)", isCode && "font-mono text-[13px]")}
@@ -584,13 +659,18 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
           rows={1}
           value={text}
         />
-        <Button aria-label={editing ? "Save edit" : "Send message"} disabled={!canSend} size="icon-sm" type="submit">
+        {!editing && !file && !text.trim() && (
+          <Button aria-label="Send a photo" className="rounded-full md:hidden" onClick={() => fileRef.current?.click()} size="icon-sm" type="button" variant="ghost">
+            <Camera size={19} />
+          </Button>
+        )}
+        <Button aria-label={editing ? "Save edit" : "Send message"} className="max-md:rounded-full" disabled={!canSend} size="icon-sm" type="submit">
           {editing ? <Check size={15} /> : <Send size={15} />}
         </Button>
       </div>
 
       {!editing && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-0.5">
+        <div className={cn("mt-1.5 flex flex-wrap items-center gap-0.5", !toolsOpen && "max-md:hidden")}>
           <input accept={CHAT_IMAGE_TYPES.join(",")} className="sr-only" onChange={handleFile} ref={fileRef} tabIndex={-1} type="file" />
           <ToolButton icon={ImagePlus} label="Photo" onClick={() => fileRef.current?.click()} />
           <ToolButton active={isCode} disabled={Boolean(file)} icon={Code2} label="Code" onClick={() => setIsCode((value) => !value)} />

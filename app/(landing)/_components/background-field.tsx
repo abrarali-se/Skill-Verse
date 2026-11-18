@@ -1,33 +1,7 @@
 "use client";
 
-import { motion, useMotionTemplate, useMotionValue, useScroll, useSpring, useTransform } from "motion/react";
+import { motion, useMotionTemplate, useMotionValue, useSpring } from "motion/react";
 import { useEffect } from "react";
-
-/** Quiet study symbols that drift at different speeds as the page scrolls. */
-const SYMBOLS = [
-  { glyph: "∑", left: "6%", top: "16%", size: "text-6xl", speed: 260 },
-  { glyph: "</>", left: "88%", top: "12%", size: "text-4xl", speed: 420 },
-  { glyph: "π", left: "93%", top: "46%", size: "text-6xl", speed: 180 },
-  { glyph: "f(x)", left: "3%", top: "58%", size: "text-4xl", speed: 340 },
-  { glyph: "{ }", left: "44%", top: "86%", size: "text-5xl", speed: 220 },
-  { glyph: "λ", left: "74%", top: "78%", size: "text-5xl", speed: 380 },
-  { glyph: "∫", left: "20%", top: "90%", size: "text-6xl", speed: 300 },
-];
-
-function Symbol({ glyph, left, top, size, speed }: (typeof SYMBOLS)[number]) {
-  const { scrollY } = useScroll();
-  const y = useTransform(scrollY, [0, 5000], [0, -speed]);
-  const rotate = useTransform(scrollY, [0, 5000], [0, speed / 14]);
-
-  return (
-    <motion.span
-      className={`absolute font-heading font-bold text-(--text) opacity-[0.045] select-none dark:opacity-[0.07] ${size}`}
-      style={{ left, top, y, rotate }}
-    >
-      {glyph}
-    </motion.span>
-  );
-}
 
 /** Fixed page backdrop: a dot grid that lights up around the pointer. */
 export function BackgroundField() {
@@ -66,9 +40,6 @@ export function BackgroundField() {
         style={{ maskImage: darkMask, WebkitMaskImage: darkMask }}
       />
       <motion.div className="absolute inset-0 hidden dark:block" style={{ backgroundImage: darkGlow }} />
-      {SYMBOLS.map((symbol) => (
-        <Symbol key={symbol.glyph} {...symbol} />
-      ))}
     </div>
   );
 }

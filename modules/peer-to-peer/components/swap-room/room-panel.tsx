@@ -3,6 +3,7 @@
 import { CalendarClock, CalendarPlus, Check, CheckCircle2, ChevronDown, Clock3, ExternalLink, FileCode2, MessageSquareText, GraduationCap, History, Image as ImageIcon, Link2, Lock, Pin, Plus, Scale, Sparkles, Star, Trash2, Video, X, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import { ErrorNote, RowsSkeleton, SegmentedTabs } from "@/components/app-ui/primitives";
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { messagePreview, type ChatMessage } from "@/shared/chat/chat";
 import { formatTime } from "@/shared/chat/chat-parts";
 import { ImageViewer } from "@/shared/chat/image-viewer";
+import { JOIN_EARLY_MS } from "@/shared/video-call/types";
 import type { NewMeeting, SwapRoomApi } from "./use-swap-room";
 
 export const PANEL_TABS = ["Plan", "Sessions", "Media", "Saved", "Review"] as const;
@@ -195,7 +197,10 @@ function PlanTab({ info, api }: { info: RoomInfo; api: SwapRoomApi }) {
 
 function MeetingRow({ meeting, info, api }: { meeting: RoomMeeting; info: RoomInfo; api: SwapRoomApi }) {
   const now = useNow();
-  const started = new Date(meeting.startsAt).getTime() <= now;
+  const start = new Date(meeting.startsAt).getTime();
+  const started = start <= now;
+  // Same window as the Sessions page: the call opens a little before the start and stays open until the session ends.
+  const joinable = start - now <= JOIN_EARLY_MS && now < start + meeting.minutes * 60_000;
   const tones = { proposed: "warning", confirmed: "success", completed: "neutral", declined: "danger", cancelled: "danger" } as const;
 
   return (
@@ -222,7 +227,11 @@ function MeetingRow({ meeting, info, api }: { meeting: RoomMeeting; info: RoomIn
       )}
       {info.open && meeting.status === "confirmed" && (
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <Button disabled size="xs" title="Video calls are coming soon" type="button"><Video size={13} /> Join call <span className="rounded bg-black/15 px-1 text-[10px]">Soon</span></Button>
+          {joinable ? (
+            <Button asChild size="xs"><Link href={`/call/${meeting.id}`}><Video size={13} /> Join call</Link></Button>
+          ) : (
+            !started && <span className="inline-flex h-6 items-center gap-1 text-[11.5px] text-(--text-subtle)"><Video size={12} /> Call opens {Math.round(JOIN_EARLY_MS / 60_000)} min before</span>
+          )}
           {started ? (
             <Button onClick={() => void api.answerMeeting(meeting.id, "complete")} size="xs" type="button" variant="outline"><CheckCircle2 size={13} /> Mark complete</Button>
           ) : (

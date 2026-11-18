@@ -3,6 +3,7 @@
 import type { PostLanguage, SessionFormat, SkillAvailability, SkillLevel, SkillName, SkillType } from "@/modules/peer-to-peer/lib/skills";
 
 import type { PersonSummary } from "@/shared/people/types";
+import type { PortfolioItem, ProfileLink } from "@/shared/account/portfolio";
 
 export type { PersonSummary };
 
@@ -19,6 +20,14 @@ export type PairStatus = "none" | "sent" | "received" | "active";
 
 export type MatchTier = "full" | "partial";
 
+export interface MatchReason {
+  label: string;
+  /** 0 to 100. */
+  value: number;
+  /** Share of the total score, 0 to 1. */
+  weight: number;
+}
+
 export interface SwapMatch {
   person: PersonSummary;
   tier: MatchTier;
@@ -26,7 +35,10 @@ export interface SwapMatch {
   youTeach: SkillRef[];
   /** Skills they teach that you want to learn. */
   youLearn: SkillRef[];
+  /** 0 to 100, made only from the parts listed in `reasons`. */
   score: number;
+  /** What the score is made of, each 0 to 100, with its weight. */
+  reasons: MatchReason[];
   pairStatus: PairStatus;
   /** True when the match depends on an "open to anything" offer. */
   viaOpen: boolean;
@@ -68,6 +80,11 @@ export interface ProfileReview {
 export interface PersonProfile {
   person: PersonSummary;
   bio: string;
+  bannerUrl: string | null;
+  links: ProfileLink[];
+  portfolio: PortfolioItem[];
+  /** Set when they share a public portfolio page. */
+  publicPage: boolean;
   username: string;
   joinedAt: string | null;
   stats: { completedSessions: number; avgRating: number; reviewCount: number; activeSwaps: number };

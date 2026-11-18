@@ -3,7 +3,7 @@ import { notify } from "@/shared/notifications/notify";
 import type { PostLanguage, SessionFormat, SkillAvailability, SkillLevel, SkillName, SkillType } from "@/modules/peer-to-peer/lib/skills";
 import { skillNameMap } from "@/modules/peer-to-peer/server/skills";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { ONLINE_WINDOW_MS, type MatchTier, type PairStatus, type PersonSummary, type PostSummary, type SkillRef, type SwapMatch } from "@/modules/peer-to-peer/lib/swaps";
+import { ONLINE_WINDOW_MS, type MatchReason, type MatchTier, type PairStatus, type PersonSummary, type PostSummary, type SkillRef, type SwapMatch } from "@/modules/peer-to-peer/lib/swaps";
 
 type Service = ReturnType<typeof createAdminClient>;
 
@@ -63,10 +63,12 @@ export interface SkillSets {
   learn: Map<string, SkillRef>;
   /** One of their offers accepts anything in return. */
   openToAny: boolean;
+  /** Languages they can learn or teach in. */
+  languages: Set<PostLanguage>;
 }
 
 export function skillSets(listings: LiveListing[], names: Map<string, SkillName>): SkillSets {
-  const sets: SkillSets = { teach: new Map(), learn: new Map(), openToAny: false };
+  const sets: SkillSets = { teach: new Map(), learn: new Map(), openToAny: false, languages: new Set(listings.flatMap((listing) => listing.languages ?? [])) };
   const exchangeRef = (id: string, listing: LiveListing): SkillRef | null => {
     const name = names.get(id);
     return name ? { ...name, level: "beginner", availability: listing.availability } : null;
@@ -189,6 +191,54 @@ function overlaps(a: SkillAvailability[], b: SkillAvailability[]) {
 
 const inList = (ids: string[]) => `(${ids.join(",")})`;
 
+/** How many matching skills count as "fully covered" on each side. More than this adds nothing. */
+const ENOUGH_SKILLS = 2;
+const share = (part: number, whole: number) => (whole ? part / whole : 0);
+
+/**
+ * The match score, from parts anyone can check. Each part is 0 to 1:
+ * - Skills (50%): how much of what you want they teach, and of what they want you teach.
+ *   A one-way match can only earn half of this part, so it always ranks below a two-way one.
+ *   A side that only matches through "open to anything" counts half.
+ * - Level (15%): of the skills they'd teach you, how many they know better than you do.
+ * - Times (15%): of the matching skills, how many share a free time.
+ * - Language (10%): whether you have a session language in common.
+ * - Trust (10%): their Trust Score out of 100.
+ */
+function matchScore({ mine, other, youTeach, youLearn, tier, viaOpen, trust }: { mine: SkillSets; other: SkillSets; youTeach: SkillRef[]; youLearn: SkillRef[]; tier: MatchTier; viaOpen: boolean; trust: number }) {
+  const youTeachReal = youTeach.filter((skill) => other.learn.has(skill.skillId)).length;
+  const youLearnReal = youLearn.filter((skill) => mine.learn.has(skill.skillId)).length;
+  const giveSide = Math.min(1, youTeachReal / Math.min(ENOUGH_SKILLS, Math.max(1, other.learn.size))) || (viaOpen && youTeach.length ? 0.5 : 0);
+  const getSide = Math.min(1, youLearnReal / Math.min(ENOUGH_SKILLS, Math.max(1, mine.learn.size))) || (viaOpen && youLearn.length ? 0.5 : 0);
+  const skills = tier === "full" ? (giveSide + getSide) / 2 : Math.max(giveSide, getSide) / 2;
+
+  const learnable = youLearn.filter((skill) => mine.learn.has(skill.skillId));
+  const level = learnable.length
+    ? share(learnable.filter((skill) => LEVEL_RANK[skill.level] > LEVEL_RANK[mine.learn.get(skill.skillId)!.level]).length, learnable.length)
+    : 0.5;
+
+  const pairs = [...youTeach, ...youLearn];
+  const times = pairs.length
+    ? share(pairs.filter((skill) => {
+        const own = mine.teach.get(skill.skillId) ?? mine.learn.get(skill.skillId);
+        return own ? overlaps(own.availability, skill.availability) : false;
+      }).length, pairs.length)
+    : 0;
+
+  const language = mine.languages.size && other.languages.size ? ([...mine.languages].some((item) => other.languages.has(item)) ? 1 : 0) : 0.5;
+  const trustPart = Math.max(0, Math.min(trust, 100)) / 100;
+
+  const reasons: MatchReason[] = [
+    { label: tier === "full" ? "Skills you can trade both ways" : "Skills, one way only", value: Math.round(skills * 100), weight: 0.5 },
+    { label: "They know it better than you", value: Math.round(level * 100), weight: 0.15 },
+    { label: "Free at the same times", value: Math.round(times * 100), weight: 0.15 },
+    { label: "A language in common", value: Math.round(language * 100), weight: 0.1 },
+    { label: "Their Trust Score", value: Math.round(trustPart * 100), weight: 0.1 },
+  ];
+  const score = Math.round(reasons.reduce((sum, reason) => sum + reason.value * reason.weight, 0));
+  return { score, reasons };
+}
+
 /**
  * Connects people through their posts.
  * Full: you teach something they want AND they teach something you want
@@ -251,26 +301,8 @@ export async function findMatches(userId: string): Promise<SwapMatch[]> {
     if (youTeach.length === 0 && youLearn.length === 0) continue;
 
     const tier: MatchTier = youTeach.length > 0 && youLearn.length > 0 ? "full" : "partial";
-    const levelFit = youLearn.some((skill) => {
-      const want = mine.learn.get(skill.skillId);
-      return want ? LEVEL_RANK[skill.level] > LEVEL_RANK[want.level] : false;
-    });
-    const timeFit = [...youTeach, ...youLearn].some((skill) => {
-      const own = mine.teach.get(skill.skillId) ?? mine.learn.get(skill.skillId);
-      return own ? overlaps(own.availability, skill.availability) : false;
-    });
-
-    const score = Math.min(
-      100,
-      (tier === "full" ? (viaOpen ? 62 : 70) : 35) +
-        Math.min(youTeach.length + youLearn.length - 1, 3) * 4 +
-        Math.round(Math.min(person.trust, 100) / 10) +
-        (levelFit ? 5 : 0) +
-        (timeFit ? 5 : 0) +
-        (person.online ? 3 : 0),
-    );
-
-    matches.push({ person, tier, youTeach, youLearn, score, pairStatus: statuses.get(personId) ?? "none", viaOpen });
+    const { score, reasons } = matchScore({ mine, other, youTeach, youLearn, tier, viaOpen, trust: person.trust });
+    matches.push({ person, tier, youTeach, youLearn, score, reasons, pairStatus: statuses.get(personId) ?? "none", viaOpen });
   }
 
   return matches.sort((a, b) => b.score - a.score).slice(0, 100);
