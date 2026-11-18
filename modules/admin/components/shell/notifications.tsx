@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ArrowRight, Bell, Flag, ShieldCheck, UserPlus, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowRight, Bell, Flag, Inbox, ShieldCheck, UserPlus, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -8,11 +8,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Button } from "@/components/ui/button";
 import { useAdminData } from "@/modules/admin/lib/admin-api";
 import { cn } from "@/lib/utils";
-import { fetchNotifications, type NotificationKind, type NotificationRow } from "@/modules/admin/components/sample-data";
+import { fetchNotifications } from "@/modules/admin/components/admin-data";
+import { useAdmin } from "@/modules/admin/components/shell/admin-context";
+import type { AdminNotification as NotificationRow, AdminNotificationKind as NotificationKind } from "@/modules/admin/lib/api-types";
 import { formatDateTime } from "@/components/app-ui/primitives";
 
 const KIND_ICONS: Record<NotificationKind, LucideIcon> = {
   Report: Flag,
+  Request: Inbox,
   Security: AlertTriangle,
   Signup: UserPlus,
   Admin: ShieldCheck,
@@ -34,14 +37,48 @@ export function useNotifications() {
   return value;
 }
 
-/** Read state lives in the browser until the notifications backend is connected. */
+const REFRESH_MS = 60_000;
+
+function readSaved(key: string): ReadonlySet<string> {
+  try {
+    return new Set(JSON.parse(window.localStorage.getItem(key) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+/**
+ * The admin feed: reports, help requests, sign-ups, locked sign-ins and other admins' actions.
+ * It refreshes every minute. What you've read is remembered in this browser, per admin.
+ */
 export function NotificationsProvider({ children }: { children: ReactNode }) {
-  const { data } = useAdminData(fetchNotifications);
-  const [readIds, setReadIds] = useState<ReadonlySet<string>>(new Set());
+  const admin = useAdmin();
+  const storageKey = `sv-admin-read:${admin.id}`;
+  const { data, reload } = useAdminData(fetchNotifications, "/api/admin/notifications");
+  const [readIds, setReadIds] = useState<ReadonlySet<string>>(() => (typeof window === "undefined" ? new Set() : readSaved(storageKey)));
+
+  useEffect(() => {
+    const timer = window.setInterval(() => document.visibilityState === "visible" && void reload(), REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [reload]);
+
+  const save = useCallback(
+    (next: ReadonlySet<string>) => {
+      try {
+        // Only ids still in the feed are kept, so the list never grows without end.
+        const live = new Set((data ?? []).map((item) => item.id));
+        window.localStorage.setItem(storageKey, JSON.stringify([...next].filter((id) => live.has(id))));
+      } catch {
+        // Read state lasts until the page reloads.
+      }
+      return next;
+    },
+    [data, storageKey],
+  );
 
   const isRead = useCallback((id: string) => readIds.has(id), [readIds]);
-  const markRead = useCallback((id: string) => setReadIds((current) => new Set(current).add(id)), []);
-  const markAllRead = useCallback(() => setReadIds(new Set((data ?? []).map((item) => item.id))), [data]);
+  const markRead = useCallback((id: string) => setReadIds((current) => save(new Set(current).add(id))), [save]);
+  const markAllRead = useCallback(() => setReadIds(save(new Set((data ?? []).map((item) => item.id)))), [data, save]);
 
   const value = useMemo(
     () => ({

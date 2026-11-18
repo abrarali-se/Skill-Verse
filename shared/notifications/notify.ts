@@ -14,7 +14,9 @@ export type NotificationType =
   | "admin_warning"
   | "session_proposed"
   | "session_update"
-  | "review_received";
+  | "review_received"
+  | "call_started"
+  | "support_update";
 
 interface NotificationInput {
   userId: string;

@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, CalendarDays, Link2, MapPin, ShieldCheck, Sparkles, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Award, BookOpen, Briefcase, CalendarDays, CheckCircle2, Circle, FolderGit2, GraduationCap, Link2, MapPin, Mic, PencilLine, ShieldCheck, Sparkles, Star, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,7 +8,10 @@ import { Brand } from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
 import { labelFor, SKILL_LEVELS } from "@/modules/peer-to-peer/lib/skills";
 import { loadPublicProfile } from "@/modules/peer-to-peer/server/public-profile";
-import { LINK_LABELS, linkKind } from "@/shared/account/portfolio";
+import { LINK_LABELS, linkKind, PORTFOLIO_KINDS, type PortfolioKind } from "@/shared/account/portfolio";
+import { getAppUser } from "@/shared/auth/user-auth";
+
+const KIND_ICONS: Record<PortfolioKind, LucideIcon> = { project: FolderGit2, work: Briefcase, certificate: GraduationCap, award: Award, talk: Mic };
 
 type Props = { params: Promise<{ username: string }> };
 
@@ -37,6 +40,18 @@ export default async function PublicPortfolioPage({ params }: Props) {
   const profile = await loadPublicProfile((await params).username);
   if (!profile) notFound();
   const first = profile.name.split(" ")[0];
+  // The owner sees what's missing and where to add it; visitors see friendly placeholders.
+  const owner = (await getAppUser())?.id === profile.id;
+  const sections = PORTFOLIO_KINDS.map((kind) => ({ ...kind, items: profile.portfolio.filter((item) => item.kind === kind.value) })).filter((section) => section.items.length > 0);
+  const checklist = [
+    { done: Boolean(profile.bio), label: "Write a short about", href: "/account/profile" },
+    { done: Boolean(profile.headline), label: "Add a headline", href: "/account/profile" },
+    { done: profile.teaches.length > 0, label: "List a skill you can teach", href: "/skills/new" },
+    { done: profile.portfolio.length > 0, label: "Add projects, experience or certificates", href: "/account/profile#portfolio" },
+    { done: profile.links.length > 0, label: "Link your GitHub, LinkedIn or website", href: "/account/profile#portfolio" },
+    { done: Boolean(profile.bannerUrl), label: "Upload a banner", href: "/account/profile#portfolio" },
+  ];
+  const doneCount = checklist.filter((item) => item.done).length;
 
   return (
     <div className="min-h-svh bg-(--bg) text-(--text)">
@@ -46,6 +61,13 @@ export default async function PublicPortfolioPage({ params }: Props) {
       </header>
 
       <main className="mx-auto max-w-5xl px-5 pb-20 sm:px-8">
+        {owner && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--primary-soft-line) bg-(--primary-soft) px-4 py-3 text-[14px] text-(--on-primary-soft)">
+            <span className="flex items-center gap-2 font-semibold"><PencilLine size={16} /> This is your public page. Visitors see it like this.</span>
+            <Button asChild className="rounded-full" size="sm"><Link href="/account/profile#portfolio">Edit page</Link></Button>
+          </div>
+        )}
+
         {/* Banner and identity */}
         <section className="overflow-hidden rounded-3xl border border-(--line) bg-(--surface)">
           <div className="relative aspect-[4/1] min-h-32 bg-[repeating-linear-gradient(135deg,var(--surface-2)_0_14px,var(--surface-3)_14px_15px)]">
@@ -69,34 +91,104 @@ export default async function PublicPortfolioPage({ params }: Props) {
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="grid content-start gap-10">
-            {profile.bio && (
-              <section>
-                <h2 className="font-hand text-2xl text-(--primary-text)">about</h2>
-                <p className="mt-2 text-[17px] leading-relaxed whitespace-pre-line">{profile.bio}</p>
+            {owner && doneCount < checklist.length && (
+              <section className="rounded-2xl border border-dashed border-(--line-strong) bg-(--surface) p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-heading text-lg font-bold">Make this page yours</h2>
+                  <span className="text-[13px] font-semibold text-(--text-muted) tabular-nums">{doneCount} of {checklist.length} done</span>
+                </div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-(--surface-3)"><span className="block h-full rounded-full bg-(--primary-solid)" style={{ width: `${(doneCount / checklist.length) * 100}%` }} /></div>
+                <ul className="mt-4 grid gap-1 sm:grid-cols-2">
+                  {checklist.map((item) => (
+                    <li key={item.label}>
+                      <Link className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-[14px] transition-colors duration-150 hover:bg-(--surface-2)" href={item.href}>
+                        {item.done ? <CheckCircle2 className="shrink-0 text-(--success)" size={17} /> : <Circle className="shrink-0 text-(--text-subtle)" size={17} />}
+                        <span className={item.done ? "text-(--text-muted) line-through" : "font-semibold"}>{item.label}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
 
-            {profile.portfolio.length > 0 && (
+            <section>
+              <h2 className="font-hand text-2xl text-(--primary-text)">about</h2>
+              {profile.bio ? (
+                <p className="mt-2 text-[17px] leading-relaxed whitespace-pre-line">{profile.bio}</p>
+              ) : (
+                <p className="mt-2 rounded-2xl border border-(--line) bg-(--surface) p-5 text-[15px] text-(--text-muted)">
+                  {first} is just getting started on Skill-Verse{profile.teaches.length ? ` and can teach ${profile.teaches.map((skill) => skill.name).slice(0, 3).join(", ")}` : ""}. Swap a skill with {first} to learn together.
+                </p>
+              )}
+            </section>
+
+            {(profile.teaches.length > 0 || profile.learns.length > 0) && (
               <section>
-                <h2 className="font-hand text-2xl text-(--primary-text)">things {first} has built</h2>
-                <ol className="mt-3 grid gap-3">
-                  {profile.portfolio.map((item, index) => (
-                    <li className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 rounded-2xl border border-(--line) bg-(--surface) p-5 transition-colors duration-200 hover:border-(--line-strong)" key={item.id}>
-                      <span className="font-serif text-3xl leading-none text-(--text-subtle) italic">{String(index + 1).padStart(2, "0")}</span>
-                      <div className="min-w-0">
-                        <h3 className="flex items-start justify-between gap-3 font-heading text-lg font-bold">
-                          {item.title}
-                          {item.url && (
-                            <a className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-(--primary-text) hover:underline" href={item.url} rel="noopener noreferrer nofollow" target="_blank">
-                              {host(item.url)} <ArrowUpRight size={14} />
-                            </a>
+                <h2 className="font-hand text-2xl text-(--primary-text)">skills {first} shares</h2>
+                {profile.teaches.length > 0 && (
+                  <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {profile.teaches.map((skill) => (
+                      <li className="rounded-2xl border border-(--line) bg-(--surface) p-4 transition-colors duration-200 hover:border-(--line-strong)" key={skill.name}>
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="grid min-w-0">
+                            <strong className="truncate font-heading text-[17px] font-bold">{skill.name}</strong>
+                            {skill.category && <small className="text-[12.5px] text-(--text-subtle)">{skill.category}</small>}
+                          </span>
+                          <span className="shrink-0 rounded-full bg-(--primary-soft) px-2.5 py-0.5 text-[12px] font-semibold text-(--on-primary-soft)">{labelFor(SKILL_LEVELS, skill.level)}</span>
+                        </div>
+                        {skill.description && <p className="mt-2 line-clamp-3 text-[14px] leading-relaxed text-(--text-muted)">{skill.description}</p>}
+                        {skill.years ? <p className="mt-2 text-[12.5px] text-(--text-subtle)">{skill.years} {skill.years === 1 ? "year" : "years"} of experience</p> : null}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {profile.learns.length > 0 && (
+                  <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[14px] text-(--text-muted)">
+                    <BookOpen size={15} /> Learning next:
+                    {profile.learns.map((name) => <span className="rounded-full border border-(--line) bg-(--surface) px-2.5 py-0.5 text-[13px] font-semibold text-(--text)" key={name}>{name}</span>)}
+                  </p>
+                )}
+              </section>
+            )}
+
+            {sections.map((section) => {
+              const Icon = KIND_ICONS[section.value];
+              return (
+                <section key={section.value}>
+                  <h2 className="font-hand text-2xl text-(--primary-text)">{section.section.toLowerCase()}</h2>
+                  <ol className="mt-3 grid gap-3">
+                    {section.items.map((item) => (
+                      <li className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 rounded-2xl border border-(--line) bg-(--surface) p-5 transition-colors duration-200 hover:border-(--line-strong)" key={item.id}>
+                        <span className="grid size-10 place-items-center rounded-xl bg-(--primary-soft) text-(--on-primary-soft)"><Icon size={18} /></span>
+                        <div className="min-w-0">
+                          <h3 className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 font-heading text-lg font-bold">
+                            <span className="min-w-0">{item.title}{item.year && <span className="ml-2 align-middle text-[13px] font-medium text-(--text-subtle)">{item.year}</span>}</span>
+                            {item.url && (
+                              <a className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-(--primary-text) hover:underline" href={item.url} rel="noopener noreferrer nofollow" target="_blank">
+                                {host(item.url)} <ArrowUpRight size={14} />
+                              </a>
+                            )}
+                          </h3>
+                          {item.description && <p className="mt-1.5 text-[15px] leading-relaxed text-(--text-muted)">{item.description}</p>}
+                          {item.tags.length > 0 && (
+                            <ul className="mt-2.5 flex flex-wrap gap-1.5">
+                              {item.tags.map((tag) => <li className="rounded-md bg-(--surface-2) px-2 py-0.5 text-[12px] font-semibold text-(--text-muted)" key={tag}>{tag}</li>)}
+                            </ul>
                           )}
-                        </h3>
-                        {item.description && <p className="mt-1.5 text-[15px] leading-relaxed text-(--text-muted)">{item.description}</p>}
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              );
+            })}
+
+            {profile.portfolio.length === 0 && (
+              <section className="grid justify-items-center gap-2 rounded-2xl border border-dashed border-(--line-strong) px-6 py-10 text-center">
+                <span className="grid size-12 place-items-center rounded-2xl bg-(--surface-2) text-(--text-muted)"><FolderGit2 size={22} /></span>
+                <p className="font-heading text-[17px] font-bold">{owner ? "Show what you've made" : "No projects yet"}</p>
+                <p className="max-w-sm text-[14px] text-(--text-muted)">{owner ? "Add projects, work, certificates or talks. Each kind gets its own section here." : `When ${first} adds projects, experience or certificates, they'll show here.`}</p>
+                {owner && <Button asChild className="mt-1 rounded-full" size="sm"><Link href="/account/profile#portfolio">Add your first entry</Link></Button>}
               </section>
             )}
 
@@ -114,6 +206,12 @@ export default async function PublicPortfolioPage({ params }: Props) {
                     </figure>
                   ))}
                 </div>
+              </section>
+            )}
+            {profile.reviews.length === 0 && (
+              <section>
+                <h2 className="font-hand text-2xl text-(--primary-text)">what swap partners say</h2>
+                <p className="mt-2 flex items-center gap-2 text-[14.5px] text-(--text-muted)"><Star className="shrink-0 text-(--line-strong)" size={16} /> No reviews yet. Reviews appear after completed swap sessions.</p>
               </section>
             )}
           </div>
@@ -140,6 +238,14 @@ export default async function PublicPortfolioPage({ params }: Props) {
                   ))}
                 </ul>
                 {profile.learns.length > 0 && <p className="mt-4 border-t border-(--line) pt-3 text-[13px] text-(--text-muted)">Learning next: {profile.learns.join(", ")}</p>}
+              </section>
+            )}
+
+            {profile.teaches.length === 0 && (
+              <section className="rounded-2xl border border-dashed border-(--line-strong) p-5 text-[13.5px] text-(--text-muted)">
+                <h2 className="flex items-center gap-1.5 text-sm font-bold text-(--text)"><Sparkles className="text-(--primary-text)" size={15} /> Can teach</h2>
+                <p className="mt-2">{owner ? "List a skill you can teach, so people know what to swap with you." : `${first} hasn't listed a skill to teach yet.`}</p>
+                {owner && <Link className="mt-2 inline-flex items-center gap-1 font-semibold text-(--primary-text) hover:underline" href="/skills/new">Add a skill <ArrowRight size={14} /></Link>}
               </section>
             )}
 

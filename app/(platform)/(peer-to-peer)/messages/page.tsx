@@ -2,8 +2,7 @@ import { MessagesView } from "@/modules/peer-to-peer/components/swap-room/messag
 
 export const metadata = { title: "Messages" };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ room?: string }> }) {
-  const { room } = await searchParams;
-
-  return <MessagesView initialRoomId={room} />;
+/** The open chat comes from ?room= in the address, read by the view itself. */
+export default function Page() {
+  return <MessagesView />;
 }

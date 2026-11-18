@@ -32,3 +32,46 @@ export interface AdminSwap {
   cancelReason: string | null;
   cancelledBy: string | null;
 }
+
+/** A swap session (scheduled lesson) as the admin sessions page shows it. */
+export type AdminSessionState = "requested" | "upcoming" | "live" | "completed" | "missed" | "cancelled";
+
+export interface AdminSession {
+  id: string;
+  topic: string;
+  startsAt: string;
+  minutes: number;
+  status: string;
+  state: AdminSessionState;
+  note: string | null;
+  teacher: { id: string; name: string };
+  learner: { id: string; name: string };
+  proposedBy: string;
+  createdAt: string;
+  completedAt: string | null;
+}
+
+export type AdminNotificationKind = "Report" | "Request" | "Security" | "Signup" | "Admin";
+
+/** Something that needs an admin's attention, for the bell and the Notifications page. */
+export interface AdminNotification {
+  id: string;
+  kind: AdminNotificationKind;
+  title: string;
+  detail: string;
+  href: string;
+  createdAt: string;
+}
+
+/** A member's Trust Score as the admin Trust tab shows it. */
+export interface AdminTrust {
+  saved: number;
+  score: number;
+  adjustment: number;
+  penalty: number;
+  reportPenalty: number;
+  limit: number;
+  parts: { key: string; weight: number; points: number }[];
+  history: { id: string; from: number; to: number; source: string; reason: string; at: string }[];
+  warning?: string;
+}

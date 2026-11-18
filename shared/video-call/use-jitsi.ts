@@ -50,6 +50,8 @@ export interface ChatLine {
   name: string;
   text: string;
   at: number;
+  /** Sent before you joined. Jitsi replays these on join; they're shown quietly, without a pop-up. */
+  history?: boolean;
 }
 
 export type JitsiStatus = "loading" | "joining" | "joined" | "failed" | "left";
@@ -113,6 +115,9 @@ export function useJitsi({ setup, container, displayName, avatarUrl, startAudioM
   const [handRaised, setHandRaised] = useState(false);
   const [tileView, setTileView] = useState(false);
   const [dominantId, setDominantId] = useState("");
+  const [filmstripShown, setFilmstripShown] = useState(true);
+  const filmstripPending = useRef(false);
+  const joinedAtRef = useRef(0);
   const participantsRef = useRef<Participant[]>([]);
   const localIdRef = useRef("");
   const handlers = useRef({ onReaction, onMessage, onParticipantJoined, onLeft });
@@ -175,6 +180,10 @@ export function useJitsi({ setup, container, displayName, avatarUrl, startAudioM
             enableClosePage: false,
             securityUi: { hideLobbyButton: true },
             participantsPane: { enabled: false },
+            // One picture of yourself only: no extra strips of thumbnails at the top or on stage.
+            filmstrip: { disableStageFilmstrip: true, disableTopPanel: true, disableResizable: true },
+            disableSelfViewSettings: true,
+            disableTileEnlargement: true,
             subject: setup.session.topic,
           },
           interfaceConfigOverwrite: {
@@ -192,6 +201,7 @@ export function useJitsi({ setup, container, displayName, avatarUrl, startAudioM
 
         on<{ id: string }>("videoConferenceJoined", ({ id }) => {
           joined = true;
+          joinedAtRef.current = Date.now();
           window.clearTimeout(timeout);
           localIdRef.current = id;
           setLocalId(id);
@@ -212,13 +222,20 @@ export function useJitsi({ setup, container, displayName, avatarUrl, startAudioM
         on<{ on: boolean }>("screenSharingStatusChanged", ({ on: active }) => setSharing(active));
         on<{ enabled: boolean }>("tileViewChanged", ({ enabled }) => setTileView(enabled));
         on<{ id: string }>("dominantSpeakerChanged", ({ id }) => setDominantId(id));
+        on<{ visible: boolean }>("filmstripDisplayChanged", ({ visible }) => {
+          filmstripPending.current = false;
+          setFilmstripShown(visible);
+        });
         on<{ id: string; handRaised: number | boolean }>("raiseHandUpdated", ({ id, handRaised: raised }) => {
           const up = Boolean(raised);
           if (id === localIdRef.current) setHandRaised(up);
           updateParticipants((current) => current.map((item) => (item.id === id ? { ...item, handRaised: up } : item)));
         });
         on<{ from: string; nick?: string; message: string; privateMessage?: boolean; stamp?: string }>("incomingMessage", ({ from, nick, message, stamp }) => {
-          handlers.current.onMessage({ id: `${from}-${stamp ?? Date.now()}-${Math.random()}`, mine: false, name: nick || "Partner", text: message, at: stamp ? Date.parse(stamp) || Date.now() : Date.now() });
+          const at = stamp ? Date.parse(stamp) || Date.now() : Date.now();
+          // Messages from before you joined (Jitsi sends the room's recent history) go in quietly.
+          const history = !joinedAtRef.current || at < joinedAtRef.current - 2000;
+          handlers.current.onMessage({ id: `${from}-${stamp ?? Date.now()}-${Math.random()}`, mine: history && nick === displayName, name: nick || "Partner", text: message, at, history });
         });
         on<{ data?: { eventData?: { text?: string } } }>("endpointTextMessageReceived", ({ data }) => {
           const text = data?.eventData?.text ?? "";
@@ -257,6 +274,17 @@ export function useJitsi({ setup, container, displayName, avatarUrl, startAudioM
   }, [setup.roomName, setup.jwt, attempt]);
 
   const command = useCallback((name: string, ...args: unknown[]) => apiRef.current?.executeCommand(name, ...args), []);
+
+  // On your own, Jitsi shows you on the big screen and again as a thumbnail. The thumbnail
+  // strip is hidden until your partner arrives, so you only see yourself once.
+  const wantFilmstrip = participants.length > 0;
+  useEffect(() => {
+    if (status !== "joined" || filmstripPending.current || filmstripShown === wantFilmstrip) return;
+    filmstripPending.current = true;
+    command("toggleFilmStrip");
+    const reset = window.setTimeout(() => (filmstripPending.current = false), 1500);
+    return () => window.clearTimeout(reset);
+  }, [status, filmstripShown, wantFilmstrip, command]);
 
   const sendReaction = useCallback(
     (emoji: string) => {
