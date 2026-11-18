@@ -147,7 +147,7 @@ export function WelcomeView() {
 
   return (
     <div className="min-h-svh bg-(--bg) text-(--text)">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-8 sm:py-5">
         <Brand />
         {!done && (
           <Button onClick={() => void skip()} size="sm" type="button" variant="ghost">
@@ -156,9 +156,9 @@ export function WelcomeView() {
         )}
       </header>
 
-      <main className="mx-auto grid max-w-6xl gap-8 px-5 pb-16 sm:px-8 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-12">
-        {/* Progress, and how the profile looks right now. */}
-        <aside className="grid content-start gap-5">
+      <main className="mx-auto grid max-w-6xl gap-8 px-4 pb-10 sm:px-8 sm:pb-16 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-12">
+        {/* Progress, and how the profile looks right now. Phones get a slim strip above the form instead. */}
+        <aside className="hidden content-start gap-5 lg:grid">
           <div className="flex items-center gap-4 rounded-2xl border border-(--line) bg-(--surface) p-5 shadow-(--shadow-sm)">
             <ScoreRing percent={score.percent} />
             <div className="min-w-0">
@@ -208,9 +208,22 @@ export function WelcomeView() {
         </aside>
 
         <section className="min-w-0">
+          {!done && (
+            <div className="mb-4 lg:hidden">
+              <div aria-hidden className="flex gap-1.5">
+                {STEPS.map((item, index) => (
+                  <span className={cn("h-1 flex-1 rounded-full transition-colors duration-500", index <= step ? "bg-(--primary-solid)" : "bg-(--surface-3)")} key={item.title} />
+                ))}
+              </div>
+              <p className="mt-2 flex justify-between text-[12px] font-semibold text-(--text-muted)">
+                <span>Step {step + 1} of {STEPS.length}</span>
+                <span>Profile strength <span className="text-(--text) tabular-nums">{score.percent}%</span></span>
+              </p>
+            </div>
+          )}
           <AnimatePresence initial={false} mode="wait">
             {done ? (
-              <motion.div animate={{ opacity: 1, y: 0 }} className="grid max-w-xl justify-items-start gap-5 rounded-2xl border border-(--line) bg-(--surface) p-7 shadow-(--shadow-md) sm:p-9" initial={{ opacity: 0, y: 12 }} key="done" transition={{ duration: 0.4, ease: EASE }}>
+              <motion.div animate={{ opacity: 1, y: 0 }} className="grid max-w-xl justify-items-start gap-5 rounded-2xl border border-(--line) bg-(--surface) p-5 shadow-(--shadow-md) sm:p-9" initial={{ opacity: 0, y: 12 }} key="done" transition={{ duration: 0.4, ease: EASE }}>
                 <span className="grid size-12 place-items-center rounded-2xl bg-(--success-soft) text-(--success)"><CheckCircle2 size={24} /></span>
                 <div>
                   <h1 className="font-heading text-[clamp(1.6rem,3vw,2.1rem)] leading-tight font-extrabold tracking-[-0.02em]">You&apos;re all set, {firstName}.</h1>
@@ -223,13 +236,13 @@ export function WelcomeView() {
               </motion.div>
             ) : (
               <motion.div animate={{ opacity: 1, x: 0 }} className="max-w-xl" exit={{ opacity: 0, x: -16 }} initial={{ opacity: 0, x: 16 }} key={step} transition={{ duration: 0.3, ease: EASE }}>
-                <p className="text-[13px] font-bold text-(--primary-text)">Step {step + 1} of {STEPS.length}</p>
-                <h1 className="mt-1 font-heading text-[clamp(1.6rem,3vw,2.1rem)] leading-tight font-extrabold tracking-[-0.02em]">
+                <p className="hidden text-[13px] font-bold text-(--primary-text) lg:block">Step {step + 1} of {STEPS.length}</p>
+                <h1 className="font-heading text-[1.45rem] sm:text-[clamp(1.6rem,3vw,2.1rem)] lg:mt-1 leading-tight font-extrabold tracking-[-0.02em]">
                   {step === 0 ? `Welcome to Skill-Verse, ${firstName}` : STEPS[step].title}
                 </h1>
-                <p className="mt-2 text-[15px] text-(--text-muted)">{step === 0 ? "Let's set up your profile. It takes about a minute, and you can skip it." : STEPS[step].text}</p>
+                <p className="mt-1.5 text-[14px] text-(--text-muted) sm:mt-2 sm:text-[15px]">{step === 0 ? "Let's set up your profile. It takes about a minute, and you can skip it." : STEPS[step].text}</p>
 
-                <div className="mt-7 grid gap-5 rounded-2xl border border-(--line) bg-(--surface) p-5 shadow-(--shadow-sm) sm:p-6">
+                <div className="mt-5 grid gap-5 rounded-2xl border border-(--line) bg-(--surface) p-4 shadow-(--shadow-sm) sm:mt-7 sm:p-6">
                   {error && <ErrorNote message={error} />}
 
                   {step === 0 && (
@@ -303,7 +316,8 @@ export function WelcomeView() {
                     </Field>
                   )}
 
-                  <div className="flex items-center justify-between gap-3 border-t border-(--line) pt-5">
+                  {/* On phones the buttons stay pinned to the bottom of the screen, within thumb reach. */}
+                  <div className="flex items-center justify-between gap-3 border-t border-(--line) pt-4 max-sm:sticky max-sm:bottom-0 max-sm:-mx-4 max-sm:-mb-4 max-sm:rounded-b-2xl max-sm:bg-(--surface) max-sm:px-4 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pt-5">
                     {step > 0 ? (
                       <Button onClick={() => setStep(step - 1)} type="button" variant="ghost"><ArrowLeft size={16} /> Back</Button>
                     ) : (
@@ -316,7 +330,7 @@ export function WelcomeView() {
                   </div>
                 </div>
 
-                <div aria-hidden className="mt-5 flex gap-1.5">
+                <div aria-hidden className="mt-5 hidden gap-1.5 lg:flex">
                   {STEPS.map((item, index) => (
                     <span className={cn("h-1.5 flex-1 rounded-full transition-colors duration-500", index <= step ? "bg-(--primary-solid)" : "bg-(--surface-3)")} key={item.title} />
                   ))}

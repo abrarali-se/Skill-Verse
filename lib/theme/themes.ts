@@ -13,7 +13,7 @@ export interface AppTheme {
   chroma: { light: number; dark: number };
 }
 
-export const DEFAULT_THEME_ID = "emerald";
+export const DEFAULT_THEME_ID = "ocean";
 
 /** Key in Supabase user metadata that stores a signed-in user's theme. */
 export const THEME_METADATA_KEY = "app_theme";

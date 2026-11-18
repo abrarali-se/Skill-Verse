@@ -73,7 +73,7 @@ function Ring({ value, max, label, display, note, href }: { value: number; max: 
   const body = (
     <>
       <span className="relative grid place-items-center">
-        <svg aria-hidden className="-rotate-90" height={size} viewBox={`0 0 ${size} ${size}`} width={size}>
+        <svg aria-hidden className="size-[70px] -rotate-90 sm:size-[92px]" viewBox={`0 0 ${size} ${size}`}>
           <circle cx={size / 2} cy={size / 2} fill="none" r={radius} stroke="var(--surface-3)" strokeWidth={stroke} />
           <motion.circle
             animate={{ strokeDashoffset: circumference * (1 - share) }}
@@ -89,21 +89,21 @@ function Ring({ value, max, label, display, note, href }: { value: number; max: 
             transition={{ duration: 1, ease: EASE }}
           />
         </svg>
-        <span className="absolute font-heading text-xl font-extrabold tabular-nums">{display}</span>
+        <span className="absolute font-heading text-base font-extrabold tabular-nums sm:text-xl">{display}</span>
       </span>
       <span className="grid min-w-0 gap-0.5 text-center">
-        <strong className="text-[13.5px] font-bold">{label}</strong>
-        <small className="text-[12px] text-(--text-muted)">{note}</small>
+        <strong className="text-[12.5px] font-bold sm:text-[13.5px]">{label}</strong>
+        <small className="line-clamp-2 text-[11px] leading-snug text-(--text-muted) sm:text-[12px]">{note}</small>
       </span>
     </>
   );
 
   return href ? (
-    <Link aria-label={`${label}: ${display}. ${note}`} className="grid justify-items-center gap-2.5 rounded-xl p-2 transition-colors duration-150 hover:bg-(--surface-2) focus-visible:outline-2 focus-visible:outline-(--primary-solid)" href={href}>
+    <Link aria-label={`${label}: ${display}. ${note}`} className="grid content-start justify-items-center gap-2 rounded-xl p-1 transition sm:gap-2.5 sm:p-2-colors duration-150 hover:bg-(--surface-2) focus-visible:outline-2 focus-visible:outline-(--primary-solid)" href={href}>
       {body}
     </Link>
   ) : (
-    <div aria-label={`${label}: ${display}. ${note}`} className="grid justify-items-center gap-2.5 p-2" role="group">
+    <div aria-label={`${label}: ${display}. ${note}`} className="grid content-start justify-items-center gap-2 p-1 sm:gap-2.5 sm:p-2" role="group">
       {body}
     </div>
   );
@@ -117,7 +117,7 @@ function ProgressCard({ data }: { data: Overview }) {
   return (
     <Card>
       <CardHeader description="Where you stand right now" title="Your progress" />
-      <div className="grid grid-cols-3 gap-2 p-4">
+      <div className="grid grid-cols-3 gap-1 p-3 sm:gap-2 sm:p-4">
         <Ring display={`${Math.round((done / steps.length) * 100)}%`} href={done < steps.length ? "#setup" : undefined} label="Profile" max={steps.length} note={`${done} of ${steps.length} steps`} value={done} />
         <Ring display={goalsTotal ? `${Math.round((goalsDone / goalsTotal) * 100)}%` : "–"} href="/messages" label="Swap goals" max={goalsTotal} note={goalsTotal ? `${goalsDone} of ${goalsTotal} done` : "Set goals in a swap"} value={goalsDone} />
         <Ring display={String(trust)} label="Trust score" max={100} note="Grows with sessions and reviews" value={trust} />
@@ -148,7 +148,7 @@ function ActivityCard({ weeks }: { weeks: Overview["weeks"] }) {
         description="The last eight weeks"
         title="Activity"
       />
-      <div className="p-5">
+      <div className="p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-baseline gap-x-6 gap-y-1">
           <p>
             <span className="font-heading text-2xl font-extrabold tabular-nums">{thisWeek}</span>{" "}
@@ -159,7 +159,7 @@ function ActivityCard({ weeks }: { weeks: Overview["weeks"] }) {
           </p>
         </div>
 
-        <div className="relative h-44" onMouseLeave={() => setHover(null)}>
+        <div className="relative h-40 sm:h-44" onMouseLeave={() => setHover(null)}>
           {/* Recessive gridlines with whole-number labels. */}
           {[0, 0.5, 1].map((fraction) => (
             <div className="absolute inset-x-0 flex items-center gap-2" key={fraction} style={{ bottom: `calc(${fraction * 100}% * 0.86 + 1.5rem)` }}>
@@ -167,7 +167,7 @@ function ActivityCard({ weeks }: { weeks: Overview["weeks"] }) {
               <span className="h-px flex-1 bg-(--line)" />
             </div>
           ))}
-          <div className="absolute inset-x-0 top-0 bottom-6 ml-8 flex items-end gap-2">
+          <div className="absolute inset-x-0 top-0 bottom-6 ml-8 flex items-end gap-1.5 sm:gap-2">
             {weeks.map((week, index) => {
               const value = week[key];
               const height = top ? (value / top) * 100 : 0;
@@ -197,9 +197,10 @@ function ActivityCard({ weeks }: { weeks: Overview["weeks"] }) {
               );
             })}
           </div>
-          <div className="absolute inset-x-0 bottom-0 ml-8 flex gap-2">
+          <div className="absolute inset-x-0 bottom-0 ml-8 flex gap-1.5 sm:gap-2">
             {weeks.map((week, index) => (
-              <span className="flex-1 text-center text-[11px] text-(--text-subtle)" key={week.start}>{index === weeks.length - 1 ? "This wk" : shortDate(week.start)}</span>
+              // Phones label every other week, counting back from this one, so the dates never crowd.
+              <span className={cn("flex-1 text-center text-[11px] whitespace-nowrap text-(--text-subtle)", (weeks.length - 1 - index) % 2 === 1 && "max-sm:invisible")} key={week.start}>{index === weeks.length - 1 ? "This wk" : shortDate(week.start)}</span>
             ))}
           </div>
         </div>
@@ -358,15 +359,16 @@ export function DashboardView() {
 
   return (
     <>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <header className="mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4">
         <div className="min-w-0">
           {/* Data only loads in the browser, so the date always uses the visitor's own time zone. */}
-          <p className="min-h-5 text-[13px] font-semibold text-(--text-muted)">{data ? today : ""}</p>
-          <h1 className="mt-0.5 font-heading text-[clamp(1.5rem,2.6vw,1.9rem)] leading-tight font-extrabold tracking-[-0.02em] wrap-anywhere">
+          <p className="min-h-5 text-[12.5px] font-semibold text-(--text-muted) sm:text-[13px]">{data ? today : ""}</p>
+          <h1 className="mt-0.5 font-heading text-[1.4rem] sm:text-[clamp(1.5rem,2.6vw,1.9rem)] leading-tight font-extrabold tracking-[-0.02em] wrap-anywhere">
             {isNew ? `Welcome to Skill-Verse, ${firstName(user.name)}` : `Welcome back, ${firstName(user.name)}`}
           </h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {/* Two equal buttons across the width on phones, side by side on the right on wider screens. */}
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
           <Button asChild variant="outline"><Link href="/matches"><Search size={16} /> Find matches</Link></Button>
           <Button asChild><Link href="/skills/new"><Plus size={16} /> Add a skill</Link></Button>
         </div>
@@ -377,7 +379,7 @@ export function DashboardView() {
 
       {data && (
         <div className="grid gap-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
             <Link className="rounded-xl focus-visible:outline-2 focus-visible:outline-(--primary-solid)" href="/messages"><StatCard icon={ArrowLeftRight} label="Active swaps" note={data.totals.sentRequests ? `${data.totals.sentRequests} sent, waiting` : "Swaps you're in now"} value={data.totals.activeSwaps} /></Link>
             <StatCard icon={CheckCircle2} label="Sessions done" note={`${hours(data.totals.taughtMinutes + data.totals.learnedMinutes)} of learning together`} value={data.totals.completedSessions} />
             <StatCard icon={Star} label="Reviews" note={data.totals.reviews ? `${data.totals.rating.toFixed(1)} average rating` : "No reviews yet"} value={data.totals.reviews} />
@@ -390,7 +392,8 @@ export function DashboardView() {
               <ActivityCard weeks={data.weeks} />
               <SkillsCard listings={data.listings} />
             </div>
-            <div className="grid min-w-0 gap-4">
+            {/* On phones "Up next" leads, since it is what someone opens the app to check. */}
+            <div className="grid min-w-0 gap-4 max-xl:order-first">
               <UpNextCard data={data} />
               <SetupCard checklist={data.checklist} />
               <BalanceCard totals={data.totals} />

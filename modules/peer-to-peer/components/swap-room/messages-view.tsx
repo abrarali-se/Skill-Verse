@@ -15,6 +15,7 @@ import { useChatInbox } from "@/shared/chat/chat-inbox";
 import { MAX_PINNED_CHATS, toggleMutedChat, togglePinnedChat, useChatPrefs } from "@/shared/chat/chat-prefs";
 import { PersonAvatar } from "@/modules/peer-to-peer/components/people/person-bits";
 import { formatTime } from "@/shared/chat/chat-parts";
+import { useImmersiveOnPhones } from "@/shared/platform/shell-chrome";
 import { ChatThread, prefetchThread } from "./chat-thread";
 
 function listTime(value: string) {
@@ -141,6 +142,8 @@ export function MessagesView({ initialRoomId }: { initialRoomId?: string }) {
   const prefs = useChatPrefs();
 
   const selected = data?.find((item) => item.id === selectedId) ?? null;
+  // On phones an open chat takes the whole screen, like a messaging app.
+  useImmersiveOnPhones(Boolean(selected));
 
   const visible = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -174,7 +177,13 @@ export function MessagesView({ initialRoomId }: { initialRoomId?: string }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="grid h-[calc(100svh-4rem)] grid-cols-[minmax(0,1fr)] md:grid-cols-[19rem_minmax(0,1fr)]">
+      <div
+        className={cn(
+          "grid grid-cols-[minmax(0,1fr)] md:h-[calc(100dvh-4rem)] md:grid-cols-[19rem_minmax(0,1fr)]",
+          // Phones: an open chat fills the screen; the list leaves room for the top bar and the tab bar.
+          selected ? "h-dvh" : "h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom))] sm:h-[calc(100dvh-8.75rem-env(safe-area-inset-bottom))]",
+        )}
+      >
         <aside className={cn("min-h-0 min-w-0 flex-col border-(--line) bg-(--surface) md:border-r", selected ? "hidden md:flex" : "flex")}>
           <header className="shrink-0 border-b border-(--line) p-3">
             <h1 className="mb-3 px-1 font-heading text-lg font-extrabold">Messages</h1>

@@ -105,7 +105,8 @@ export const MAX_MESSAGE_LENGTH = 2000;
 export const MESSAGE_PAGE_SIZE = 30;
 export const MAX_CHAT_IMAGE_BYTES = 5 * 1024 * 1024;
 export const CHAT_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
-export const UPLOAD_URL = /^https:\/\/([a-z0-9-]+\.ufs\.sh|utfs\.io)\//i;
+/** Photo links a message may carry: our Supabase Storage chat folder, or older UploadThing files. */
+export const UPLOAD_URL = /^https:\/\/([a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/chat-media\/|[a-z0-9-]+\.ufs\.sh\/|utfs\.io\/)/i;
 
 export const REPORT_REASONS = [
   { value: "harassment", label: "Harassment or abuse" },

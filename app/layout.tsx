@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Bricolage_Grotesque, Caveat, Instrument_Serif } from "next/font/google";
 import localFont from "next/font/local";
 import { ThemeProvider } from "@/providers/theme-provider";
 import "./globals.css";
@@ -18,10 +19,29 @@ const dmSans = localFont({
   variable: "--font-body",
 });
 
-const manrope = localFont({
-  src: "./fonts/manrope-latin.woff2",
-  weight: "600 800",
+// Headings: a grotesque with a bit of personality, so pages don't look like every other template.
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
   variable: "--font-heading",
+  display: "swap",
+});
+
+// For the odd emphasised word in a headline.
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-serif",
+  display: "swap",
+});
+
+// Small handwritten notes, used sparingly.
+const caveat = Caveat({
+  subsets: ["latin"],
+  weight: ["500", "700"],
+  variable: "--font-hand",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -39,10 +59,10 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: appThemeBootScript }} />
       </head>
-      <body className={`${dmSans.variable} ${manrope.variable} font-body antialiased `}>
+      <body className={`${dmSans.variable} ${bricolage.variable} ${instrumentSerif.variable} ${caveat.variable} font-body antialiased `}>
         <ThemeProvider
             attribute="class"
-            defaultTheme="dark"
+            defaultTheme="light"
             enableSystem
             disableTransitionOnChange
           >

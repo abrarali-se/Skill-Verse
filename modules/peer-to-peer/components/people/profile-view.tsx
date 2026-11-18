@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeft, ArrowLeftRight, CalendarDays, CheckCircle2, Clock3, Globe2, GraduationCap, MapPin, MessagesSquare, Monitor, ShieldCheck, Sparkles, Star, Users } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, Globe2, GraduationCap, MapPin, MessagesSquare, Monitor, ShieldCheck, Sparkles, Star, Users } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -11,6 +12,7 @@ import { appFetch } from "@/lib/app-api";
 import { labelFor, POST_LANGUAGES, SESSION_FORMATS, SESSION_LENGTHS, SKILL_AVAILABILITY, SKILL_LEVELS } from "@/modules/peer-to-peer/lib/skills";
 import type { PersonProfile, ProfilePost } from "@/modules/peer-to-peer/lib/swaps";
 import { PairBadge, PersonAvatar } from "./person-bits";
+import { LINK_LABELS, linkKind } from "@/shared/account/portfolio";
 import { RequestModal, type RequestTarget } from "@/modules/peer-to-peer/components/swaps/request-modal";
 
 function Stat({ icon: Icon, label, value, note }: { icon: typeof Star; label: string; value: string; note?: string }) {
@@ -114,12 +116,14 @@ export function ProfileView({ personId }: { personId: string }) {
       {back}
 
       <Card className="relative overflow-hidden">
-        <div aria-hidden="true" className="h-24 bg-linear-to-r from-(--primary-soft) via-(--surface-2) to-(--primary-soft) sm:h-28" />
+        <div aria-hidden="true" className="relative aspect-[5/1] min-h-24 bg-[repeating-linear-gradient(135deg,var(--surface-2)_0_14px,var(--surface-3)_14px_15px)]">
+          {data.bannerUrl && <Image alt="" className="object-cover" fill priority sizes="(min-width: 1024px) 70vw, 100vw" src={data.bannerUrl} unoptimized />}
+        </div>
         <div className="flex flex-wrap items-end justify-between gap-4 px-5 pb-5">
           <div className="-mt-10 flex min-w-0 items-end gap-4">
             <span className="rounded-full border-4 border-(--surface) bg-(--surface)"><PersonAvatar person={person} size="lg" /></span>
             <span className="grid min-w-0 pb-1">
-              <h1 className="font-heading text-2xl font-extrabold wrap-anywhere">{person.name}</h1>
+              <h1 className="font-heading text-[1.7rem] leading-tight font-bold tracking-[-0.02em] wrap-anywhere">{person.name}</h1>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-(--text-muted)">
                 {data.username && <span>@{data.username}</span>}
                 {person.location && <span className="inline-flex items-center gap-1"><MapPin size={12} /> {person.location}</span>}
@@ -135,7 +139,25 @@ export function ProfileView({ personId }: { personId: string }) {
             {action}
           </div>
         </div>
-        {person.headline && <p className="border-t border-(--line) px-5 py-3 text-sm font-medium wrap-anywhere">{person.headline}</p>}
+        {(person.headline || data.links.length > 0) && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-(--line) px-5 py-3">
+            {person.headline && <p className="min-w-0 flex-1 text-[15px] font-medium wrap-anywhere">{person.headline}</p>}
+            {data.links.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5">
+                {data.links.map((link) => (
+                  <li key={link.url}>
+                    <a className="inline-flex items-center gap-1 rounded-full border border-(--line) px-2.5 py-1 text-[12.5px] font-semibold transition-colors duration-150 hover:border-(--line-strong) hover:bg-(--surface-2)" href={link.url} rel="noopener noreferrer nofollow" target="_blank">
+                      {link.label || LINK_LABELS[linkKind(link.url)]} <ArrowUpRight size={12} />
+                    </a>
+                  </li>
+                ))}
+                {data.publicPage && data.username && (
+                  <li><a className="inline-flex items-center gap-1 rounded-full bg-(--primary-soft) px-2.5 py-1 text-[12.5px] font-semibold text-(--on-primary-soft)" href={`/u/${data.username}`} target="_blank">Public portfolio <ArrowUpRight size={12} /></a></li>
+                )}
+              </ul>
+            )}
+          </div>
+        )}
       </Card>
 
       <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -152,6 +174,26 @@ export function ProfileView({ personId }: { personId: string }) {
               <h2 className="mb-2 text-sm font-bold">About {firstName}</h2>
               <p className="text-sm leading-relaxed whitespace-pre-line wrap-anywhere text-(--text-muted)">{data.bio}</p>
             </Card>
+          )}
+
+          {data.portfolio.length > 0 && (
+            <section>
+              <h2 className="mb-2 text-sm font-bold">Projects and proof of work</h2>
+              <ol className="grid gap-3">
+                {data.portfolio.map((item, index) => (
+                  <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-3 rounded-xl border border-(--line) bg-(--surface) p-4" key={item.id}>
+                    <span className="font-serif text-2xl leading-none text-(--text-subtle) italic">{String(index + 1).padStart(2, "0")}</span>
+                    <div className="min-w-0">
+                      <h3 className="flex items-start justify-between gap-3 text-[15px] font-bold">
+                        {item.title}
+                        {item.url && <a className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-semibold text-(--primary-text) hover:underline" href={item.url} rel="noopener noreferrer nofollow" target="_blank">Open <ArrowUpRight size={13} /></a>}
+                      </h3>
+                      {item.description && <p className="mt-1 text-[13.5px] leading-relaxed text-(--text-muted)">{item.description}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
           )}
 
           <section>
