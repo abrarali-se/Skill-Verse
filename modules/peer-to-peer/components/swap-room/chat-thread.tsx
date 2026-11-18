@@ -1,7 +1,6 @@
 "use client";
 
-import { generateReactHelpers } from "@uploadthing/react";
-import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, Loader2, CalendarClock, CalendarPlus, CheckCircle2, ChevronDown, ChevronUp, Copy, Flag, Lock, MoreHorizontal, Pin, Search, Star, StarOff, Target, Trash2, UserRound, Video, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, Loader2, CalendarClock, CalendarPlus, CheckCircle2, ChevronDown, ChevronUp, Copy, Flag, Lock, MoreHorizontal, Palette, Pin, Search, Star, StarOff, Target, Trash2, UserRound, Video, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
@@ -9,6 +8,7 @@ import { toast } from "sonner";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
 import { Drawer } from "@/components/app-ui/drawer";
+import { BottomSheet } from "@/components/app-ui/sheet";
 import { Modal } from "@/components/app-ui/modal";
 import { ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
@@ -18,17 +18,16 @@ import { createClient } from "@/lib/supabase/client";
 import { formatWhen, planProgress } from "@/modules/peer-to-peer/lib/swap-room";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
-import type { OurFileRouter } from "@/shared/uploads/uploadthing";
+import { uploadToStorage } from "@/shared/uploads/storage-upload";
 import { useAppUser } from "@/shared/auth/app-user-context";
 import { PersonAvatar } from "@/modules/peer-to-peer/components/people/person-bits";
 import { PersonDrawer } from "@/modules/peer-to-peer/components/people/person-drawer";
-import { toggleMutedChat, useChatPrefs } from "@/shared/chat/chat-prefs";
+import { CHAT_WALLPAPERS, setChatWallpaper, toggleMutedChat, useChatPrefs } from "@/shared/chat/chat-prefs";
 import { Composer, copyText, dayLabel, formatTime, MessageBubble, ReportForm, TypingRow, type Draft, type LocalMessage, type MessageAction, type QuoteInfo } from "@/shared/chat/chat-parts";
 import { ImageViewer, type ViewerImage } from "@/shared/chat/image-viewer";
 import { ProgressRing, RoomPanel, ScheduleForm, type PanelTab, type RoomInfo } from "./room-panel";
 import { useSwapRoom } from "./use-swap-room";
 
-const { useUploadThing } = generateReactHelpers<OurFileRouter>();
 
 const GROUP_WITHIN_MS = 5 * 60 * 1000;
 const AWAY_FROM_LATEST_PX = 200;
@@ -178,7 +177,7 @@ const toRow = (message: ChatMessage, senderId: string): MessageRow => ({
   pinned_at: message.pinnedAt,
 });
 
-function HeaderMenu({ blocked, muted, onProfile, onReport, onBlock, onSchedule, onReview, onSearch, onSaved, onMute }: { blocked: boolean; muted: boolean; onProfile: () => void; onReport: () => void; onBlock: () => void; onSchedule: () => void; onReview: () => void; onSearch: () => void; onSaved: () => void; onMute: () => void }) {
+function HeaderMenu({ blocked, muted, onProfile, onReport, onBlock, onSchedule, onReview, onSearch, onSaved, onMute, onWallpaper }: { blocked: boolean; muted: boolean; onProfile: () => void; onReport: () => void; onBlock: () => void; onSchedule: () => void; onReview: () => void; onSearch: () => void; onSaved: () => void; onMute: () => void; onWallpaper: () => void }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -200,6 +199,7 @@ function HeaderMenu({ blocked, muted, onProfile, onReport, onBlock, onSchedule, 
     { label: "Search in chat", icon: Search, action: onSearch, className: "sm:hidden" },
     { label: "Pinned and starred", icon: Star, action: onSaved },
     { label: muted ? "Unmute notifications" : "Mute notifications", icon: muted ? Bell : BellOff, action: onMute },
+    { label: "Chat wallpaper", icon: Palette, action: onWallpaper },
     { label: "View profile", icon: UserRound, action: onProfile },
     { label: "Report", icon: Flag, action: onReport, danger: true },
     { label: blocked ? "Unblock" : "Block", icon: Ban, action: onBlock, danger: !blocked },
@@ -278,6 +278,9 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   const [scheduling, setScheduling] = useState(false);
   const [tab, setTab] = useState<PanelTab>("Plan");
   const [panelOpen, setPanelOpen] = useState(() => (typeof window === "undefined" ? true : readStored(PANEL_OPEN_KEY) !== "0"));
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [wallpaperOpen, setWallpaperOpen] = useState(false);
+  const wallpaperClass = (CHAT_WALLPAPERS.find((item) => item.id === prefs.wallpaper) ?? CHAT_WALLPAPERS[0]).className;
   const [panelWidth, setPanelWidth] = useState(() => {
     const saved = Number(typeof window === "undefined" ? 0 : readStored(PANEL_WIDTH_KEY));
     return saved >= PANEL_MIN_WIDTH && saved <= PANEL_MAX_WIDTH ? saved : PANEL_DEFAULT_WIDTH;
@@ -297,13 +300,6 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   const drafts = useRef(new Map<string, Draft>());
   const hiddenIds = useRef(new Set<string>());
   const highlightTimer = useRef<number | undefined>(undefined);
-  const uploadingId = useRef<string | null>(null);
-  const { startUpload } = useUploadThing("chatImage", {
-    onUploadProgress: (progress) => {
-      const messageId = uploadingId.current;
-      if (messageId) setMessages((current) => current?.map((item) => (item.id === messageId ? { ...item, progress: Math.round(progress) } : item)) ?? current);
-    },
-  });
 
   // Keep this chat in memory, so opening it again is instant.
   useEffect(() => {
@@ -523,12 +519,14 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
 
       let mediaUrl: string | undefined;
       if (draft.file) {
-        uploadingId.current = messageId;
-        const uploaded = await startUpload([await shrinkPhoto(draft.file)]).finally(() => {
-          uploadingId.current = null;
-        });
-        mediaUrl = uploaded?.[0]?.ufsUrl;
-        if (!mediaUrl) throw new Error("The photo couldn't be uploaded.");
+        // Photos go to this chat's folder in storage, through a one-time link from our API.
+        // A dropped upload is retried before the message is marked as not sent.
+        const photo = await shrinkPhoto(draft.file);
+        mediaUrl = await uploadToStorage(
+          () => appFetch<{ uploadUrl: string; publicUrl: string }>(`/api/chat/${id}/upload`, { method: "POST", body: { contentType: photo.type, size: photo.size } }),
+          photo,
+          (progress) => setMessages((current) => current?.map((item) => (item.id === messageId ? { ...item, progress } : item)) ?? current),
+        );
       }
 
       const saved = await save(messageId, draft, mediaUrl);
@@ -788,9 +786,11 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
     });
   }
 
-  function togglePanel(next = !panelOpen) {
+  // Wide screens remember whether the side panel was open. Smaller screens show it as a sheet that only opens when asked, so a chat always opens on the messages.
+  function togglePanel(next = !(isWide ? panelOpen : sheetOpen)) {
+    if (!isWide) return setSheetOpen(next);
     setPanelOpen(next);
-    if (isWide) store(PANEL_OPEN_KEY, next ? "1" : "0");
+    store(PANEL_OPEN_KEY, next ? "1" : "0");
   }
 
   function openTab(next: PanelTab) {
@@ -830,7 +830,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   const needsReply = room.room?.meetings.filter((meeting) => meeting.status === "proposed" && !meeting.proposedByMe) ?? [];
   const focus = (["me", "them"] as const).map((teacher) => ({ teacher, goal: goals.find((goal) => goal.teacher === teacher && !goal.done) ?? null }));
   const hasSwap = Boolean(summary.swapRequestId);
-  const showPanel = hasSwap && panelOpen;
+  const showPanel = hasSwap && (isWide ? panelOpen : sheetOpen);
   const avatar = <PersonAvatar person={person} size="sm" />;
   const closedText = open ? null : summary.state === "locked" && summary.lockReason ? `${CHAT_STATE_TEXT.locked} Reason: ${summary.lockReason}` : CHAT_STATE_TEXT[summary.state as Exclude<ChatState, "open">];
   const panel = (panelId: string) => <RoomPanel api={room} id={panelId} info={info} mediaKey={mediaKey} onSchedule={() => setScheduling(true)} onShowInChat={(messageId) => void jumpTo(messageId)} onTab={setTab} pinned={pinned} savedKey={savedKey} tab={tab} />;
@@ -889,7 +889,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
             <Button aria-label="Close search" onClick={closeSearch} size="icon-sm" type="button" variant="ghost"><X size={17} /></Button>
           </div>
         )}
-        <header className={cn("flex h-16 shrink-0 items-center gap-2 border-b border-(--line) bg-(--surface) px-3 sm:px-4", (selected || searchOpen) && "hidden")}>
+        <header className={cn("flex h-14 shrink-0 items-center gap-1.5 border-b border-(--line) bg-(--surface) px-1.5 sm:h-16 sm:gap-2 sm:px-4", (selected || searchOpen) && "hidden")}>
           <Button aria-label="Back to conversations" className="md:hidden" onClick={onBack} size="icon-sm" type="button" variant="ghost">
             <ArrowLeft size={18} />
           </Button>
@@ -910,8 +910,16 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
             </Button>
             {hasSwap && (
               <>
-                <Button className="hidden sm:inline-flex" disabled size="sm" title="Video calls are coming soon" type="button" variant="outline">
-                  <Video size={15} /> <span className="hidden md:inline">Call</span> <span className="rounded bg-(--surface-3) px-1 text-[10px] font-bold">Soon</span>
+                {/* Phones get the call as a plain icon, the way messaging apps show it. */}
+                <Button asChild className="sm:hidden" size="icon-sm" variant="ghost">
+                  <Link aria-label="Start a video call" href={`/call/chat-${id}`}>
+                    <Video size={19} />
+                  </Link>
+                </Button>
+                <Button asChild className="hidden sm:inline-flex" size="sm" variant="outline">
+                  <Link href={`/call/chat-${id}`} title={open ? "Start a video call" : "This chat is closed"}>
+                    <Video size={15} /> <span className="hidden md:inline">Call</span>
+                  </Link>
                 </Button>
                 <Button aria-label="Schedule a session" className="hidden sm:inline-flex" disabled={!open} onClick={() => setScheduling(true)} size="icon-sm" title="Schedule a session" type="button" variant="ghost">
                   <CalendarPlus size={17} />
@@ -922,7 +930,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
                 <Button
                   aria-expanded={showPanel}
                   aria-label={`${showPanel ? "Hide" : "Show"} swap plan, ${percent}% done`}
-                  className={cn("gap-1.5 px-2", showPanel && "border-(--primary-solid) bg-(--primary-soft)")}
+                  className={cn("gap-1.5 px-2 max-sm:border-transparent max-sm:bg-transparent max-sm:shadow-none", showPanel && "border-(--primary-solid) bg-(--primary-soft)")}
                   onClick={() => togglePanel()}
                   size="sm"
                   title={showPanel ? "Hide swap plan" : "Show swap plan"}
@@ -931,12 +939,12 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
                 >
                   <ProgressRing label="" percent={percent} size={20} />
                   <span className="hidden sm:inline">Plan</span>
-                  <span className="text-xs font-semibold text-(--text-muted) tabular-nums">{percent}%</span>
+                  <span className="hidden text-xs font-semibold text-(--text-muted) tabular-nums sm:inline">{percent}%</span>
                   {needsReply.length > 0 && <span aria-label="A session needs your reply" className="size-2 rounded-full bg-(--warning)" />}
                 </Button>
               </>
             )}
-            <HeaderMenu blocked={summary.state === "blocked_by_you"} muted={muted} onBlock={toggleBlock} onMute={toggleMute} onProfile={() => setProfileOpen(true)} onReport={() => setReport({ message: null })} onReview={() => openTab("Review")} onSaved={() => openTab("Saved")} onSchedule={() => setScheduling(true)} onSearch={openSearch} />
+            <HeaderMenu blocked={summary.state === "blocked_by_you"} muted={muted} onBlock={toggleBlock} onMute={toggleMute} onProfile={() => setProfileOpen(true)} onReport={() => setReport({ message: null })} onReview={() => openTab("Review")} onSaved={() => openTab("Saved")} onSchedule={() => setScheduling(true)} onSearch={openSearch} onWallpaper={() => setWallpaperOpen(true)} />
           </div>
         </header>
 
@@ -971,7 +979,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
         )}
 
         {hasSwap && focus.some((item) => item.goal) && (
-          <div className="grid shrink-0 grid-cols-1 gap-px border-b border-(--line) bg-(--line) sm:grid-cols-2">
+          <div className="hidden shrink-0 grid-cols-1 gap-px border-b border-(--line) bg-(--line) sm:grid sm:grid-cols-2">
             {focus.map(({ teacher, goal }, index) => (
               <div className={cn("min-w-0 items-center gap-2.5 bg-(--surface) px-4 py-2", index === 0 ? "flex" : "hidden sm:flex")} key={teacher}>
                 <Target className="shrink-0 text-(--primary-text)" size={15} />
@@ -990,7 +998,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
         )}
 
         {(needsReply.length > 0 || nextMeeting) && (
-          <button className="flex shrink-0 items-center gap-2 border-b border-(--line) bg-(--surface-2) px-4 py-2 text-left text-[13px] transition-colors duration-150 hover:bg-(--surface-3)" onClick={() => openTab("Sessions")} type="button">
+          <button className="flex shrink-0 items-center gap-2 border-b border-(--line) bg-(--surface-2) px-3 py-2 text-left text-[13px] max-sm:text-[12.5px] sm:px-4 transition-colors duration-150 hover:bg-(--surface-3)" onClick={() => openTab("Sessions")} type="button">
             <CalendarClock className={cn("shrink-0", needsReply.length ? "text-(--warning)" : "text-(--primary-text)")} size={15} />
             <span className="min-w-0 flex-1 truncate">
               {needsReply.length > 0 ? (
@@ -1004,7 +1012,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
         )}
 
         <div className="relative min-h-0 flex-1">
-          <div aria-label="Messages" className="h-full overflow-x-hidden overflow-y-auto overscroll-contain px-2 py-4 sm:px-4" onScroll={handleScroll} ref={scrollerRef} role="log">
+          <div aria-label="Messages" className={cn("h-full overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 py-2 transition-colors duration-300 sm:px-4 sm:py-3", wallpaperClass)} onScroll={handleScroll} ref={scrollerRef} role="log">
             {error && <ErrorNote message={error} />}
             {!messages && !error && <RowsSkeleton label="Loading messages" rows={4} />}
 
@@ -1044,12 +1052,10 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
                       const grouped = !showDay && previous.mine === message.mine && previous.type !== "system" && message.type !== "system" && new Date(message.createdAt).getTime() - new Date(previous.createdAt).getTime() < GROUP_WITHIN_MS;
 
                       return (
-                        <motion.li animate={{ opacity: 1, y: 0 }} className={cn("scroll-mt-24", !grouped && "mt-2")} id={`msg-${message.id}`} initial={{ opacity: 0, y: 6 }} key={message.id} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
+                        <motion.li animate={{ opacity: 1, y: 0 }} className={cn("scroll-mt-24", !grouped && (message.type === "system" || previous?.type === "system" ? "mt-1.5" : "mt-2"))} id={`msg-${message.id}`} initial={{ opacity: 0, y: 6 }} key={message.id} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
                           {showDay && (
-                            <div className="my-3 flex items-center gap-3 text-[11.5px] font-medium text-(--text-subtle)">
-                              <span className="h-px flex-1 bg-(--line)" />
-                              {dayLabel(message.createdAt)}
-                              <span className="h-px flex-1 bg-(--line)" />
+                            <div className="my-2 flex justify-center">
+                              <span className="rounded-full border border-(--line) bg-(--surface) px-3 py-1 text-[11.5px] font-semibold text-(--text-muted) shadow-(--shadow-sm)">{dayLabel(message.createdAt)}</span>
                             </div>
                           )}
                           <MessageBubble
@@ -1157,6 +1163,26 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
           <div className="h-full min-w-[300px]" style={{ width: panelWidth }}>{panel("room-panel")}</div>
         </aside>
       )}
+
+      <BottomSheet onClose={() => setWallpaperOpen(false)} open={wallpaperOpen} title="Chat wallpaper">
+        <p className="mb-3 text-[13px] text-(--text-muted)">Applies to all your chats on this device.</p>
+        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+          {CHAT_WALLPAPERS.map((item) => (
+            <button
+              aria-pressed={prefs.wallpaper === item.id}
+              className={cn("grid gap-1.5 rounded-xl border-2 p-1 text-[12.5px] font-semibold transition-colors duration-150", prefs.wallpaper === item.id ? "border-(--primary-solid)" : "border-transparent")}
+              key={item.id}
+              onClick={() => setChatWallpaper(item.id)}
+              type="button"
+            >
+              <span className={cn("grid h-20 place-items-end rounded-lg border border-(--line) p-1.5", item.className)}>
+                <span className="h-3 w-10 rounded-full bg-(--primary-soft) shadow-(--shadow-sm)" />
+              </span>
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </BottomSheet>
 
       <Drawer label="Swap plan" onClose={() => togglePanel(false)} open={showPanel && !isWide}>
         {panel("room-drawer")}

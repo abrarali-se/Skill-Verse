@@ -10,7 +10,9 @@ import { Brand } from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
+import { BottomNav } from "./bottom-nav";
 import { ChatInboxProvider, useChatInbox } from "@/shared/chat/chat-inbox";
+import { ShellChromeContext } from "@/shared/platform/shell-chrome";
 import { GlobalSearch } from "./global-search";
 import { LiveUpdates } from "./live-updates";
 import { activeNavItem, NAV_SECTIONS } from "./nav-config";
@@ -93,12 +95,14 @@ function MenuUnreadDot() {
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "/dashboard";
   const [menuOpen, setMenuOpen] = useState(false);
+  const [immersive, setImmersive] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const title = activeNavItem(pathname)?.label ?? "Skill-Verse";
   const fullBleed = pathname.startsWith("/messages");
 
   return (
     <ChatInboxProvider>
+      <ShellChromeContext value={setImmersive}>
       <div className="relative isolate min-h-svh bg-(--bg) text-(--text)">
         <LiveUpdates />
         <div aria-hidden="true" className={cn("pointer-events-none fixed inset-0 -z-10", !fullBleed && "lg:left-64")}>
@@ -139,11 +143,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         </AnimatePresence>
 
         <div className={cn("min-w-0", !fullBleed && "lg:pl-64")}>
-          <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-(--line) bg-(--surface-glass) px-4 backdrop-blur-xl sm:px-6">
+          <header className={cn("sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-(--line) bg-(--surface-glass) px-3 backdrop-blur-xl sm:h-16 sm:px-6", immersive && "max-md:hidden")}>
             <Button
               aria-expanded={menuOpen}
               aria-label={menuOpen ? "Close navigation" : "Open navigation"}
-              className={cn("relative", !fullBleed && "lg:hidden")}
+              // Phones use the tab bar's "More" instead, except in chats where the tab bar is hidden.
+              className={cn("relative", !fullBleed && "hidden")}
               onClick={() => setMenuOpen((value) => !value)}
               size="icon"
               type="button"
@@ -157,7 +162,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Brand tile />
               </Link>
             ) : (
-              <strong className="hidden truncate text-sm font-semibold text-(--text-muted) xl:block">{title}</strong>
+              <strong className="truncate pl-1 font-heading text-[17px] font-bold lg:hidden xl:block xl:text-sm xl:font-semibold xl:text-(--text-muted)">{title}</strong>
             )}
             <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
               <GlobalSearch />
@@ -166,11 +171,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </header>
 
-          <main className={cn("animate-in duration-300 fade-in", fullBleed ? "overflow-hidden" : "mx-auto max-w-6xl px-4 py-6 slide-in-from-bottom-1 sm:px-6 lg:py-8")} key={pathname}>
+          <main className={cn("animate-in duration-300 fade-in", fullBleed ? "overflow-hidden" : "mx-auto max-w-6xl px-4 pt-4 pb-28 slide-in-from-bottom-1 sm:px-6 sm:pt-6 lg:py-8")} key={pathname}>
             {children}
           </main>
+          {/* Chats use the whole screen on phones, like a messaging app, so the tab bar steps aside there. */}
+          {/* In chats the tab bar shows on the conversation list only, and only on phones. */}
+          {(!fullBleed || !immersive) && <BottomNav className={fullBleed ? "md:hidden" : undefined} onMore={() => setMenuOpen(true)} pathname={pathname} />}
         </div>
       </div>
+      </ShellChromeContext>
     </ChatInboxProvider>
   );
 }

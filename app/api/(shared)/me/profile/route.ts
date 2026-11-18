@@ -4,6 +4,7 @@ import * as z from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordActivity } from "@/shared/activity/user-activity";
 import { requireUser } from "@/shared/auth/user-auth";
+import { refreshTrust } from "@/shared/trust/trust-score";
 import { profileSchema } from "@/shared/account/schemas";
 import { nextUsernameChange, USERNAME_CHANGE_DAYS } from "@/shared/account/username";
 
@@ -52,7 +53,7 @@ export async function PATCH(request: Request) {
   await service.auth.admin.updateUserById(user.id, {
     user_metadata: { display_name: name, username, profile_completed: true },
   });
-  await recordActivity(user.id, "Account", "Updated profile", "Updated profile details.");
+  await Promise.all([recordActivity(user.id, "Account", "Updated profile", "Updated profile details."), refreshTrust(service, user.id, "profile")]);
 
   return NextResponse.json({ success: true });
 }

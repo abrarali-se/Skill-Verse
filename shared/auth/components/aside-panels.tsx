@@ -1,11 +1,11 @@
 "use client";
 
 import { Check, LockKeyhole, LockKeyholeOpen } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
-import { useState, type ReactNode } from "react";
+import { motion } from "motion/react";
+import type { ReactNode } from "react";
 
 import { getPasswordRules } from "@/components/shared/password-rules";
-import { modules, type ModuleId } from "@/shared/platform/modules";
+import { SwapIllustration } from "@/components/shared/swap-illustration";
 import { cn } from "@/lib/utils";
 import { useAuthFlow } from "./auth-flow-context";
 
@@ -24,134 +24,45 @@ function PanelHeading({ title, text }: { title: ReactNode; text: string }) {
 
 const Accent = ({ children }: { children: ReactNode }) => <span className="text-(--primary-text)">{children}</span>;
 
-/** Login: a list of the four modules. Hovering one opens its details. */
+/** Login: a short welcome and the picture of a swap. Little to read, so the form gets the attention. */
 export function ModuleExplorer() {
-  const [active, setActive] = useState<ModuleId>("swap");
-
   return (
     <>
       <PanelHeading
-        text="Your sessions, projects and progress are all on one profile. Here's what's inside."
+        text="Your swaps, chats and sessions are where you left them."
         title={
           <>
-            Your learning circle <Accent>is waiting.</Accent>
+            Good to see you <span className="font-serif font-normal italic">again</span>.
           </>
         }
       />
-      <ul className="mt-7 grid gap-2">
-        {modules.map(({ id, label, summary, description, icon: Icon }) => {
-          const open = active === id;
-
-          return (
-            <li key={id}>
-              <button
-                aria-expanded={open}
-                className={cn(
-                  "w-full rounded-lg border p-3.5 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-(--primary-solid)",
-                  open ? "border-(--primary-soft-line) bg-(--surface)" : "border-(--line) bg-(--surface)/60 hover:bg-(--surface)",
-                )}
-                onClick={() => setActive(id)}
-                onFocus={() => setActive(id)}
-                onPointerEnter={() => setActive(id)}
-                type="button"
-              >
-                <span className="flex items-center gap-3">
-                  <span
-                    className={cn(
-                      "grid size-9 shrink-0 place-items-center rounded-lg transition-colors duration-200",
-                      open ? "bg-(--primary-solid) text-(--on-primary)" : "bg-(--surface-3) text-(--text-muted)",
-                    )}
-                  >
-                    <Icon size={17} />
-                  </span>
-                  <span className="grid min-w-0">
-                    <strong className="text-sm font-bold">{label}</strong>
-                    <small className="text-[13px] text-(--text-muted)">{summary}</small>
-                  </span>
-                </span>
-                <AnimatePresence initial={false}>
-                  {open && (
-                    <motion.span
-                      animate={{ height: "auto", opacity: 1 }}
-                      className="block overflow-hidden"
-                      exit={{ height: 0, opacity: 0 }}
-                      initial={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.28, ease: EASE }}
-                    >
-                      <span className="block pt-2.5 text-[13.5px] leading-relaxed text-(--text-muted)">{description}</span>
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <SwapIllustration className="mt-8 h-80 scale-90" />
     </>
   );
 }
 
-const GOAL_PATHS: Record<ModuleId, string[]> = {
-  swap: ["Add a skill you can teach", "List what you want to learn", "Get matched and book a session"],
-  mentor: ["Tell us your goal", "Preview a course for free", "Enrol when you're ready"],
-  projects: ["Add the skills you have", "Chat with a project's instructor", "Join the team and start building"],
-  ai: ["Set a learning goal", "Get your personal roadmap", "Practise with quizzes and feedback"],
-};
-
-/** Signup: pick a goal to see the first three steps towards it. */
+/** Signup: what it costs and what happens next, in three short lines. */
 export function GoalPicker() {
-  const [goal, setGoal] = useState<ModuleId>("swap");
-
+  const steps = ["List a skill you can teach", "Say what you want to learn", "Get matched and book a session"];
   return (
     <>
       <PanelHeading
-        text="One account opens all of these. Pick one to see how you would get started."
+        text="Free, and it takes about a minute."
         title={
           <>
-            What do you want to <Accent>do first?</Accent>
+            Teach one thing, <span className="font-serif font-normal italic">learn</span> another.
           </>
         }
       />
-      <div aria-label="Choose a goal" className="mt-7 grid grid-cols-2 gap-2" role="radiogroup">
-        {modules.map(({ id, label, icon: Icon }) => {
-          const selected = goal === id;
-
-          return (
-            <button
-              aria-checked={selected}
-              className={cn(
-                "flex items-center gap-2.5 rounded-lg border p-3 text-left text-sm font-bold transition duration-200 focus-visible:outline-2 focus-visible:outline-(--primary-solid)",
-                selected
-                  ? "border-(--primary-solid) bg-(--primary-soft) text-(--on-primary-soft)"
-                  : "border-(--line) bg-(--surface)/60 hover:bg-(--surface)",
-              )}
-              key={id}
-              onClick={() => setGoal(id)}
-              role="radio"
-              type="button"
-            >
-              <Icon className="shrink-0" size={17} />
-              {label}
-            </button>
-          );
-        })}
-      </div>
-      <ol className="mt-3 grid gap-3 rounded-lg border border-(--line) bg-(--surface) p-4" key={goal}>
-        {GOAL_PATHS[goal].map((step, index) => (
-          <motion.li
-            animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-3 text-sm font-medium"
-            initial={{ opacity: 0, x: -8 }}
-            key={step}
-            transition={{ duration: 0.28, delay: index * 0.06, ease: EASE }}
-          >
-            <b className="grid size-6 shrink-0 place-items-center rounded-md bg-(--surface-3) text-xs font-bold text-(--text-muted)">
-              {index + 1}
-            </b>
+      <ol className="mt-7 grid gap-3">
+        {steps.map((step, index) => (
+          <li className="flex items-center gap-3 text-[15px]" key={step}>
+            <span className="font-hand text-2xl leading-none text-(--primary-text)">{index + 1}.</span>
             {step}
-          </motion.li>
+          </li>
         ))}
       </ol>
+      <SwapIllustration className="mt-6 h-80 scale-90" />
     </>
   );
 }

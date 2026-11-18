@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 
 import { loadListings } from "@/modules/peer-to-peer/server/skills";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/shared/auth/user-auth";
+import { refreshTrust } from "@/shared/trust/trust-score";
 
 const WEEKS = 8;
 const DAY_MS = 86_400_000;
@@ -31,6 +32,8 @@ export async function GET() {
   if (user instanceof NextResponse) return user;
 
   const service = createAdminClient();
+  // Keeps the score current for things that change with time, like account age and overdue sessions.
+  after(() => refreshTrust(service, user.id, "dashboard"));
   const firstWeek = weekStart(new Date()) - (WEEKS - 1) * 7 * DAY_MS;
 
   try {

@@ -103,7 +103,7 @@ export function OverviewView() {
 
       {totals && data && (
         <div className="grid gap-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
             <StatCard icon={Users} label="Total users" note={`${totals.newThisWeek} joined this week`} value={totals.users} />
             <StatCard icon={Activity} label="Active this week" note="Signed in during the last 7 days" value={totals.activeThisWeek} />
             <StatCard icon={MailCheck} label="Verified emails" note={`${totals.users - totals.verified} still unverified`} value={totals.verified} />

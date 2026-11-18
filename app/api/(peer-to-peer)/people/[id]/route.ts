@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { PersonProfile, ProfilePost, ProfileReview } from "@/modules/peer-to-peer/lib/swaps";
 import { requireUser } from "@/shared/auth/user-auth";
 import { looksLikeId, normalizeUsername, USERNAME_PATTERN } from "@/shared/account/username";
+import { readLinks, readPortfolio } from "@/shared/account/portfolio";
 
 const NOT_FOUND = { error: "This person isn't available." };
 const REVIEWS_SHOWN = 10;
@@ -38,7 +39,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const [people, { listings, names, sets }, { data: profile }, statuses, { data: swaps }, { data: reviewRows }] = await Promise.all([
       loadPeople(service, [id]),
       personSkillSets(service, id),
-      service.from("profiles").select("bio, username, created_at, total_swap_sessions, avg_swap_rating").eq("id", id).maybeSingle(),
+      service.from("profiles").select("bio, username, created_at, total_swap_sessions, avg_swap_rating, banner_url, links, portfolio, portfolio_public").eq("id", id).maybeSingle(),
       pairStatuses(service, user.id),
       service.from("swap_requests").select("id, status, sender_id, receiver_id").or(`sender_id.eq.${id},receiver_id.eq.${id}`).eq("status", "accepted"),
       service.from("swap_reviews").select("reviewer_id, stars, body, created_at").eq("reviewee_id", id).order("created_at", { ascending: false }).limit(50),
@@ -76,6 +77,10 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       {
         person,
         bio: profile?.bio ?? "",
+        bannerUrl: profile?.banner_url ?? null,
+        links: readLinks(profile?.links),
+        portfolio: readPortfolio(profile?.portfolio),
+        publicPage: Boolean(profile?.portfolio_public),
         username: profile?.username ?? "",
         joinedAt: profile?.created_at ?? null,
         stats: {

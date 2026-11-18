@@ -1,17 +1,19 @@
 "use client";
 
-import { ArrowLeftRight, Award, BarChart3, CalendarDays, Compass, Languages, Loader2, MessageSquare, Search, Video } from "lucide-react";
+import { ArrowLeftRight, Award, BarChart3, CalendarDays, Compass, Languages, Loader2, MessageSquare, Search, ShieldCheck, SlidersHorizontal, Star, Video } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Modal } from "@/components/app-ui/modal";
 import { Card, EmptyState, ErrorNote, PageHeader, RowsSkeleton, SegmentedTabs } from "@/components/app-ui/primitives";
 import { Select } from "@/components/app-ui/select";
+import { BottomSheet, ChipGroup } from "@/components/app-ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { refreshData, useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
+import { cn } from "@/lib/utils";
 import { labelFor, POST_LANGUAGES, SESSION_FORMATS, SESSION_LENGTHS, SKILL_AVAILABILITY, SKILL_LEVELS, type SkillCatalog } from "@/modules/peer-to-peer/lib/skills";
-import { CardFrame, CardItem, ExchangeBox, Facts, LevelMeter, TypeTag } from "@/modules/peer-to-peer/components/cards/card-parts";
+import { CardItem, ExchangeBox, Facts, LevelMeter, TypeTag } from "@/modules/peer-to-peer/components/cards/card-parts";
 import type { ExploreItem } from "@/modules/peer-to-peer/lib/swaps";
 import { PersonAvatar, TrustLine } from "@/modules/peer-to-peer/components/people/person-bits";
 import { PersonDrawer } from "@/modules/peer-to-peer/components/people/person-drawer";
@@ -39,39 +41,62 @@ function listingFacts(item: ExploreItem, all = false) {
   ];
 }
 
-function ExploreCard({ item, onDetails, onRequest }: { item: ExploreItem; onDetails: () => void; onRequest: () => void }) {
+/**
+ * One listing as a shop-style tile: a picture-like cover on top, the key facts underneath,
+ * and what they want in return standing out the way a price does. Tap it for the details.
+ */
+function ExploreTile({ item, onDetails, onRequest }: { item: ExploreItem; onDetails: () => void; onRequest: () => void }) {
   const teaching = item.type === "teach";
+  const exchange = item.exchange.map((skill) => skill.name);
+  const { person } = item;
+  const monogram = item.skill.name.replace(/[^\p{L}\p{N}+#]/gu, "").slice(0, 2) || "?";
 
   return (
     <CardItem>
-      <CardFrame accent={item.type}>
-        {/* The whole top of the card opens the quick details. */}
-        <button aria-label={`Details of ${item.skill.name} by ${item.person.name}`} className="flex flex-1 flex-col gap-3 p-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary-solid)" onClick={onDetails} type="button">
-          <span className="flex items-center gap-3">
-            <PersonAvatar person={item.person} />
-            <span className="grid min-w-0 flex-1">
-              <strong className="truncate text-sm font-bold">{item.person.name}</strong>
-              <TrustLine person={item.person} />
+      <article className="group/tile relative flex h-full flex-col overflow-hidden rounded-2xl border border-(--line) bg-(--surface) shadow-(--shadow-sm) transition duration-300 ease-smooth hover:-translate-y-0.5 hover:shadow-(--shadow-md) active:scale-[0.985]">
+        <button aria-label={`Details of ${item.skill.name} by ${person.name}`} className="flex flex-1 flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-(--primary-solid) focus-visible:ring-inset" onClick={onDetails} type="button">
+          {/* Cover: the skill's letters on a soft pattern, coloured by teach or learn. */}
+          <span className={cn("relative block aspect-[5/4] overflow-hidden sm:aspect-[16/10]", teaching ? "bg-(--primary-soft) text-(--on-primary-soft)" : "bg-(--info-soft) text-(--info)")}>
+            <span aria-hidden className="absolute inset-0 bg-[radial-gradient(currentColor_1px,transparent_1px)] bg-size-[14px_14px] opacity-15" />
+            <span aria-hidden className="absolute -right-2 -bottom-5 font-heading text-[5.5rem] leading-none font-extrabold tracking-[-0.06em] opacity-20 transition-transform duration-500 ease-smooth group-hover/tile:-translate-y-1 sm:text-[6.5rem]">
+              {monogram}
+            </span>
+            <span className="absolute top-2 left-2 max-w-[70%] truncate rounded-full bg-(--surface)/85 px-2 py-0.5 text-[10.5px] font-bold text-(--text) backdrop-blur-sm">{item.skill.category}</span>
+            <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-(--surface)/85 backdrop-blur-sm" title={labelFor(SESSION_FORMATS, item.format)}>
+              {item.format === "chat" ? <MessageSquare size={12} /> : <Video size={12} />}
+            </span>
+            <span className="absolute bottom-2 left-2 rounded-full border-2 border-(--surface)">
+              <PersonAvatar person={person} size="sm" />
             </span>
           </span>
 
-          <span className="min-w-0">
-            <TypeTag type={item.type} />
-            <span className="mt-1.5 block truncate font-heading text-[18px] leading-tight font-extrabold">{item.skill.name}</span>
+          <span className="flex flex-1 flex-col gap-1 p-2.5 sm:p-3">
+            <span className={cn("text-[10.5px] font-bold tracking-wide uppercase", teaching ? "text-(--primary-text)" : "text-(--info)")}>{teaching ? "Teaches" : "Wants to learn"}</span>
+            <strong className="line-clamp-2 font-heading text-[14.5px] leading-snug font-bold sm:text-[15.5px]">{item.skill.name}</strong>
+            <span className="truncate text-[12px] text-(--text-muted)">{person.name}</span>
+            <span className="flex items-center gap-2 text-[11.5px] text-(--text-muted)">
+              {person.sessions > 0 ? (
+                <span className="inline-flex items-center gap-0.5"><Star className="fill-current text-(--warning)" size={11} /> <strong className="text-(--text)">{person.rating.toFixed(1)}</strong> ({person.sessions})</span>
+              ) : (
+                <span className="rounded bg-(--surface-2) px-1 font-semibold">New</span>
+              )}
+              <span className="inline-flex items-center gap-0.5" title="Trust Score"><ShieldCheck size={11} /> {person.trust}</span>
+            </span>
+            <span className="mt-auto pt-1.5"><LevelMeter level={item.skill.level} /></span>
           </span>
-
-          {item.description && <span className="line-clamp-2 text-[13px] leading-5 text-(--text-muted)">{item.description}</span>}
-
-          <ExchangeBox empty="Open to offers" label={teaching ? "Wants to learn in return" : "Can teach in return"} openToAny={item.openToAny} skills={item.exchange.map((skill) => skill.name)} />
-
-          <Facts items={listingFacts(item)} />
         </button>
 
-        <div className="flex gap-2 px-4 pb-4">
-          <Button className="flex-1" onClick={onDetails} size="sm" type="button" variant="outline">Details</Button>
-          <Button className="flex-1" onClick={onRequest} size="sm" type="button"><ArrowLeftRight size={14} /> Request swap</Button>
+        {/* What they want back is the "price" of the swap, so it stands out at the bottom. */}
+        <div className="flex items-center gap-2 border-t border-(--line) py-2 pr-2 pl-2.5 sm:pl-3">
+          <span className="grid min-w-0 flex-1">
+            <small className="text-[10.5px] text-(--text-subtle)">{teaching ? "In return" : "Offers"}</small>
+            <span className="truncate text-[12.5px] font-bold text-(--primary-text)">{exchange.length ? exchange.join(", ") : "Open to offers"}</span>
+          </span>
+          <Button aria-label={`Request a swap with ${person.name}`} className="size-8 shrink-0 rounded-full" onClick={onRequest} size="icon" title="Request swap" type="button">
+            <ArrowLeftRight size={14} />
+          </Button>
         </div>
-      </CardFrame>
+      </article>
     </CardItem>
   );
 }
@@ -128,6 +153,7 @@ export function ExploreView({ initialPersonId }: { initialPersonId?: string }) {
   const [personId, setPersonId] = useState<string | null>(initialPersonId ?? null);
   const [details, setDetails] = useState<ExploreItem | null>(null);
   const [requestTarget, setRequestTarget] = useState<RequestTarget | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   // Waits for a pause in typing before searching.
@@ -186,7 +212,8 @@ export function ExploreView({ initialPersonId }: { initialPersonId?: string }) {
   }, [cursor, loadMore, moreError]);
 
   const items = [...(data ?? []), ...extra];
-  const filtered = Boolean(search || category || level || availability);
+  const filterCount = [category, level, availability].filter(Boolean).length;
+  const filtered = Boolean(search || filterCount);
 
   function requestFor(item: ExploreItem) {
     setDetails(null);
@@ -203,14 +230,21 @@ export function ExploreView({ initialPersonId }: { initialPersonId?: string }) {
       <PageHeader description="Browse what other members can teach and want to learn." title="Explore" />
 
       <div className="mb-4 grid gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <SegmentedTabs id="explore" label="What to show" onChange={setTab} tabs={TABS} value={tab} />
-          <span className="relative w-full sm:w-72">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+          <span className="relative min-w-0 flex-1 sm:order-2 sm:w-72 sm:flex-none">
             <Search className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--text-subtle)" size={15} />
-            <Input aria-label="Search by skill" className="h-10 pl-9" onChange={(event) => setQuery(event.target.value)} placeholder="Search by skill" type="search" value={query} />
+            <Input aria-label="Search by skill" className="h-10 pl-9 max-sm:rounded-full" onChange={(event) => setQuery(event.target.value)} placeholder="Search by skill" type="search" value={query} />
           </span>
+          {/* Phones keep the filters in a sheet, so the listings start near the top of the screen. */}
+          <Button aria-label={filterCount ? `Filters, ${filterCount} on` : "Filters"} className="relative size-10 shrink-0 rounded-full sm:hidden" onClick={() => setFiltersOpen(true)} size="icon" type="button" variant="outline">
+            <SlidersHorizontal size={17} />
+            {filterCount > 0 && <span className="absolute -top-1 -right-1 grid size-4.5 place-items-center rounded-full bg-(--primary-solid) text-[10.5px] font-bold text-(--on-primary)">{filterCount}</span>}
+          </Button>
+          <div className="w-full sm:order-1 sm:w-auto max-sm:[&_[role=tablist]]:flex max-sm:[&_button]:flex-1">
+            <SegmentedTabs id="explore" label="What to show" onChange={setTab} tabs={TABS} value={tab} />
+          </div>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="hidden grid-cols-3 gap-3 sm:grid">
           <Select ariaLabel="Category" onChange={setCategory} options={[{ value: "", label: "All categories" }, ...(catalog?.categories ?? []).map((item) => ({ value: item.name, label: item.name }))]} value={category} />
           <Select ariaLabel="Level" onChange={setLevel} options={[{ value: "", label: "Any level" }, ...SKILL_LEVELS]} value={level} />
           <Select ariaLabel="Availability" onChange={setAvailability} options={[{ value: "", label: "Any time" }, ...SKILL_AVAILABILITY]} value={availability} />
@@ -232,9 +266,9 @@ export function ExploreView({ initialPersonId }: { initialPersonId?: string }) {
 
       {items.length > 0 && (
         <>
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 xl:grid-cols-4">
             {items.map((item) => (
-              <ExploreCard item={item} key={item.listingId} onDetails={() => setDetails(item)} onRequest={() => requestFor(item)} />
+              <ExploreTile item={item} key={item.listingId} onDetails={() => setDetails(item)} onRequest={() => requestFor(item)} />
             ))}
           </ul>
           <div className="mt-4 flex min-h-10 justify-center" ref={sentinelRef}>
@@ -244,6 +278,24 @@ export function ExploreView({ initialPersonId }: { initialPersonId?: string }) {
           </div>
         </>
       )}
+
+      <BottomSheet
+        footer={
+          <div className="flex gap-2">
+            <Button className="flex-1" disabled={!filterCount} onClick={() => { setCategory(""); setLevel(""); setAvailability(""); }} type="button" variant="outline">Clear</Button>
+            <Button className="flex-1" onClick={() => setFiltersOpen(false)} type="button">Show results</Button>
+          </div>
+        }
+        onClose={() => setFiltersOpen(false)}
+        open={filtersOpen}
+        title="Filters"
+      >
+        <div className="grid gap-5">
+          <ChipGroup label="Level" onChange={setLevel} options={SKILL_LEVELS} value={level} />
+          <ChipGroup label="When" onChange={setAvailability} options={SKILL_AVAILABILITY} value={availability} />
+          <ChipGroup label="Category" onChange={setCategory} options={(catalog?.categories ?? []).map((item) => ({ value: item.name, label: item.name }))} value={category} />
+        </div>
+      </BottomSheet>
 
       <Modal onClose={() => setDetails(null)} open={Boolean(details)} title={details ? `${details.type === "teach" ? "Offer" : "Request"}: ${details.skill.name}` : ""}>
         {details && (

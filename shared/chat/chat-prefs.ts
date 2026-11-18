@@ -11,10 +11,21 @@ import { useSyncExternalStore } from "react";
 const DRAFTS_KEY = "sv-chat-drafts";
 const PINNED_KEY = "sv-chat-pinned";
 const MUTED_KEY = "sv-chat-muted";
+const WALLPAPER_KEY = "sv-chat-wallpaper";
 const CHANGED = "sv-chat-prefs";
 const MAX_PINNED_CHATS = 5;
 
 type Drafts = Record<string, string>;
+
+/** Chat backgrounds. Each one is drawn from the theme colours, so it suits light and dark mode. */
+export const CHAT_WALLPAPERS = [
+  { id: "clear", label: "Clear", className: "bg-(--bg)" },
+  { id: "soft", label: "Soft", className: "bg-(--surface-2)" },
+  { id: "dots", label: "Dots", className: "bg-(--surface-2) bg-[radial-gradient(var(--line-strong)_0.8px,transparent_0.8px)] bg-size-[16px_16px]" },
+  { id: "grid", label: "Grid", className: "bg-(--bg) bg-[linear-gradient(var(--line)_1px,transparent_1px),linear-gradient(90deg,var(--line)_1px,transparent_1px)] bg-size-[22px_22px]" },
+  { id: "tint", label: "Tint", className: "bg-(--primary-soft)/45" },
+] as const;
+export type ChatWallpaper = (typeof CHAT_WALLPAPERS)[number]["id"];
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -39,13 +50,14 @@ interface ChatPrefs {
   drafts: Drafts;
   pinned: string[];
   muted: string[];
+  wallpaper: ChatWallpaper;
 }
 
-const EMPTY: ChatPrefs = { drafts: {}, pinned: [], muted: [] };
+const EMPTY: ChatPrefs = { drafts: {}, pinned: [], muted: [], wallpaper: "clear" };
 let snapshot: ChatPrefs | null = null;
 
 function getSnapshot(): ChatPrefs {
-  snapshot ??= { drafts: read<Drafts>(DRAFTS_KEY, {}), pinned: read<string[]>(PINNED_KEY, []), muted: read<string[]>(MUTED_KEY, []) };
+  snapshot ??= { drafts: read<Drafts>(DRAFTS_KEY, {}), pinned: read<string[]>(PINNED_KEY, []), muted: read<string[]>(MUTED_KEY, []), wallpaper: read<ChatWallpaper>(WALLPAPER_KEY, "clear") };
   return snapshot;
 }
 
@@ -89,6 +101,10 @@ export function toggleMutedChat(conversationId: string) {
   const next = muted.includes(conversationId) ? muted.filter((id) => id !== conversationId) : [...muted, conversationId];
   write(MUTED_KEY, next);
   return next.includes(conversationId);
+}
+
+export function setChatWallpaper(wallpaper: ChatWallpaper) {
+  write(WALLPAPER_KEY, wallpaper);
 }
 
 export function isMutedChat(conversationId: string) {
