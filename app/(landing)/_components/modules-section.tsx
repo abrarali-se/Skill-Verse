@@ -2,7 +2,7 @@
 
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 
@@ -15,8 +15,6 @@ import { Reveal, SectionHeading } from "./section-heading";
 const EASE = [0.22, 1, 0.36, 1] as const;
 // A short pause before opening, so sweeping the pointer across the row doesn't flick every column open.
 const HOVER_INTENT_MS = 220;
-// Ease-in-out: the columns start and settle gently instead of snapping.
-const COLUMN_EASE = "ease-[cubic-bezier(0.65,0,0.35,1)]";
 
 function ModuleCopy({ module }: { module: LandingModule }) {
   return (
@@ -44,6 +42,7 @@ function ModuleCopy({ module }: { module: LandingModule }) {
 /** Wide screens: four columns, and the active one opens to fill the row. */
 function ModuleColumns() {
   const { activeModule, setActiveModule } = useLanding();
+  const reduced = useReducedMotion();
   const tabRefs = useRef(new Map<ModuleId, HTMLButtonElement>());
   const hoverTimer = useRef<number | undefined>(undefined);
 
@@ -73,13 +72,16 @@ function ModuleColumns() {
         const Preview = modulePreviews[id];
 
         return (
-          <div
+          <motion.div
+            // A spring, not a timed curve: the columns trade space smoothly even when the pointer moves fast.
+            animate={{ flexGrow: active ? 1 : 0 }}
             className={cn(
-              "relative min-w-0 basis-22 overflow-hidden rounded-xl border transition-[flex-grow,border-color,background-color] duration-700 motion-reduce:duration-0",
-              COLUMN_EASE,
-              active ? "grow border-(--primary-soft-line) bg-(--surface)" : "grow-0 border-(--line) bg-(--surface)/70 hover:bg-(--surface)",
+              "relative min-w-0 basis-22 overflow-hidden rounded-xl border transition-[border-color,background-color] duration-500",
+              active ? "border-(--primary-soft-line) bg-(--surface)" : "border-(--line) bg-(--surface)/70 hover:bg-(--surface)",
             )}
+            initial={false}
             key={id}
+            transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 22, mass: 1 }}
             onPointerEnter={(event) => {
               if (event.pointerType === "mouse" && !active) hoverOpen(id);
             }}
@@ -89,8 +91,9 @@ function ModuleColumns() {
               aria-selected={active}
               aria-label={label}
               className={cn(
-                "group absolute inset-0 flex flex-col items-center justify-between py-6 transition-opacity duration-300 ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary-solid)",
-                active ? "pointer-events-none opacity-0" : "opacity-100",
+                "group absolute inset-0 flex flex-col items-center justify-between py-6 transition-opacity ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary-solid)",
+                // The label comes back only once the column has mostly closed.
+                active ? "pointer-events-none opacity-0 duration-150" : "opacity-100 delay-200 duration-300",
               )}
               onClick={() => setActiveModule(id)}
               ref={(element) => {
@@ -131,7 +134,7 @@ function ModuleColumns() {
                 </motion.div>
               )}
             </AnimatePresence>
-          </div>
+          </motion.div>
         );
       })}
     </div>

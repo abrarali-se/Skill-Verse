@@ -1,12 +1,14 @@
 "use client";
 
-import { ArrowLeftRight, ArrowRight, BookOpenCheck, GraduationCap, Plus, Search, Sparkles, type LucideIcon } from "lucide-react";
-import { AnimatePresence } from "motion/react";
+import { ArrowLeftRight, ArrowRight, BookOpenCheck, GraduationCap, Plus, Search, SlidersHorizontal, Sparkles, type LucideIcon } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 
 import { Badge, Card, EmptyState, ErrorNote, PageHeader, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Select } from "@/components/app-ui/select";
+import { BottomSheet, ChipGroup } from "@/components/app-ui/sheet";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { refreshData, useApiData } from "@/lib/api-client";
@@ -53,6 +55,7 @@ function SkillChips({ label, icon: Icon, skills, empty }: { label: string; icon:
 
 function MatchCard({ match, onOpen, onRequest }: { match: SwapMatch; onOpen: () => void; onRequest: () => void }) {
   const relevance = relevanceLabel(match.score);
+  const [why, setWhy] = useState(false);
   const first = match.person.name.split(" ")[0];
 
   return (
@@ -71,11 +74,27 @@ function MatchCard({ match, onOpen, onRequest }: { match: SwapMatch; onOpen: () 
               )}
             </span>
           </span>
-          <span className="grid justify-items-center gap-0.5" title="Match score">
+          <button aria-expanded={why} className="grid justify-items-center gap-0.5 rounded-lg p-0.5 transition-colors duration-150 hover:bg-(--surface-2)" onClick={() => setWhy((value) => !value)} title="See how this score is worked out" type="button">
             <ScoreRing value={match.score} />
-            <small className="text-[10.5px] text-(--text-subtle)">match</small>
-          </span>
+            <small className="text-[10.5px] font-semibold text-(--primary-text) underline decoration-dotted underline-offset-2">why?</small>
+          </button>
         </div>
+
+        <AnimatePresence initial={false}>
+          {why && (
+            <motion.div animate={{ height: "auto", opacity: 1 }} className="overflow-hidden" exit={{ height: 0, opacity: 0 }} initial={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
+              <dl className="mx-4 mt-3 grid gap-1.5 rounded-xl border border-(--line) bg-(--surface-2) p-3 text-[12px]">
+                {match.reasons.map((reason) => (
+                  <div className="grid grid-cols-[minmax(0,1fr)_5rem_2.25rem] items-center gap-2" key={reason.label}>
+                    <dt className="truncate text-(--text-muted)" title={`Counts for ${Math.round(reason.weight * 100)}% of the score`}>{reason.label} <span className="text-(--text-subtle)">· {Math.round(reason.weight * 100)}%</span></dt>
+                    <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-(--surface-3)"><span className="block h-full rounded-full bg-(--primary-solid)" style={{ width: `${reason.value}%` }} /></span>
+                    <dd className="text-right font-semibold tabular-nums">{reason.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="flex flex-1 flex-col gap-2.5 p-4">
           <SkillChips empty={`Nothing on ${first}'s list yet`} icon={Sparkles} label={`You teach ${first}`} skills={match.youTeach} />
@@ -136,6 +155,8 @@ export function MatchesView() {
   const [minTrust, setMinTrust] = useState("0");
   const [onlineOnly, setOnlineOnly] = useState(false);
   const [sort, setSort] = useState("score");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterCount = [category, level, minTrust !== "0", onlineOnly].filter(Boolean).length;
   const [personId, setPersonId] = useState<string | null>(null);
   const [requestTarget, setRequestTarget] = useState<RequestTarget | null>(null);
 
@@ -172,7 +193,7 @@ export function MatchesView() {
     <>
       <PageHeader
         actions={
-          <Button asChild variant="outline">
+          <Button asChild className="max-sm:hidden" variant="outline">
             <Link href="/explore"><Search size={16} /> Browse everyone</Link>
           </Button>
         }
@@ -194,7 +215,49 @@ export function MatchesView() {
 
       {data && !noSkills && (
         <>
-          <div className="mb-5 grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
+          {/* Phones: sort chips in one row and a Filters button; the rest lives in a sheet. */}
+          <div className="mb-4 flex items-center gap-2 sm:hidden">
+            <div aria-label="Sort" className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none]" role="group">
+              {SORTS.map((option) => (
+                <button
+                  aria-pressed={sort === option.value}
+                  className={cn("h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold transition-colors duration-150", sort === option.value ? "border-transparent bg-(--primary-solid) text-(--on-primary)" : "border-(--line-strong) bg-(--surface)")}
+                  key={option.value}
+                  onClick={() => setSort(option.value)}
+                  type="button"
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <Button aria-label={filterCount ? `Filters, ${filterCount} on` : "Filters"} className="relative size-9 shrink-0 rounded-full" onClick={() => setFiltersOpen(true)} size="icon" type="button" variant="outline">
+              <SlidersHorizontal size={16} />
+              {filterCount > 0 && <span className="absolute -top-1 -right-1 grid size-4.5 place-items-center rounded-full bg-(--primary-solid) text-[10.5px] font-bold text-(--on-primary)">{filterCount}</span>}
+            </Button>
+          </div>
+          <BottomSheet
+            footer={
+              <div className="flex gap-2">
+                <Button className="flex-1" disabled={!filterCount} onClick={() => { setCategory(""); setLevel(""); setMinTrust("0"); setOnlineOnly(false); }} type="button" variant="outline">Clear</Button>
+                <Button className="flex-1" onClick={() => setFiltersOpen(false)} type="button">Show {visible.length} {visible.length === 1 ? "match" : "matches"}</Button>
+              </div>
+            }
+            onClose={() => setFiltersOpen(false)}
+            open={filtersOpen}
+            title="Filters"
+          >
+            <div className="grid gap-5">
+              <label className="flex items-center justify-between gap-3 text-[13px] font-bold">
+                Online now
+                <Switch checked={onlineOnly} onCheckedChange={setOnlineOnly} />
+              </label>
+              <ChipGroup label="Trust Score" onChange={(value) => setMinTrust(value || "0")} options={TRUST_OPTIONS.filter((option) => option.value !== "0")} value={minTrust === "0" ? "" : minTrust} />
+              <ChipGroup label="Level" onChange={setLevel} options={SKILL_LEVELS} value={level} />
+              {categories.length > 0 && <ChipGroup label="Category" onChange={setCategory} options={categories.map((name) => ({ value: name, label: name }))} value={category} />}
+            </div>
+          </BottomSheet>
+
+          <div className="mb-5 hidden items-end gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
             <Select ariaLabel="Category" onChange={setCategory} options={[{ value: "", label: "All categories" }, ...categories]} value={category} />
             <Select ariaLabel="Level" onChange={setLevel} options={[{ value: "", label: "Any level" }, ...SKILL_LEVELS]} value={level} />
             <Select ariaLabel="Trust Score" onChange={setMinTrust} options={TRUST_OPTIONS} value={minTrust} />

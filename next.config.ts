@@ -16,8 +16,8 @@ const contentSecurityPolicy = [
   // Next.js and the theme boot script use inline scripts. Development also needs eval for fast refresh.
   `script-src 'self' 'unsafe-inline' ${jitsi}${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  // Uploaded photos (UploadThing) and Google profile pictures.
-  "img-src 'self' data: blob: https://*.ufs.sh https://utfs.io https://lh3.googleusercontent.com",
+  // Uploaded photos (Supabase Storage, older UploadThing files) and Google profile pictures.
+  `img-src 'self' data: blob: ${supabaseUrl} https://*.ufs.sh https://utfs.io https://lh3.googleusercontent.com`,
   "font-src 'self' data:",
   // Supabase (API and realtime) and UploadThing uploads.
   `connect-src 'self' ${supabaseUrl} ${supabaseSocket} https://*.ingest.uploadthing.com https://*.uploadthing.com https://*.ufs.sh https://utfs.io ${jitsi}${isDev ? " ws: wss:" : ""}`,

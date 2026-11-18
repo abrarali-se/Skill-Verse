@@ -524,7 +524,7 @@ export function SessionsView() {
       <div className="grid gap-4">
         {next && <NextSessionCard now={now} onOpen={() => setOpenId(next.id)} session={next} />}
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
           <StatCard icon={CalendarCheck2} label="Upcoming" note={`${needsReply.length} waiting for your reply`} value={upcoming.length} />
           <StatCard icon={Clock3} label="Booked this week" note="Hours of confirmed sessions" value={Math.round(hoursThisWeek * 10) / 10} />
           <StatCard icon={CheckCircle2} label="Completed" note="Sessions marked complete" value={completed} />
