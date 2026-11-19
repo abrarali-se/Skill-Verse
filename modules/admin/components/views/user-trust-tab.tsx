@@ -1,5 +1,7 @@
 "use client";
 
+import { ExportMenu } from "@/modules/admin/components/shell/export-menu";
+import { TRUST_HISTORY_COLUMNS } from "@/modules/admin/lib/export-columns";
 import { Minus, Plus, RefreshCw, ShieldCheck } from "lucide-react";
 import { useCallback, useState } from "react";
 
@@ -123,7 +125,7 @@ export function UserTrustTab({ userId, canEdit, refusal }: { userId: string; can
         </Card>
 
         <Card>
-          <CardHeader description="Each time the score changed, and why" title="History" />
+          <CardHeader actions={<ExportMenu columns={TRUST_HISTORY_COLUMNS} dataset="trust-history" rows={data.history} title="Trust Score history" />} description="Each time the score changed, and why" title="History" />
           {data.history.length === 0 ? (
             <EmptyState icon={ShieldCheck} text="Changes show up here as the member uses Skill-Verse." title="No changes yet" />
           ) : (

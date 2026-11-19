@@ -1,5 +1,7 @@
 "use client";
 
+import { ExportMenu } from "@/modules/admin/components/shell/export-menu";
+import { SESSION_COLUMNS } from "@/modules/admin/lib/export-columns";
 import { CalendarClock, CheckCircle2, Clock3, Radio, Search, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -88,7 +90,7 @@ export function SessionsAdminView() {
 
   return (
     <>
-      <PageHeader description="Lessons members booked with each other in their swaps." title="Swap sessions" />
+      <PageHeader actions={<ExportMenu allRows={data} columns={SESSION_COLUMNS} dataset="swap-sessions" rows={rows} title="Swap sessions" />} description="Lessons members booked with each other in their swaps." title="Swap sessions" />
       {notice && <div className="mb-4"><AuthAlert message={notice.message} tone={notice.tone} /></div>}
 
       {data && (

@@ -140,6 +140,26 @@ The full list of what Skill-Verse does today. Keep it updated: add a line when a
 - Full-screen chat on phones
 - Back button returns to the chat list
 
+## Chat AI assistant (@ai)
+
+- Start a message with @ai to ask Skill-Verse AI
+- "Ask AI" button under the message box adds @ai for you
+- @ai is highlighted in the box, with a note on who will see the answer
+- First @ai asks: Only me or Both of us (can remember the choice)
+- Change it any time in the ⋯ menu: Ask each time, Only me, Both of us
+- Shared: your question shows with an @ai chip, the answer as an AI message for both
+- Private: question and answer show only on your screen, inside the chat
+- Share a private answer in the chat later
+- AI answers have their own style and AI avatar
+- "AI is answering" shown to both people while it works
+- Short answers about the swap's skills only; polite refusal for anything else
+- Server-side checks block rule-breaking and "write a whole website" requests
+- AI panel from the ✨ button, in place of the swap plan
+- Panel works only with what's in the chat: notes, working plan, what we agreed, open questions
+- One-click AI notes; copy or download (.md)
+- Daily limits per member
+- Gemini first, OpenRouter as backup, with automatic model fallback
+
 ## Swap plan (side panel)
 
 - Shared goals for each person
@@ -215,7 +235,7 @@ The full list of what Skill-Verse does today. Keep it updated: add a line when a
 
 ## Admin panel
 
-- Separate admin sign-in
+- Separate admin sign-in with its own session (never replaces the member session)
 - Access levels: full access, editor, viewer
 - Optional two-step sign-in requirement
 - Sign out after inactivity
@@ -237,6 +257,11 @@ The full list of what Skill-Verse does today. Keep it updated: add a line when a
 - Admins and access management
 - Audit log of every admin action
 - My account and password
+- AI assistant page: on/off switches, daily limits, usage chart, request log
+- Export on every page: CSV, Excel, PDF and JSON
+- Export what's on screen or everything loaded
+- Detailed audit log export (admin and target emails and IDs)
+- Every export recorded in the audit log
 
 ## Security
 
@@ -245,6 +270,8 @@ The full list of what Skill-Verse does today. Keep it updated: add a line when a
 - Private keys stay on the server
 - Rate limits on reports, requests and sign-in
 - Safe uploads to own storage folder
+- AI questions and answers are never shown to admins, only usage
+- AI prompt rules against off-topic use and prompt injection
 
 ## Coming in Part 2
 

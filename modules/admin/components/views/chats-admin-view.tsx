@@ -1,5 +1,7 @@
 "use client";
 
+import { ExportMenu } from "@/modules/admin/components/shell/export-menu";
+import { CONVERSATION_COLUMNS } from "@/modules/admin/lib/export-columns";
 import { ArrowLeftRight, Flag, Lock, MessagesSquare, Search, ShieldCheck, Unlock } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
@@ -65,7 +67,7 @@ export function ChatsAdminView() {
 
   return (
     <>
-      <PageHeader description="Who is talking, about which swap, and how active it is. Message text stays private." title="Conversations" />
+      <PageHeader actions={<ExportMenu allRows={data} columns={CONVERSATION_COLUMNS} dataset="conversations" rows={rows} title="Conversations" />} description="Who is talking, about which swap, and how active it is. Message text stays private." title="Conversations" />
 
       <p className="mb-4 flex items-start gap-2 rounded-lg border border-(--info-line) bg-(--info-soft) px-3 py-2.5 text-[13px] text-(--info)">
         <ShieldCheck className="mt-0.5 shrink-0" size={15} />

@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, Loader2, CalendarClock, CalendarPlus, CheckCircle2, ChevronDown, ChevronUp, Copy, Flag, Lock, MoreHorizontal, Palette, Pin, Search, Star, StarOff, Target, Trash2, UserRound, Video, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, Ban, Bell, BellOff, Loader2, CalendarClock, CalendarPlus, CheckCircle2, ChevronDown, ChevronUp, Copy, Flag, Lock, MoreHorizontal, Palette, Pin, Search, Sparkles, Star, StarOff, Target, Trash2, UserRound, Video, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
@@ -22,9 +22,13 @@ import { uploadToStorage } from "@/shared/uploads/storage-upload";
 import { useAppUser } from "@/shared/auth/app-user-context";
 import { PersonAvatar } from "@/modules/peer-to-peer/components/people/person-bits";
 import { PersonDrawer } from "@/modules/peer-to-peer/components/people/person-drawer";
-import { CHAT_WALLPAPERS, setChatWallpaper, toggleMutedChat, useChatPrefs } from "@/shared/chat/chat-prefs";
+import { CHAT_WALLPAPERS, setAiVisibility, setChatWallpaper, toggleMutedChat, useChatPrefs } from "@/shared/chat/chat-prefs";
+import { isAiPrompt, stripAiTag, type AiVisibility } from "@/shared/ai/ai";
 import { Composer, copyText, dayLabel, formatTime, MessageBubble, ReportForm, TypingRow, type Draft, type LocalMessage, type MessageAction, type QuoteInfo } from "@/shared/chat/chat-parts";
 import { ImageViewer, type ViewerImage } from "@/shared/chat/image-viewer";
+import { AiAnswerBubble, AiPrivateQuestion, AiThinkingRow, AiVisibilityDialog, AiVisibilitySettings } from "./ai-parts";
+import { AiPanel } from "./ai-panel";
+import { useChatAi } from "./use-chat-ai";
 import { ProgressRing, RoomPanel, ScheduleForm, type PanelTab, type RoomInfo } from "./room-panel";
 import { useSwapRoom } from "./use-swap-room";
 
@@ -175,9 +179,11 @@ const toRow = (message: ChatMessage, senderId: string): MessageRow => ({
   reply_to_id: message.replyToId,
   edited_at: message.editedAt,
   pinned_at: message.pinnedAt,
+  is_ai: Boolean(message.ai),
+  ai_prompt: message.ai?.prompt ?? null,
 });
 
-function HeaderMenu({ blocked, muted, onProfile, onReport, onBlock, onSchedule, onReview, onSearch, onSaved, onMute, onWallpaper }: { blocked: boolean; muted: boolean; onProfile: () => void; onReport: () => void; onBlock: () => void; onSchedule: () => void; onReview: () => void; onSearch: () => void; onSaved: () => void; onMute: () => void; onWallpaper: () => void }) {
+function HeaderMenu({ blocked, muted, onProfile, onReport, onBlock, onSchedule, onReview, onSearch, onSaved, onMute, onWallpaper, onAiSettings }: { blocked: boolean; muted: boolean; onProfile: () => void; onReport: () => void; onBlock: () => void; onSchedule: () => void; onReview: () => void; onSearch: () => void; onSaved: () => void; onMute: () => void; onWallpaper: () => void; onAiSettings: () => void }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -200,6 +206,7 @@ function HeaderMenu({ blocked, muted, onProfile, onReport, onBlock, onSchedule, 
     { label: "Pinned and starred", icon: Star, action: onSaved },
     { label: muted ? "Unmute notifications" : "Mute notifications", icon: muted ? Bell : BellOff, action: onMute },
     { label: "Chat wallpaper", icon: Palette, action: onWallpaper },
+    { label: "AI answers: who sees them", icon: Sparkles, action: onAiSettings },
     { label: "View profile", icon: UserRound, action: onProfile },
     { label: "Report", icon: Flag, action: onReport, danger: true },
     { label: blocked ? "Unblock" : "Block", icon: Ban, action: onBlock, danger: !blocked },
@@ -233,6 +240,9 @@ function HeaderMenu({ blocked, muted, onProfile, onReport, onBlock, onSchedule, 
     </div>
   );
 }
+
+/** A chat message, or one of your private @ai questions and answers shown between them. */
+type TimelineItem = LocalMessage & { aiPrivate?: { exchangeId: string; role: "question" | "answer"; pending?: boolean; sharedMessageId: string | null } };
 
 interface ThreadProps {
   summary: ConversationSummary;
@@ -287,6 +297,14 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   });
   const [resizing, setResizing] = useState(false);
   const [mediaKey, setMediaKey] = useState(0);
+  const ai = useChatAi(id);
+  const [panelView, setPanelView] = useState<"room" | "ai">("room");
+  // An @ai question waiting for you to choose who sees the answer.
+  const [aiAsk, setAiAsk] = useState<string | null>(null);
+  const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
+  const [aiAnswering, setAiAnswering] = useState(false);
+  const [partnerAiThinking, setPartnerAiThinking] = useState(false);
+  const partnerAiTimer = useRef<number | undefined>(undefined);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -367,6 +385,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
         return merge(current, [message]);
       });
 
+      if (message.ai) setPartnerAiThinking(false);
       if (!message.mine && !message.readAt) {
         setTyping(false);
         if (awayRef.current) {
@@ -391,6 +410,13 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
         const { userId, messageId, emoji } = payload as { userId: string; messageId: string; emoji: string | null };
         if (userId === user.id) return;
         setMessages((current) => current?.map((item) => (item.id === messageId ? { ...item, reactions: applyReaction(item.reactions ?? [], emoji, false) } : item)) ?? current);
+      })
+      .on("broadcast", { event: "ai" }, ({ payload }) => {
+        const { userId, thinking } = payload as { userId: string; thinking: boolean };
+        if (userId === user.id) return;
+        setPartnerAiThinking(thinking);
+        window.clearTimeout(partnerAiTimer.current);
+        if (thinking) partnerAiTimer.current = window.setTimeout(() => setPartnerAiThinking(false), 45_000);
       })
       .on("broadcast", { event: "typing" }, ({ payload }) => {
         if ((payload as { userId?: string }).userId === user.id) return;
@@ -542,7 +568,71 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
     }
   }
 
+  const aiReady = Boolean(ai.data?.limits.configured && ai.data.limits.assistantEnabled);
+
+  /** Sends an @ai question, after asking who should see it when that isn't set yet. */
+  function sendToAi(text: string) {
+    if (stripAiTag(text).length < 2) {
+      toast.error("Write your question after @ai.");
+      return;
+    }
+    const pref = prefs.aiVisibility;
+    if (pref === "ask") setAiAsk(text);
+    else void runAi(text, pref === "shared" && !open ? "private" : pref);
+  }
+
+  async function runAi(text: string, visibility: AiVisibility) {
+    if (!(await sameAccount())) return;
+    setAiAnswering(true);
+    try {
+      if (visibility === "private") {
+        await ai.ask({ question: text, visibility, mode: "inline" });
+        return;
+      }
+
+      // Your question shows at once, like any message. The answer follows it.
+      const questionId = crypto.randomUUID();
+      setMessages((current) => [
+        ...(current ?? []),
+        { id: questionId, conversationId: id, mine: true, type: "text", content: text, mediaUrl: null, createdAt: new Date().toISOString(), deliveredAt: null, readAt: null, deleted: false, replyToId: null, editedAt: null, pinnedAt: null, reactions: [], starred: false, pending: true },
+      ]);
+      void channelRef.current?.send({ type: "broadcast", event: "ai", payload: { userId: user.id, thinking: true } });
+      const result = await ai.ask({ question: text, visibility, mode: "inline", questionId });
+      void channelRef.current?.send({ type: "broadcast", event: "ai", payload: { userId: user.id, thinking: false } });
+
+      if (!result) {
+        // Not sent. If the server did post the question, the live connection brings it back.
+        setMessages((current) => current?.filter((item) => !(item.id === questionId && item.pending)) ?? current);
+        return;
+      }
+      const incoming = [result.question, result.message].filter(Boolean) as ChatMessage[];
+      setMessages((current) => merge(current ?? [], incoming));
+      for (const message of incoming) void channelRef.current?.send({ type: "broadcast", event: "message", payload: toRow(message, user.id) });
+    } finally {
+      setAiAnswering(false);
+    }
+  }
+
+  /** Posts AI answers into the chat for both people, from the AI panel or a private answer. */
+  function postShared(message: ChatMessage) {
+    setMessages((current) => (current ? merge(current, [message]) : current));
+    void channelRef.current?.send({ type: "broadcast", event: "message", payload: toRow(message, user.id) });
+    toast.success(`Shared in the chat with ${firstName}.`);
+  }
+
+  async function shareInline(exchangeId: string) {
+    const exchange = ai.inline.find((item) => item.id === exchangeId);
+    if (!exchange) return;
+    const message = await ai.share(exchange);
+    if (message) postShared(message);
+  }
+
   function send(draft: Draft) {
+    if (draft.type === "text" && aiReady && isAiPrompt(draft.content)) {
+      setReplyTo(null);
+      sendToAi(draft.content);
+      return;
+    }
     // The message gets its final id here, so the server copy replaces this one in place.
     const messageId = crypto.randomUUID();
     drafts.current.set(messageId, draft);
@@ -794,6 +884,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   }
 
   function openTab(next: PanelTab) {
+    setPanelView("room");
     setTab(next);
     togglePanel(true);
   }
@@ -833,7 +924,29 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   const showPanel = hasSwap && (isWide ? panelOpen : sheetOpen);
   const avatar = <PersonAvatar person={person} size="sm" />;
   const closedText = open ? null : summary.state === "locked" && summary.lockReason ? `${CHAT_STATE_TEXT.locked} Reason: ${summary.lockReason}` : CHAT_STATE_TEXT[summary.state as Exclude<ChatState, "open">];
-  const panel = (panelId: string) => <RoomPanel api={room} id={panelId} info={info} mediaKey={mediaKey} onSchedule={() => setScheduling(true)} onShowInChat={(messageId) => void jumpTo(messageId)} onTab={setTab} pinned={pinned} savedKey={savedKey} tab={tab} />;
+  const aiView = panelView === "ai";
+  const panel = (panelId: string) =>
+    aiView ? (
+      <AiPanel ai={ai} inDrawer={panelId === "room-drawer"} onClose={() => togglePanel(false)} onShared={postShared} open={open} partnerName={person.name} />
+    ) : (
+      <RoomPanel api={room} id={panelId} info={info} mediaKey={mediaKey} onSchedule={() => setScheduling(true)} onShowInChat={(messageId) => void jumpTo(messageId)} onTab={setTab} pinned={pinned} savedKey={savedKey} tab={tab} />
+    );
+
+  // Your private @ai questions and answers sit between the messages, only on your screen.
+  const timeline = useMemo<TimelineItem[]>(() => {
+    if (!messages) return [];
+    const oldest = hasMore && messages[0] ? Date.parse(messages[0].createdAt) : 0;
+    const base = { conversationId: id, type: "text" as const, mediaUrl: null, deliveredAt: null, readAt: null, deleted: false, replyToId: null, editedAt: null, pinnedAt: null, reactions: [], starred: false };
+    const extra = ai.inline
+      .filter((item) => Date.parse(item.createdAt) >= oldest)
+      .flatMap((item): TimelineItem[] => {
+        const tag = { exchangeId: item.id, pending: item.pending, sharedMessageId: item.sharedMessageId };
+        const question: TimelineItem = { ...base, id: `aiq-${item.id}`, mine: true, content: item.question, createdAt: item.createdAt, aiPrivate: { ...tag, role: "question" } };
+        if (item.pending) return [question];
+        return [question, { ...base, id: `aia-${item.id}`, mine: false, content: item.answer, createdAt: new Date(Date.parse(item.createdAt) + 1).toISOString(), ai: { prompt: item.question }, aiPrivate: { ...tag, role: "answer" } }];
+      });
+    return extra.length ? [...messages, ...extra].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)) : messages;
+  }, [messages, ai.inline, hasMore, id]);
   const byId = new Map((messages ?? []).map((item) => [item.id, item]));
   const needle = term.trim().toLowerCase();
   const matches = needle.length >= 2 ? (messages ?? []).filter((item) => !item.deleted && item.type !== "system" && item.content.toLowerCase().includes(needle)) : [];
@@ -921,6 +1034,9 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
                     <Video size={15} /> <span className="hidden md:inline">Call</span>
                   </Link>
                 </Button>
+                <Button aria-expanded={showPanel && aiView} aria-label="Open Skill-Verse AI" className={cn(showPanel && aiView && "bg-(--primary-soft) text-(--on-primary-soft)")} onClick={() => { if (showPanel && aiView) togglePanel(false); else { setPanelView("ai"); togglePanel(true); } }} size="icon-sm" title="Skill-Verse AI: notes, plans and summaries of this chat" type="button" variant="ghost">
+                  <Sparkles size={17} />
+                </Button>
                 <Button aria-label="Schedule a session" className="hidden sm:inline-flex" disabled={!open} onClick={() => setScheduling(true)} size="icon-sm" title="Schedule a session" type="button" variant="ghost">
                   <CalendarPlus size={17} />
                 </Button>
@@ -928,10 +1044,10 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
                   <Star size={17} />
                 </Button>
                 <Button
-                  aria-expanded={showPanel}
+                  aria-expanded={showPanel && !aiView}
                   aria-label={`${showPanel ? "Hide" : "Show"} swap plan, ${percent}% done`}
-                  className={cn("gap-1.5 px-2 max-sm:border-transparent max-sm:bg-transparent max-sm:shadow-none", showPanel && "border-(--primary-solid) bg-(--primary-soft)")}
-                  onClick={() => togglePanel()}
+                  className={cn("gap-1.5 px-2 max-sm:border-transparent max-sm:bg-transparent max-sm:shadow-none", showPanel && !aiView && "border-(--primary-solid) bg-(--primary-soft)")}
+                  onClick={() => { if (showPanel && !aiView) togglePanel(false); else { setPanelView("room"); togglePanel(true); } }}
                   size="sm"
                   title={showPanel ? "Hide swap plan" : "Show swap plan"}
                   type="button"
@@ -944,7 +1060,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
                 </Button>
               </>
             )}
-            <HeaderMenu blocked={summary.state === "blocked_by_you"} muted={muted} onBlock={toggleBlock} onMute={toggleMute} onProfile={() => setProfileOpen(true)} onReport={() => setReport({ message: null })} onReview={() => openTab("Review")} onSaved={() => openTab("Saved")} onSchedule={() => setScheduling(true)} onSearch={openSearch} onWallpaper={() => setWallpaperOpen(true)} />
+            <HeaderMenu blocked={summary.state === "blocked_by_you"} muted={muted} onBlock={toggleBlock} onMute={toggleMute} onProfile={() => setProfileOpen(true)} onReport={() => setReport({ message: null })} onReview={() => openTab("Review")} onSaved={() => openTab("Saved")} onSchedule={() => setScheduling(true)} onAiSettings={() => setAiSettingsOpen(true)} onSearch={openSearch} onWallpaper={() => setWallpaperOpen(true)} />
           </div>
         </header>
 
@@ -1046,10 +1162,10 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
 
                 <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
                   <AnimatePresence initial={false}>
-                    {messages.map((message, index) => {
-                      const previous = messages[index - 1];
+                    {timeline.map((message, index) => {
+                      const previous = timeline[index - 1];
                       const showDay = !previous || dayLabel(previous.createdAt) !== dayLabel(message.createdAt);
-                      const grouped = !showDay && previous.mine === message.mine && previous.type !== "system" && message.type !== "system" && new Date(message.createdAt).getTime() - new Date(previous.createdAt).getTime() < GROUP_WITHIN_MS;
+                      const grouped = !showDay && previous.mine === message.mine && previous.type !== "system" && message.type !== "system" && !previous.ai && !message.ai && !previous.aiPrivate && !message.aiPrivate && new Date(message.createdAt).getTime() - new Date(previous.createdAt).getTime() < GROUP_WITHIN_MS;
 
                       return (
                         <motion.li animate={{ opacity: 1, y: 0 }} className={cn("scroll-mt-24", !grouped && (message.type === "system" || previous?.type === "system" ? "mt-1.5" : "mt-2"))} id={`msg-${message.id}`} initial={{ opacity: 0, y: 6 }} key={message.id} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
@@ -1058,6 +1174,21 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
                               <span className="rounded-full border border-(--line) bg-(--surface) px-3 py-1 text-[11.5px] font-semibold text-(--text-muted) shadow-(--shadow-sm)">{dayLabel(message.createdAt)}</span>
                             </div>
                           )}
+                          {message.ai ? (
+                            <AiAnswerBubble
+                              askedBy={message.aiPrivate || message.mine ? "you" : firstName}
+                              content={message.content}
+                              createdAt={message.createdAt}
+                              highlighted={highlight === message.id || activeMatch?.id === message.id}
+                              onDelete={() => (message.aiPrivate ? void ai.remove(message.aiPrivate.exchangeId, "answer") : setDeleting([message]))}
+                              onShare={message.aiPrivate && open ? () => void shareInline(message.aiPrivate!.exchangeId) : undefined}
+                              prompt={!message.aiPrivate && previous?.id !== message.replyToId ? message.ai.prompt : null}
+                              scope={message.aiPrivate ? "private" : "shared"}
+                              shared={Boolean(message.aiPrivate?.sharedMessageId)}
+                            />
+                          ) : message.aiPrivate ? (
+                            <AiPrivateQuestion createdAt={message.createdAt} highlighted={highlight === message.id} pending={message.aiPrivate.pending} question={message.content} />
+                          ) : (
                           <MessageBubble
                             avatar={avatar}
                             canEdit={canEditMessage(message)}
@@ -1077,10 +1208,12 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
                             selected={Boolean(selected?.has(message.id))}
                             selecting={Boolean(selected)}
                           />
+                          )}
                         </motion.li>
                       );
                     })}
                   </AnimatePresence>
+                  {(aiAnswering || partnerAiThinking) && <li className="mt-2"><AiThinkingRow label={aiAnswering ? "Skill-Verse AI is answering" : `Skill-Verse AI is answering ${firstName}`} /></li>}
                   {typing && <li><TypingRow avatar={avatar} name={firstName} /></li>}
                 </ul>
               </>
@@ -1120,6 +1253,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
             onCancelEdit={() => setEditing(null)}
             onCancelReply={() => setReplyTo(null)}
             onSaveEdit={(content) => void saveEdit(content)}
+            ai={{ enabled: aiReady, hint: prefs.aiVisibility === "private" ? "only you will see it" : prefs.aiVisibility === "shared" && open ? `${firstName} will see it too` : prefs.aiVisibility === "shared" ? "only you will see it (this chat is closed)" : "you'll choose who sees it" }}
             onSchedule={hasSwap ? () => setScheduling(true) : undefined}
             onSend={send}
             onTyping={sendTyping}
@@ -1155,7 +1289,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
       {isWide && hasSwap && (
         <aside
           aria-hidden={!showPanel}
-          aria-label="Swap plan"
+          aria-label={aiView ? "Skill-Verse AI" : "Swap plan"}
           className={cn("h-full shrink-0 overflow-hidden bg-(--bg) ease-smooth motion-reduce:transition-none", !resizing && "transition-[width] duration-300")}
           inert={!showPanel}
           style={{ width: showPanel ? panelWidth : 0, maxWidth: `calc(100% - ${CHAT_MIN_WIDTH}px)` }}
@@ -1184,7 +1318,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
         </div>
       </BottomSheet>
 
-      <Drawer label="Swap plan" onClose={() => togglePanel(false)} open={showPanel && !isWide}>
+      <Drawer label={aiView ? "Skill-Verse AI" : "Swap plan"} onClose={() => togglePanel(false)} open={showPanel && !isWide}>
         {panel("room-drawer")}
       </Drawer>
 
@@ -1221,6 +1355,30 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
       </Modal>
 
       <ConfirmDialog onClose={() => setConfirm(null)} request={confirm} />
+
+      <AiVisibilityDialog
+        onChoose={(visibility, remember) => {
+          const text = aiAsk;
+          setAiAsk(null);
+          if (remember) setAiVisibility(visibility);
+          if (text) void runAi(text, visibility);
+        }}
+        onClose={() => setAiAsk(null)}
+        open={Boolean(aiAsk)}
+        partner={firstName}
+        sharedAllowed={open}
+      />
+
+      <Modal description={`For questions you start with @ai in your chats. ${firstName} never sees "Only me" answers.`} onClose={() => setAiSettingsOpen(false)} open={aiSettingsOpen} title="Who sees AI answers?">
+        <AiVisibilitySettings
+          onChange={(value) => {
+            setAiVisibility(value);
+            setAiSettingsOpen(false);
+            toast.success(value === "ask" ? "You'll choose each time." : value === "private" ? "AI answers will be private to you." : "AI answers will go to both of you.");
+          }}
+          value={prefs.aiVisibility}
+        />
+      </Modal>
 
       <ImageViewer images={viewerImages} onClose={() => setViewerId(null)} onShowInChat={(messageId) => void jumpTo(messageId)} startId={viewerId} />
 

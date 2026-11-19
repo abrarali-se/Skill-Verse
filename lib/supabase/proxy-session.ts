@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-import { REMEMBER_COOKIE, withSessionLifetime } from '@/lib/supabase/session-cookies'
+import { ADMIN_AUTH_COOKIE, REMEMBER_COOKIE, withSessionLifetime } from '@/lib/supabase/session-cookies'
 
 const PUBLIC_PATHS = new Set([
   '/',
@@ -65,6 +65,27 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims()
   const signedIn = Boolean(data?.claims)
   const pathname = request.nextUrl.pathname
+
+  // The admin panel has its own session (see ADMIN_AUTH_COOKIE). Keep it fresh on admin
+  // pages and admin API calls, without touching the member session.
+  if (pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/api/admin/')) {
+    const adminClient = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+      cookieOptions: { name: ADMIN_AUTH_COOKIE },
+      cookies: {
+        getAll() {
+          return request.cookies.getAll()
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+          const earlier = supabaseResponse.cookies.getAll()
+          supabaseResponse = NextResponse.next({ request })
+          earlier.forEach((cookie) => supabaseResponse.cookies.set(cookie))
+          cookiesToSet.forEach(({ name, value, options }) => supabaseResponse.cookies.set(name, value, withSessionLifetime(options, false)))
+        },
+      },
+    })
+    await adminClient.auth.getClaims()
+  }
   const isApiRoute = pathname.startsWith('/api/')
   // Every admin page checks access itself, and shows the admin sign-in when needed.
   // Public portfolio pages (/u/username) are for anyone with the link.

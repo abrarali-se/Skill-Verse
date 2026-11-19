@@ -75,3 +75,48 @@ export interface AdminTrust {
   history: { id: string; from: number; to: number; source: string; reason: string; at: string }[];
   warning?: string;
 }
+
+export interface AdminAiRequest {
+  id: string;
+  userId: string | null;
+  user: string;
+  conversationId: string | null;
+  kind: "ask" | "notes";
+  visibility: "private" | "shared" | null;
+  status: "ok" | "error" | "limited" | "disabled" | "refused";
+  model: string | null;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  latencyMs: number | null;
+  error: string | null;
+  createdAt: string;
+}
+
+export interface AdminAiSettings {
+  assistantEnabled: boolean;
+  notesEnabled: boolean;
+  dailyAsks: number;
+  dailyNotes: number;
+  updatedAt: string | null;
+}
+
+export interface AdminAiOverview {
+  settings: AdminAiSettings;
+  provider: { provider: string; model: string; backups: string[] } | null;
+  stats: {
+    asksToday: number;
+    notesToday: number;
+    failedToday: number;
+    limitedToday: number;
+    peopleToday: number;
+    requests30d: number;
+    tokens30d: number;
+    averageLatencyMs: number | null;
+    sharedShare: number;
+    sharedAnswers: number;
+    notes: number;
+  };
+  daily: { date: string; asks: number; notes: number; failed: number }[];
+  topUsers: { id: string; name: string; requests: number }[];
+  requests: AdminAiRequest[];
+}

@@ -19,7 +19,7 @@ export interface ConversationRow {
 export { toChatMessage, type MessageRow };
 
 export const CONVERSATION_COLUMNS = "id, user_a_id, user_b_id, swap_request_id, locked_at, lock_reason, created_at, last_message_at";
-export const MESSAGE_COLUMNS = "id, conversation_id, sender_id, content, message_type, media_url, created_at, delivered_at, read_at, deleted_at, reply_to_id, edited_at, pinned_at";
+export const MESSAGE_COLUMNS = "id, conversation_id, sender_id, content, message_type, media_url, created_at, delivered_at, read_at, deleted_at, reply_to_id, edited_at, pinned_at, is_ai, ai_prompt";
 
 export const otherParty = (conversation: ConversationRow, userId: string) => (conversation.user_a_id === userId ? conversation.user_b_id : conversation.user_a_id);
 

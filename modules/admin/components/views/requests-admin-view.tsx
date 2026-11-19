@@ -1,5 +1,7 @@
 "use client";
 
+import { ExportMenu } from "@/modules/admin/components/shell/export-menu";
+import { REQUEST_COLUMNS } from "@/modules/admin/lib/export-columns";
 import { Inbox, MessageSquareReply, Search } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
@@ -123,7 +125,7 @@ export function RequestsAdminView() {
 
   return (
     <>
-      <PageHeader description="Questions, account problems and data requests members send from Help and support." title="Requests" />
+      <PageHeader actions={<ExportMenu allRows={data} columns={REQUEST_COLUMNS} dataset="help-requests" rows={rows} title="Help requests" />} description="Questions, account problems and data requests members send from Help and support." title="Requests" />
       {notice && <div className="mb-4"><AuthAlert message={notice} tone="success" /></div>}
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

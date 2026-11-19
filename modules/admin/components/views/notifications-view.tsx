@@ -1,5 +1,7 @@
 "use client";
 
+import { ExportMenu } from "@/modules/admin/components/shell/export-menu";
+import { NOTIFICATION_COLUMNS } from "@/modules/admin/lib/export-columns";
 import { Bell, CheckCheck } from "lucide-react";
 import { useState } from "react";
 
@@ -20,9 +22,12 @@ export function NotificationsView() {
     <>
       <PageHeader
         actions={
-          <Button disabled={unreadCount === 0} onClick={markAllRead} type="button" variant="outline">
-            <CheckCheck size={16} /> Mark all as read
-          </Button>
+          <>
+            <ExportMenu allRows={items} columns={NOTIFICATION_COLUMNS} dataset="admin-notifications" rows={rows} title="Notifications" />
+            <Button disabled={unreadCount === 0} onClick={markAllRead} type="button" variant="outline">
+              <CheckCheck size={16} /> Mark all as read
+            </Button>
+          </>
         }
         description={unreadCount ? `${unreadCount} unread.` : "You're all caught up."}
         title="Notifications"

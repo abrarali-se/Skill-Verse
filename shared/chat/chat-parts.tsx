@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Bot, CalendarPlus, Camera, Check, CheckCheck, CheckSquare, ChevronDown, Clock3, Code2, Copy, Flag, ImagePlus, Info, Pencil, Pin, PinOff, Plus, Reply, RotateCw, Send, Star, StarOff, ThumbsUp, Trash2, X } from "lucide-react";
+import { AlertCircle, CalendarPlus, Camera, Check, CheckCheck, CheckSquare, ChevronDown, Clock3, Code2, Copy, Flag, ImagePlus, Info, Pencil, Pin, PinOff, Plus, Reply, RotateCw, Send, Sparkles, Star, StarOff, ThumbsUp, Trash2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
@@ -10,6 +10,7 @@ import { Select } from "@/components/app-ui/select";
 import { Button } from "@/components/ui/button";
 import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGE_BYTES, MAX_MESSAGE_LENGTH, REACTIONS, REPORT_REASONS, type ChatMessage, type ReportReason } from "@/shared/chat/chat";
 import { readDraft, saveDraft } from "@/shared/chat/chat-prefs";
+import { AI_TAG, isAiPrompt } from "@/shared/ai/ai";
 import { cn } from "@/lib/utils";
 
 /** A message on screen. Ones you just sent carry their sending state until the server answers. */
@@ -53,6 +54,26 @@ function renderText(text: string, term?: string): ReactNode[] {
     ) : (
       marked(part, term, String(index))
     ),
+  );
+}
+
+/** The @ai tag drawn as a small chip, so everyone can see the message is a question for the AI. */
+export function AiTagChip() {
+  return (
+    <span className="mr-1.5 inline-flex translate-y-[-1px] items-center gap-0.5 rounded-md bg-(--primary-soft) px-1.5 py-px align-middle text-[11.5px] font-bold text-(--on-primary-soft)" title="A question for Skill-Verse AI">
+      <Sparkles size={11} /> @ai
+    </span>
+  );
+}
+
+/** Message text, with a leading @ai shown as the AI chip. */
+function messageText(text: string, term?: string): ReactNode {
+  if (!isAiPrompt(text)) return renderText(text, term);
+  return (
+    <>
+      <AiTagChip />
+      {renderText(text.replace(AI_TAG, ""), term)}
+    </>
   );
 }
 
@@ -431,7 +452,7 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
                   "max-md:shadow-(--shadow-sm)",
                 )}
               >
-                {renderText(message.content, searchTerm)}
+                {messageText(message.content, searchTerm)}
                 {inlineMeta && (
                   <span className="relative top-1.5 float-right ml-2.5 inline-flex items-center gap-1 text-[10.5px] leading-none text-(--text-subtle) select-none">
                     {meta}
@@ -523,9 +544,11 @@ interface ComposerProps {
   onCancelEdit: () => void;
   /** Keeps unsent text for this chat, so it's still there when you come back. */
   draftKey?: string;
+  /** Turns on @ai. The hint says who will see the answer. */
+  ai?: { enabled: boolean; hint: string };
 }
 
-export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelReply, editing, onSaveEdit, onCancelEdit, draftKey }: ComposerProps) {
+export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelReply, editing, onSaveEdit, onCancelEdit, draftKey, ai }: ComposerProps) {
   const [text, setText] = useState(() => editing?.content ?? (draftKey && typeof window !== "undefined" ? readDraft(draftKey) : ""));
   const [isCode, setIsCode] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -534,6 +557,9 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
   const previewRef = useRef<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
+  const mirrorRef = useRef<HTMLDivElement>(null);
+  const asksAi = Boolean(ai?.enabled) && !editing && !file && !isCode && isAiPrompt(text);
+  const aiTag = asksAi ? (text.match(AI_TAG)?.[0] ?? "").trimEnd() : "";
   const canSend = editing ? Boolean(text.trim()) && text.trim() !== editing.content : Boolean(text.trim() || file);
 
   useEffect(() => () => {
@@ -583,6 +609,20 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
     clearFile();
     setIsCode(false);
     textRef.current?.focus();
+  }
+
+  /** Puts @ai at the start of the message, so it goes to the AI. */
+  function askAi() {
+    const next = isAiPrompt(text) ? text : `@ai ${text.trimStart()}`;
+    setText(next);
+    setIsCode(false);
+    if (draftKey) saveDraft(draftKey, next);
+    window.requestAnimationFrame(() => {
+      const box = textRef.current;
+      if (!box) return;
+      box.focus();
+      box.setSelectionRange(next.length, next.length);
+    });
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -636,15 +676,33 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
         </div>
       )}
 
-      <div className="flex items-end gap-1.5 rounded-xl border border-(--line-strong) bg-(--surface) p-1.5 transition duration-150 focus-within:border-(--primary-solid) focus-within:ring-4 focus-within:ring-(--glow) max-md:gap-1 max-md:rounded-3xl max-md:bg-(--surface-2) max-md:focus-within:ring-0">
+      {asksAi && (
+        <div className="mb-1.5 flex animate-in items-center gap-2 rounded-lg bg-(--primary-soft) px-2.5 py-1.5 text-[12.5px] text-(--on-primary-soft) duration-200 fade-in slide-in-from-bottom-1" role="status">
+          <Sparkles className="shrink-0" size={14} />
+          <span className="min-w-0 flex-1"><strong className="font-semibold">Skill-Verse AI</strong> will answer this · {ai?.hint}</span>
+        </div>
+      )}
+
+      <div className={cn("flex items-end gap-1.5 rounded-xl border border-(--line-strong) bg-(--surface) p-1.5 transition duration-150 focus-within:border-(--primary-solid) focus-within:ring-4 focus-within:ring-(--glow) max-md:gap-1 max-md:rounded-3xl max-md:bg-(--surface-2) max-md:focus-within:ring-0", asksAi && "border-(--primary-solid)")}>
         {!editing && (
           <Button aria-expanded={toolsOpen} aria-label={toolsOpen ? "Hide tools" : "More tools"} className="rounded-full md:hidden" onClick={() => setToolsOpen((value) => !value)} size="icon-sm" type="button" variant="ghost">
             <Plus className={cn("transition-transform duration-200", toolsOpen && "rotate-45")} size={20} />
           </Button>
         )}
+        <div className="relative grid min-w-0 flex-1">
+        {/* A highlight behind a leading @ai. It copies the text of the box, so it sits exactly under the letters. */}
+        {asksAi && (
+          <div aria-hidden className="pointer-events-none col-start-1 row-start-1 max-h-40 overflow-hidden px-2 py-1.5 text-sm wrap-break-word whitespace-pre-wrap text-transparent" ref={mirrorRef}>
+            <mark className="rounded bg-(--primary-soft) text-transparent shadow-[0_0_0_2px_var(--primary-soft)]">{aiTag}</mark>
+            {text.slice(aiTag.length)}
+          </div>
+        )}
         <textarea
           aria-label={editing ? "Edit your message" : `Message ${name}`}
-          className={cn("max-h-40 min-h-8 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm [field-sizing:content] outline-none placeholder:text-(--text-subtle)", isCode && "font-mono text-[13px]")}
+          className={cn("relative col-start-1 row-start-1 max-h-40 min-h-8 resize-none bg-transparent px-2 py-1.5 text-sm [field-sizing:content] outline-none placeholder:text-(--text-subtle)", isCode && "font-mono text-[13px]")}
+          onScroll={(event) => {
+            if (mirrorRef.current) mirrorRef.current.scrollTop = event.currentTarget.scrollTop;
+          }}
           maxLength={MAX_MESSAGE_LENGTH}
           onChange={(event) => {
             setText(event.target.value);
@@ -654,18 +712,19 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
             }
           }}
           onKeyDown={handleKeyDown}
-          placeholder={file ? "Add a caption" : isCode ? "Paste or write code. Ctrl + Enter sends." : `Message ${name}`}
+          placeholder={file ? "Add a caption" : isCode ? "Paste or write code. Ctrl + Enter sends." : ai?.enabled ? `Message ${name}, or start with @ai` : `Message ${name}`}
           ref={textRef}
           rows={1}
           value={text}
         />
+        </div>
         {!editing && !file && !text.trim() && (
           <Button aria-label="Send a photo" className="rounded-full md:hidden" onClick={() => fileRef.current?.click()} size="icon-sm" type="button" variant="ghost">
             <Camera size={19} />
           </Button>
         )}
-        <Button aria-label={editing ? "Save edit" : "Send message"} className="max-md:rounded-full" disabled={!canSend} size="icon-sm" type="submit">
-          {editing ? <Check size={15} /> : <Send size={15} />}
+        <Button aria-label={editing ? "Save edit" : asksAi ? "Ask Skill-Verse AI" : "Send message"} className="max-md:rounded-full" disabled={!canSend} size="icon-sm" type="submit">
+          {editing ? <Check size={15} /> : asksAi ? <Sparkles size={15} /> : <Send size={15} />}
         </Button>
       </div>
 
@@ -675,7 +734,7 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
           <ToolButton icon={ImagePlus} label="Photo" onClick={() => fileRef.current?.click()} />
           <ToolButton active={isCode} disabled={Boolean(file)} icon={Code2} label="Code" onClick={() => setIsCode((value) => !value)} />
           {onSchedule && <ToolButton icon={CalendarPlus} label="Session" onClick={onSchedule} />}
-          <ToolButton badge="Soon" disabled icon={Bot} label="Ask AI" />
+          {ai && <ToolButton active={asksAi} disabled={!ai.enabled || Boolean(file)} icon={Sparkles} label="Ask AI" onClick={askAi} />}
           <span className="ml-auto hidden text-[11.5px] text-(--text-subtle) sm:inline">{text.length > MAX_MESSAGE_LENGTH - 200 ? `${MAX_MESSAGE_LENGTH - text.length} characters left` : "Enter to send, Shift + Enter for a new line"}</span>
         </div>
       )}

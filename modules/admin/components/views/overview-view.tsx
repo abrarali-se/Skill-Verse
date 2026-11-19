@@ -1,5 +1,7 @@
 "use client";
 
+import { ExportMenu } from "@/modules/admin/components/shell/export-menu";
+import { OVERVIEW_COLUMNS, overviewMetrics } from "@/modules/admin/lib/export-columns";
 import { Activity, ArrowLeftRight, ArrowRight, BookOpenCheck, CalendarClock, Flag, Inbox, ScrollText, UserPlus, Users, UserX } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
@@ -91,7 +93,7 @@ export function OverviewView() {
 
   return (
     <>
-      <PageHeader description="Everything happening across Skill-Verse right now." title="Overview" />
+      <PageHeader actions={<ExportMenu columns={OVERVIEW_COLUMNS} dataset="overview" label="Export summary" rows={data ? overviewMetrics(data) : null} title="Platform summary" />} description="Everything happening across Skill-Verse right now." title="Overview" />
 
       {error && <ErrorNote message={error} />}
 

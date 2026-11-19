@@ -2,8 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 
+import type { AiVisibilityPref } from "@/shared/ai/ai";
+
 /**
- * Small per-device chat settings: unsent drafts, pinned chats and muted chats.
+ * Small per-device chat settings: unsent drafts, pinned and muted chats, wallpaper and @ai visibility.
  * They live in this browser only, like most chat apps keep drafts.
  * Storage can be blocked, so every read and write is allowed to fail quietly.
  */
@@ -12,6 +14,7 @@ const DRAFTS_KEY = "sv-chat-drafts";
 const PINNED_KEY = "sv-chat-pinned";
 const MUTED_KEY = "sv-chat-muted";
 const WALLPAPER_KEY = "sv-chat-wallpaper";
+const AI_VISIBILITY_KEY = "sv-chat-ai-visibility";
 const CHANGED = "sv-chat-prefs";
 const MAX_PINNED_CHATS = 5;
 
@@ -51,13 +54,15 @@ interface ChatPrefs {
   pinned: string[];
   muted: string[];
   wallpaper: ChatWallpaper;
+  /** Who sees @ai answers: ask each time (the first time too), only me, or both people. */
+  aiVisibility: AiVisibilityPref;
 }
 
-const EMPTY: ChatPrefs = { drafts: {}, pinned: [], muted: [], wallpaper: "clear" };
+const EMPTY: ChatPrefs = { drafts: {}, pinned: [], muted: [], wallpaper: "clear", aiVisibility: "ask" };
 let snapshot: ChatPrefs | null = null;
 
 function getSnapshot(): ChatPrefs {
-  snapshot ??= { drafts: read<Drafts>(DRAFTS_KEY, {}), pinned: read<string[]>(PINNED_KEY, []), muted: read<string[]>(MUTED_KEY, []), wallpaper: read<ChatWallpaper>(WALLPAPER_KEY, "clear") };
+  snapshot ??= { drafts: read<Drafts>(DRAFTS_KEY, {}), pinned: read<string[]>(PINNED_KEY, []), muted: read<string[]>(MUTED_KEY, []), wallpaper: read<ChatWallpaper>(WALLPAPER_KEY, "clear"), aiVisibility: read<AiVisibilityPref>(AI_VISIBILITY_KEY, "ask") };
   return snapshot;
 }
 
@@ -105,6 +110,10 @@ export function toggleMutedChat(conversationId: string) {
 
 export function setChatWallpaper(wallpaper: ChatWallpaper) {
   write(WALLPAPER_KEY, wallpaper);
+}
+
+export function setAiVisibility(value: AiVisibilityPref) {
+  write(AI_VISIBILITY_KEY, value);
 }
 
 export function isMutedChat(conversationId: string) {

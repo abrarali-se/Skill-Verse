@@ -38,10 +38,15 @@ export interface AuditRow {
   actor: string;
   target: string;
   createdAt: string;
+  /** Extra detail for exports. */
+  actorId?: string | null;
+  actorEmail?: string | null;
+  targetId?: string | null;
+  targetEmail?: string | null;
 }
 
 /** Reads the audit log with readable names. Pass a user ID for one account's history. */
-export async function getAuditRows({ limit = 200, targetUserId }: { limit?: number; targetUserId?: string } = {}) {
+export async function getAuditRows({ limit = 1000, targetUserId }: { limit?: number; targetUserId?: string } = {}) {
   const service = createAdminClient();
   let query = service
     .from("admin_logs")
@@ -58,10 +63,12 @@ export async function getAuditRows({ limit = 200, targetUserId }: { limit?: numb
 
   if (error || usersError) throw error ?? usersError;
 
+  const byId = new Map(users.users.map((user) => [user.id, user]));
   const nameFor = (id: string | null) => {
-    const user = users.users.find((item) => item.id === id);
+    const user = id ? byId.get(id) : undefined;
     return user ? user.user_metadata?.display_name || user.user_metadata?.full_name || user.email || null : null;
   };
+  const emailFor = (id: string | null) => (id ? byId.get(id)?.email ?? null : null);
 
   return logs.map((row): AuditRow => ({
     id: row.id,
@@ -70,5 +77,9 @@ export async function getAuditRows({ limit = 200, targetUserId }: { limit?: numb
     actor: nameFor(row.admin_id) ?? "Removed administrator",
     target: nameFor(row.target_user_id) ?? row.target_label ?? "Removed account",
     createdAt: row.created_at,
+    actorId: row.admin_id,
+    actorEmail: emailFor(row.admin_id),
+    targetId: row.target_user_id,
+    targetEmail: emailFor(row.target_user_id),
   }));
 }

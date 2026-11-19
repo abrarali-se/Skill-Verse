@@ -25,3 +25,11 @@ export function withSessionLifetime<T extends { maxAge?: number; expires?: Date 
 
   return remember ? { ...rest, maxAge: REMEMBER_MAX_AGE } : rest;
 }
+
+/**
+ * The admin panel keeps its own session under this cookie name. Signing in to the
+ * admin panel never replaces the member session in another tab, and the reverse.
+ */
+export const ADMIN_AUTH_COOKIE = "sv-admin-auth";
+
+export type SessionScope = "member" | "admin";
