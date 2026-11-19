@@ -46,7 +46,7 @@ export function ProgressRing({ percent, size = 36, label }: { percent: number; s
         <circle className="stroke-(--primary-solid) transition-[stroke-dashoffset] duration-500 ease-smooth" cx={size / 2} cy={size / 2} fill="none" r={radius} strokeDasharray={circumference} strokeDashoffset={circumference * (1 - percent / 100)} strokeLinecap="round" strokeWidth={stroke} />
       </svg>
       {/* The text shrinks to fit inside the ring, so "100%" never spills over the edge. */}
-      <span className={cn("absolute leading-none font-bold tracking-tight tabular-nums", size > 50 && "font-heading")} style={{ fontSize: Math.round((size - stroke * 2) * ((label ?? `${percent}%`).length >= 4 ? 0.26 : 0.32)) }}>{label ?? `${percent}%`}</span>
+      <span className={cn("absolute leading-none font-bold tracking-tight whitespace-nowrap tabular-nums", size > 50 && "font-heading")} style={{ fontSize: Math.round((size - stroke * 2) * ((label ?? `${percent}%`).length >= 4 ? 0.26 : 0.32)) }}>{label ?? `${percent}%`}</span>
     </span>
   );
 }
