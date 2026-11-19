@@ -39,10 +39,13 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { appFetch } from "@/lib/app-api";
 import { cn } from "@/lib/utils";
+import { useAppUser } from "@/shared/auth/app-user-context";
+import { clearActiveCall, saveActiveCall } from "./active-call";
 import { CallButton, formatClock } from "./call-parts";
 import { CallWhiteboard } from "./call-whiteboard";
 import type { CallSetup, SessionGoal } from "./types";
 import { useJitsi, type ChatLine, type JitsiCall, type JitsiDevices } from "./use-jitsi";
+import { useSharedBoard } from "./use-shared-board";
 
 export interface CallSummary {
   durationMs: number;
@@ -166,6 +169,8 @@ function CallDeviceSettings({ call }: { call: JitsiCall }) {
 }
 
 interface RoomProps {
+  /** The call's address id, for the "Return to call" bar. */
+  callId: string;
   setup: CallSetup;
   userName: string;
   avatarUrl: string | null;
@@ -176,8 +181,12 @@ interface RoomProps {
   onLeave: (summary: CallSummary) => void;
 }
 
-export function CallRoom({ setup, userName, avatarUrl, startAudioMuted, startVideoMuted, audioInputLabel, videoInputLabel, onLeave }: RoomProps) {
+/** If your partner hasn't joined this long after you, they get a ring. */
+const RING_AFTER_MS = 4000;
+
+export function CallRoom({ callId, setup, userName, avatarUrl, startAudioMuted, startVideoMuted, audioInputLabel, videoInputLabel, onLeave }: RoomProps) {
   const { session } = setup;
+  const me = useAppUser();
   const now = useClock();
   const [joinedAt] = useState(() => Date.now());
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -215,7 +224,7 @@ export function CallRoom({ setup, userName, avatarUrl, startAudioMuted, startVid
   const handleMessage = useCallback(
     (line: ChatLine) => {
       setChat((current) => [...current, line]);
-      if (!line.mine && panelRef.current !== "chat") {
+      if (!line.mine && !line.history && panelRef.current !== "chat") {
         setUnread((count) => count + 1);
         toast(line.name, { description: line.text.slice(0, 120), position: "top-center" });
       }
@@ -226,6 +235,7 @@ export function CallRoom({ setup, userName, avatarUrl, startAudioMuted, startVid
   const finish = useCallback(() => {
     if (leftRef.current) return;
     leftRef.current = true;
+    clearActiveCall();
     if (document.fullscreenElement) void document.exitFullscreen();
     onLeave(summaryRef.current);
   }, [onLeave]);
@@ -245,9 +255,55 @@ export function CallRoom({ setup, userName, avatarUrl, startAudioMuted, startVid
     onLeft: finish,
   });
 
+  const boardOpenRef = useRef(false);
+  useEffect(() => {
+    boardOpenRef.current = board;
+  }, [board]);
+  const sharedBoard = useSharedBoard({
+    room: setup.roomName,
+    userId: me.id,
+    onPartnerOpened: () => {
+      if (!boardOpenRef.current) toast(`${partnerFirst} opened the whiteboard`, { icon: "✏️", position: "top-center", action: { label: "Open", onClick: () => setBoard(true) } });
+    },
+  });
+
   useEffect(() => {
     chatEnd.current?.scrollIntoView({ block: "end" });
   }, [chat, panel]);
+
+  // Remember the call in this tab, so leaving the screen by accident offers a way back.
+  useEffect(() => {
+    if (call.status !== "joined" || leftRef.current) return;
+    saveActiveCall({ callId, partner: session.partner.name, topic: session.topic, since: joinedAt, audioMuted: call.audioMuted, videoMuted: call.videoMuted });
+  }, [call.status, call.audioMuted, call.videoMuted, callId, session.partner.name, session.topic, joinedAt]);
+
+  // Your partner isn't here yet: ring them once (a notification with Join, and a line in the chat).
+  const rang = useRef(false);
+  const waiting = call.status === "joined" && call.participants.length === 0;
+  useEffect(() => {
+    if (!waiting || rang.current) return;
+    const timer = window.setTimeout(() => {
+      rang.current = true;
+      void appFetch<{ rang: boolean }>(`/api/calls/${encodeURIComponent(callId)}/ring`, { method: "POST" })
+        .then((result) => result.rang && toast(`We let ${partnerFirst} know you're here.`, { icon: "📞", position: "top-center" }))
+        .catch(() => undefined);
+    }, RING_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [waiting, callId, partnerFirst]);
+
+  // The phone's back button asks before leaving, instead of dropping the call.
+  useEffect(() => {
+    const trap = () => window.history.pushState({ svCall: true }, "", window.location.href);
+    trap();
+    const onBack = () => {
+      if (leftRef.current) return;
+      trap();
+      setMenu(null);
+      setDialog("leave");
+    };
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, []);
 
   useEffect(() => {
     const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
@@ -382,7 +438,7 @@ export function CallRoom({ setup, userName, avatarUrl, startAudioMuted, startVid
 
           {board && (
             <div className="absolute inset-0 z-10">
-              <CallWhiteboard onClose={() => setBoard(false)} />
+              <CallWhiteboard board={sharedBoard} onClose={() => setBoard(false)} partnerName={partnerFirst} />
             </div>
           )}
 

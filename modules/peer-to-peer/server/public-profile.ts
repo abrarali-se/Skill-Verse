@@ -7,6 +7,7 @@ import { readLinks, readPortfolio, type PortfolioItem, type ProfileLink } from "
 import { normalizeUsername, USERNAME_PATTERN } from "@/shared/account/username";
 
 export interface PublicProfile {
+  id: string;
   name: string;
   username: string;
   initials: string;
@@ -18,7 +19,7 @@ export interface PublicProfile {
   joinedAt: string;
   links: ProfileLink[];
   portfolio: PortfolioItem[];
-  teaches: { name: string; level: string }[];
+  teaches: { name: string; level: string; category: string; description: string; years: number | null }[];
   learns: string[];
   stats: { sessions: number; rating: number; reviews: number; trust: number };
   reviews: { stars: number; body: string; by: string; at: string }[];
@@ -59,6 +60,7 @@ export const loadPublicProfile = cache(async (handle: string): Promise<PublicPro
   const rows = (listings ?? []) as unknown as LiveListing[];
   const name = profile.display_name || profile.full_name || profile.username;
   return {
+    id: profile.id,
     name,
     username: profile.username,
     initials: initialsFor(name),
@@ -70,7 +72,9 @@ export const loadPublicProfile = cache(async (handle: string): Promise<PublicPro
     joinedAt: profile.created_at,
     links: readLinks(profile.links),
     portfolio: readPortfolio(profile.portfolio),
-    teaches: rows.filter((row) => row.type === "teach").map((row) => ({ name: row.skills?.name ?? "Skill", level: row.experience_level })),
+    teaches: rows
+      .filter((row) => row.type === "teach")
+      .map((row) => ({ name: row.skills?.name ?? "Skill", level: row.experience_level, category: row.skills?.category ?? "", description: row.description ?? "", years: row.years_experience ?? null })),
     learns: rows.filter((row) => row.type === "learn").map((row) => row.skills?.name ?? "Skill"),
     stats: { sessions: profile.total_swap_sessions ?? 0, rating: Number(profile.avg_swap_rating ?? 0), reviews: count ?? 0, trust: Number(profile.trust_score ?? 0) },
     reviews: (reviewRows ?? []).filter((row) => row.body).map((row) => ({ stars: row.stars, body: row.body ?? "", by: firstName(row.reviewer_id), at: row.created_at })),

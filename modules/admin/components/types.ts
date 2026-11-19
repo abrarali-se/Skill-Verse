@@ -53,6 +53,8 @@ export interface Overview {
     offers: number;
     sessions: number;
     reports: number;
+    requests: number;
+    upcomingSessions: number;
   };
   signups: { date: string; label: string; count: number }[];
   recent: AuditRow[];

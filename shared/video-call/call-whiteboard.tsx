@@ -4,27 +4,22 @@ import { Download, Eraser, Highlighter, Pencil, Trash2, Undo2, X } from "lucide-
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 
 import { cn } from "@/lib/utils";
+import type { BoardStroke, BoardTool, SharedBoard } from "./use-shared-board";
 
-type Tool = "pen" | "marker" | "eraser";
-interface Stroke {
-  tool: Tool;
-  color: string;
-  size: number;
-  points: { x: number; y: number }[];
-}
+type Tool = BoardTool;
+type Stroke = Omit<BoardStroke, "author">;
 
 // Pen colours come from the design tokens, read from the page at runtime.
 const COLOR_TOKENS = ["--call-text", "--primary-solid", "--info", "--accent-2", "--danger", "--warning"];
 const SIZES = [2, 4, 8];
 
 /**
- * A shared whiteboard. Drawing works now; sharing the strokes with the other person
- * comes with the call backend.
+ * The whiteboard both people in the call share. Lines show up on the other screen as they're
+ * drawn; each person can undo their own lines, and either can clear the board.
  */
-export function CallWhiteboard({ onClose }: { onClose: () => void }) {
+export function CallWhiteboard({ board, partnerName, onClose }: { board: SharedBoard; partnerName: string; onClose: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
-  const strokes = useRef<Stroke[]>([]);
   const drawing = useRef<Stroke | null>(null);
   // The board only opens in the browser, after a click, so the page's styles are there to read.
   const [palette] = useState<string[]>(() => {
@@ -36,10 +31,12 @@ export function CallWhiteboard({ onClose }: { onClose: () => void }) {
   const [tool, setTool] = useState<Tool>("pen");
   const [color, setColor] = useState(() => palette[0] ?? "");
   const [size, setSize] = useState(SIZES[1]);
-  const [count, setCount] = useState(0);
+  const { count, hasMine: mine } = board;
 
+  // Points are kept as a share of the board's width, so both screens show the same shape.
   const paint = useCallback((context: CanvasRenderingContext2D, stroke: Stroke) => {
     if (stroke.points.length === 0) return;
+    const width = boxRef.current?.clientWidth ?? 1;
     context.save();
     context.globalCompositeOperation = stroke.tool === "eraser" ? "destination-out" : "source-over";
     context.globalAlpha = stroke.tool === "marker" ? 0.35 : 1;
@@ -48,8 +45,8 @@ export function CallWhiteboard({ onClose }: { onClose: () => void }) {
     context.lineCap = "round";
     context.lineJoin = "round";
     context.beginPath();
-    stroke.points.forEach((point, index) => (index ? context.lineTo(point.x, point.y) : context.moveTo(point.x, point.y)));
-    if (stroke.points.length === 1) context.lineTo(stroke.points[0].x + 0.1, stroke.points[0].y);
+    stroke.points.forEach((point, index) => (index ? context.lineTo(point.x * width, point.y * width) : context.moveTo(point.x * width, point.y * width)));
+    if (stroke.points.length === 1) context.lineTo(stroke.points[0].x * width + 0.1, stroke.points[0].y * width);
     context.stroke();
     context.restore();
   }, []);
@@ -59,8 +56,21 @@ export function CallWhiteboard({ onClose }: { onClose: () => void }) {
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
     context.clearRect(0, 0, canvas.width, canvas.height);
-    strokes.current.forEach((stroke) => paint(context, stroke));
-  }, [paint]);
+    board.strokes.current.forEach((stroke) => paint(context, stroke));
+    if (drawing.current) paint(context, drawing.current);
+  }, [paint, board.strokes]);
+
+  // The partner drew, undid or cleared something.
+  useEffect(() => {
+    redraw();
+  }, [board.version, redraw]);
+
+  // Let the partner know, so they can open the board too.
+  useEffect(() => {
+    board.announceOpen();
+    // Once, when the board opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Sharp lines on high-density screens, and a redraw when the board changes size.
   useEffect(() => {
@@ -81,12 +91,13 @@ export function CallWhiteboard({ onClose }: { onClose: () => void }) {
 
   const point = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    const width = rect.width || 1;
+    return { x: (event.clientX - rect.left) / width, y: (event.clientY - rect.top) / width };
   };
 
   function down(event: PointerEvent<HTMLCanvasElement>) {
     event.currentTarget.setPointerCapture(event.pointerId);
-    drawing.current = { tool, color, size, points: [point(event)] };
+    drawing.current = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, tool, color, size, points: [point(event)] };
   }
 
   function move(event: PointerEvent<HTMLCanvasElement>) {
@@ -94,27 +105,16 @@ export function CallWhiteboard({ onClose }: { onClose: () => void }) {
     const context = canvasRef.current?.getContext("2d");
     if (!stroke || !context) return;
     stroke.points.push(point(event));
+    board.draw(stroke, false);
     redraw();
     paint(context, stroke);
   }
 
   function up() {
     if (!drawing.current) return;
-    strokes.current.push(drawing.current);
+    const stroke = drawing.current;
     drawing.current = null;
-    setCount(strokes.current.length);
-  }
-
-  function undo() {
-    strokes.current.pop();
-    setCount(strokes.current.length);
-    redraw();
-  }
-
-  function clear() {
-    strokes.current = [];
-    setCount(0);
-    redraw();
+    board.draw(stroke, true);
   }
 
   function download() {
@@ -157,12 +157,12 @@ export function CallWhiteboard({ onClose }: { onClose: () => void }) {
           </button>
         ))}
         <span className="mx-1 h-6 w-px bg-(--call-line)" />
-        <button aria-label="Undo" className="grid size-9 place-items-center rounded-lg hover:bg-(--call-surface-2) disabled:opacity-40" disabled={!count} onClick={undo} title="Undo" type="button"><Undo2 size={17} /></button>
-        <button aria-label="Clear the board" className="grid size-9 place-items-center rounded-lg hover:bg-(--call-surface-2) disabled:opacity-40" disabled={!count} onClick={clear} title="Clear" type="button"><Trash2 size={17} /></button>
+        <button aria-label="Undo" className="grid size-9 place-items-center rounded-lg hover:bg-(--call-surface-2) disabled:opacity-40" disabled={!mine} onClick={board.undo} title="Undo your last line" type="button"><Undo2 size={17} /></button>
+        <button aria-label="Clear the board" className="grid size-9 place-items-center rounded-lg hover:bg-(--call-surface-2) disabled:opacity-40" disabled={!count} onClick={board.clear} title="Clear for both of you" type="button"><Trash2 size={17} /></button>
         <button aria-label="Save as image" className="grid size-9 place-items-center rounded-lg hover:bg-(--call-surface-2) disabled:opacity-40" disabled={!count} onClick={download} title="Save as image" type="button"><Download size={17} /></button>
         <button aria-label="Close the whiteboard" className="grid size-9 place-items-center rounded-lg hover:bg-(--call-surface-2)" onClick={onClose} title="Close (W)" type="button"><X size={17} /></button>
       </div>
-      {count === 0 && <p className="pointer-events-none absolute inset-x-0 bottom-6 text-center text-sm text-(--call-muted)">Draw anywhere. What you draw is for this call.</p>}
+      {count === 0 && <p className="pointer-events-none absolute inset-x-4 bottom-6 text-center text-sm text-(--call-muted)">Draw anywhere. {partnerName} sees it live, and can draw too. The board lasts for this call.</p>}
     </div>
   );
 }
