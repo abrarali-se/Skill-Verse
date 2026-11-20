@@ -1,6 +1,7 @@
 import { MAX_PINNED, messagePreview, toChatMessage, type ChatMessage, type ChatState, type ConversationSummary, type MessageReaction, type MessageRow } from "@/shared/chat/chat";
 import { skillNames } from "@/modules/peer-to-peer/server/swap-requests";
 import { loadPeople } from "@/modules/peer-to-peer/server/matching";
+import { lastMessages } from "@/modules/peer-to-peer/server/chat-list-queries";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type Service = ReturnType<typeof createAdminClient>;
@@ -19,7 +20,7 @@ export interface ConversationRow {
 export { toChatMessage, type MessageRow };
 
 export const CONVERSATION_COLUMNS = "id, user_a_id, user_b_id, swap_request_id, locked_at, lock_reason, created_at, last_message_at";
-export const MESSAGE_COLUMNS = "id, conversation_id, sender_id, content, message_type, media_url, created_at, delivered_at, read_at, deleted_at, reply_to_id, edited_at, pinned_at";
+export const MESSAGE_COLUMNS = "id, conversation_id, sender_id, content, message_type, media_url, created_at, delivered_at, read_at, deleted_at, reply_to_id, edited_at, pinned_at, is_ai, ai_prompt";
 
 export const otherParty = (conversation: ConversationRow, userId: string) => (conversation.user_a_id === userId ? conversation.user_b_id : conversation.user_a_id);
 
@@ -74,29 +75,25 @@ export async function summarizeConversations(service: Service, conversations: Co
   const ids = conversations.map((item) => item.id);
   const swapIds = conversations.map((item) => item.swap_request_id).filter(Boolean) as string[];
 
-  const [people, states, { data: swaps }, { data: unread }, lastMessages] = await Promise.all([
+  const [people, states, { data: swaps }, { data: unread }, latest] = await Promise.all([
     loadPeople(service, conversations.map((item) => otherParty(item, userId))),
     chatStates(service, conversations, userId),
     swapIds.length
       ? service.from("swap_requests").select("id, sender_id, sender_teach_skill_id, sender_learn_skill_id").in("id", swapIds)
       : Promise.resolve({ data: [] as { id: string; sender_id: string; sender_teach_skill_id: string; sender_learn_skill_id: string }[] }),
     service.from("chat_messages").select("conversation_id").in("conversation_id", ids).neq("sender_id", userId).is("read_at", null).is("deleted_at", null),
-    Promise.all(
-      ids.map((id) =>
-        service.from("chat_messages").select(MESSAGE_COLUMNS).eq("conversation_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-      ),
-    ),
+    lastMessages(service, ids, MESSAGE_COLUMNS),
   ]);
 
   const names = await skillNames(service, (swaps ?? []).flatMap((swap) => [swap.sender_teach_skill_id, swap.sender_learn_skill_id]));
 
-  return conversations.flatMap((conversation, index): ConversationSummary[] => {
+  return conversations.flatMap((conversation): ConversationSummary[] => {
     const person = people.get(otherParty(conversation, userId));
     if (!person) return [];
 
     const swap = (swaps ?? []).find((item) => item.id === conversation.swap_request_id);
     const sent = swap?.sender_id === userId;
-    const last = lastMessages[index].data as MessageRow | null;
+    const last = latest.get(conversation.id) ?? null;
 
     return [{
       id: conversation.id,

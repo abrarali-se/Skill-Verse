@@ -35,7 +35,8 @@ type ActorResult =
   | { actor?: undefined; failure: "unauthenticated" | "forbidden" };
 
 async function resolveActor(): Promise<ActorResult> {
-  const supabase = await createClient();
+  // The admin panel's own session, never the member session from the main site.
+  const supabase = await createClient("admin");
   const {
     data: { user },
   } = await supabase.auth.getUser();

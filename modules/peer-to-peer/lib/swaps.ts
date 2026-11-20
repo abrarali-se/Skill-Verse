@@ -146,3 +146,17 @@ export const SWAP_STATUS_LABELS: Record<SwapStatus, string> = {
   ignored: "Ignored",
   cancelled: "Cancelled",
 };
+
+export type SwapAction = "accept" | "reject" | "ignore" | "cancel";
+
+const ACTION_STATUS: Record<SwapAction, SwapStatus> = { accept: "accepted", reject: "rejected", ignore: "ignored", cancel: "cancelled" };
+
+/** The board as it will look after an action, so the screen can change before the server replies. */
+export function applySwapAction(board: SwapBoard, item: SwapItem, action: SwapAction): SwapBoard {
+  const moved: SwapItem = { ...item, status: ACTION_STATUS[action], respondedAt: new Date().toISOString(), cancelledByYou: action === "cancel" };
+  const without = (list: SwapItem[]) => list.filter((row) => row.id !== item.id);
+  const next = { received: without(board.received), sent: without(board.sent), active: without(board.active), history: without(board.history) };
+  if (action === "accept") next.active = [moved, ...next.active];
+  else next.history = [moved, ...next.history];
+  return next;
+}

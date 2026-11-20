@@ -1,6 +1,8 @@
 "use client";
 
-import { Activity, ArrowRight, BookOpenCheck, CalendarClock, Flag, MailCheck, ScrollText, ShieldCheck, UserPlus, Users, UserX } from "lucide-react";
+import { ExportMenu } from "@/modules/admin/components/shell/export-menu";
+import { OVERVIEW_COLUMNS, overviewMetrics } from "@/modules/admin/lib/export-columns";
+import { Activity, ArrowLeftRight, ArrowRight, BookOpenCheck, CalendarClock, Flag, Inbox, ScrollText, UserPlus, Users, UserX } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
@@ -91,7 +93,7 @@ export function OverviewView() {
 
   return (
     <>
-      <PageHeader description="Everything happening across Skill-Verse right now." title="Overview" />
+      <PageHeader actions={<ExportMenu columns={OVERVIEW_COLUMNS} dataset="overview" label="Export summary" rows={data ? overviewMetrics(data) : null} title="Platform summary" />} description="Everything happening across Skill-Verse right now." title="Overview" />
 
       {error && <ErrorNote message={error} />}
 
@@ -104,14 +106,14 @@ export function OverviewView() {
       {totals && data && (
         <div className="grid gap-4">
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
-            <StatCard icon={Users} label="Total users" note={`${totals.newThisWeek} joined this week`} value={totals.users} />
+            <StatCard icon={Users} label="Total users" note={`${totals.newThisWeek} new this week · ${totals.users - totals.verified} unverified`} value={totals.users} />
             <StatCard icon={Activity} label="Active this week" note="Signed in during the last 7 days" value={totals.activeThisWeek} />
-            <StatCard icon={MailCheck} label="Verified emails" note={`${totals.users - totals.verified} still unverified`} value={totals.verified} />
             <StatCard icon={UserX} label="Suspended" note="Can't sign in right now" tone={totals.suspended > 0 ? "danger" : undefined} value={totals.suspended} />
             <StatCard icon={BookOpenCheck} label="Skill listings" note="Live offers and requests" value={totals.offers} />
-            <StatCard icon={CalendarClock} label="Active swaps" note="Accepted, in progress" value={totals.sessions} />
+            <StatCard icon={ArrowLeftRight} label="Active swaps" note="Accepted, in progress" value={totals.sessions} />
+            <StatCard icon={CalendarClock} label="Sessions coming up" note="Confirmed, not yet held" value={totals.upcomingSessions} />
             <StatCard icon={Flag} label="Open reports" note="Waiting for review" tone={totals.reports > 0 ? "danger" : undefined} value={totals.reports} />
-            <StatCard icon={ShieldCheck} label="Administrators" note="With panel access" value={totals.admins} />
+            <StatCard icon={Inbox} label="Open help requests" note="Waiting for an answer" tone={totals.requests > 0 ? "danger" : undefined} value={totals.requests} />
           </div>
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

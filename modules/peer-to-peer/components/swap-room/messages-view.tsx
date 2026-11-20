@@ -3,6 +3,7 @@
 import { Ban, Bell, BellOff, Lock, MessagesSquare, MoreVertical, Pin, PinOff, Search } from "lucide-react";
 import { motion, MotionConfig } from "motion/react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -134,9 +135,12 @@ function ConversationItem({ item, active, pinned, muted, draft, onSelect }: { it
   );
 }
 
-export function MessagesView({ initialRoomId }: { initialRoomId?: string }) {
+export function MessagesView() {
   const { conversations: data, error, reload, markRead, setOpenConversation } = useChatInbox();
-  const [selectedId, setSelectedId] = useState<string | null>(initialRoomId ?? null);
+  // The open chat lives in the address (?room=), so the phone's back button closes it
+  // and returns to the list, instead of leaving Messages.
+  const params = useSearchParams();
+  const selectedId = params.get("room");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("All");
   const prefs = useChatPrefs();
@@ -170,9 +174,19 @@ export function MessagesView({ initialRoomId }: { initialRoomId?: string }) {
   }, [selectedId, setOpenConversation]);
 
   function select(id: string | null) {
-    setSelectedId(id);
-    // Keeps the open chat in the address, so a refresh or a shared link opens it again.
-    window.history.replaceState(null, "", id ? `/messages?room=${id}` : "/messages");
+    if (id === selectedId) return;
+    // Only our own marker goes in: Next adds its internals itself. Passing Next's state back
+    // makes it think the change is its own, and the open chat wouldn't update.
+    const fromList = Boolean((window.history.state as { svChat?: boolean } | null)?.svChat);
+    if (!id) {
+      // Opened from the list: step back to it. Opened from a link: swap the address to the list.
+      if (fromList) window.history.back();
+      else window.history.replaceState({}, "", "/messages");
+      return;
+    }
+    // Opening a chat from the list adds a step to go back to; switching chats doesn't.
+    if (selectedId) window.history.replaceState({ svChat: fromList }, "", `/messages?room=${id}`);
+    else window.history.pushState({ svChat: true }, "", `/messages?room=${id}`);
   }
 
   return (

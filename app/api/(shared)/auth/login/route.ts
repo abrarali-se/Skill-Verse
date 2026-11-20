@@ -15,6 +15,8 @@ const bodySchema = z.object({
   email: z.email(),
   password: z.string().min(1),
   remember: z.boolean().default(false),
+  // "admin" signs in to the admin panel's own session, which never replaces the member session.
+  scope: z.enum(["member", "admin"]).default("member"),
 });
 
 function failure(status: number, code: string, message: string, extra: Record<string, unknown> = {}) {
@@ -72,11 +74,16 @@ export async function POST(request: NextRequest) {
     return failure(423, "account_locked", lockedMessage(minutes), { minutes });
   }
 
-  // Set first, so the session cookies written by sign-in get the chosen lifetime.
-  const cookieStore = await cookies();
-  cookieStore.set(REMEMBER_COOKIE, body.data.remember ? "1" : "0", rememberCookieOptions(body.data.remember));
+  const adminScope = body.data.scope === "admin";
 
-  const supabase = await createClient();
+  // Set first, so the session cookies written by sign-in get the chosen lifetime.
+  // The admin session always ends with the browser, so it leaves this choice alone.
+  if (!adminScope) {
+    const cookieStore = await cookies();
+    cookieStore.set(REMEMBER_COOKIE, body.data.remember ? "1" : "0", rememberCookieOptions(body.data.remember));
+  }
+
+  const supabase = await createClient(adminScope ? "admin" : "member");
   const { data, error } = await supabase.auth.signInWithPassword({ email, password: body.data.password });
 
   if (error) {
@@ -113,6 +120,15 @@ export async function POST(request: NextRequest) {
       : "";
 
     return failure(401, "invalid_credentials", `Incorrect email or password.${warning}`, { attemptsLeft });
+  }
+
+  if (adminScope) {
+    const { data: profile } = await service.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
+    if (profile?.role !== "admin") {
+      // Only this new admin-panel session ends. Any member session stays signed in.
+      await supabase.auth.signOut({ scope: "local" });
+      return failure(403, "not_admin", "This account doesn't have administrator access.");
+    }
   }
 
   // Only needed after earlier failures, and it doesn't hold up the sign-in.

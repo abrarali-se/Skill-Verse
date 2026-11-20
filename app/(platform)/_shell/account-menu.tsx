@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/app-ui/primitives";
 import { ThemeSelect } from "@/components/shared/theme-select";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { clearData } from "@/lib/api-client";
 import { createClient } from "@/lib/supabase/client";
 import { hardNavigate } from "@/lib/hard-navigate";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,7 @@ export function AccountMenu() {
 
   async function signOut() {
     await createClient().auth.signOut();
+    clearData();
     hardNavigate("/login");
   }
 

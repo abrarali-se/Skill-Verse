@@ -15,7 +15,7 @@ import { createClient } from "@/lib/supabase/client";
 import { hardNavigate } from "@/lib/hard-navigate";
 
 /** These are safe to show. Anything else stays generic, so this page doesn't reveal who has an account. */
-const VISIBLE_ERRORS = new Set(["account_locked", "account_suspended", "rate_limited", "unavailable"]);
+const VISIBLE_ERRORS = new Set(["account_locked", "account_suspended", "rate_limited", "unavailable", "not_admin"]);
 
 export function AdminLogin() {
   const [email, setEmail] = useState("");
@@ -35,7 +35,7 @@ export function AdminLogin() {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim().toLowerCase(), password, remember: false }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password, remember: false, scope: "admin" }),
       });
 
       if (!response.ok) {
@@ -47,7 +47,7 @@ export function AdminLogin() {
 
       const session = await fetch("/api/admin/session", { cache: "no-store" });
       if (!session.ok) {
-        await createClient().auth.signOut();
+        await createClient("admin").auth.signOut({ scope: "local" });
         setLoading(false);
         setError("This account doesn't have administrator access.");
         return;

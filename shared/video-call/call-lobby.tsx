@@ -19,7 +19,7 @@ const PROBLEMS = {
   unsupported: { title: "This browser can't make calls", text: "Use a recent Chrome, Edge, Firefox or Safari." },
 } as const;
 
-export function CallLobby({ session, media, userName, userInitials, mirror, onMirror, onJoin }: { session: CallSession; media: LocalMedia; userName: string; userInitials: string; mirror: boolean; onMirror: (value: boolean) => void; onJoin: () => void }) {
+export function CallLobby({ session, media, userName, userInitials, mirror, onMirror, onJoin, partnerHere = false, otherDevice = false }: { session: CallSession; media: LocalMedia; userName: string; userInitials: string; mirror: boolean; onMirror: (value: boolean) => void; onJoin: () => void; partnerHere?: boolean; otherDevice?: boolean }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const problem = media.problem ? PROBLEMS[media.problem] : null;
   const showVideo = media.camOn && Boolean(media.stream?.getVideoTracks().length);
@@ -89,11 +89,11 @@ export function CallLobby({ session, media, userName, userInitials, mirror, onMi
           <div className="flex items-center gap-3 rounded-2xl bg-(--call-surface) p-3.5">
             <span className="relative grid size-11 place-items-center rounded-full bg-(--primary-soft) font-bold text-(--on-primary-soft)">
               {session.partner.initials}
-              <span className={cn("absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-2 border-(--call-surface)", session.partner.online ? "bg-(--success)" : "bg-(--call-muted)")} />
+              <span className={cn("absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-2 border-(--call-surface)", partnerHere || session.partner.online ? "bg-(--success)" : "bg-(--call-muted)")} />
             </span>
             <span className="grid min-w-0">
               <strong className="truncate text-sm font-bold">{session.partner.name}</strong>
-              <small className="text-[12.5px] text-(--call-muted)">{session.partner.online ? `${partnerFirst} is online now` : `${partnerFirst} was last seen a while ago`}</small>
+              <small className="text-[12.5px] text-(--call-muted)">{partnerHere ? <span className="font-semibold text-(--success)">{partnerFirst} is in the call, waiting for you</span> : session.partner.online ? `${partnerFirst} is online now` : `${partnerFirst} was last seen a while ago`}</small>
             </span>
           </div>
 
@@ -111,8 +111,13 @@ export function CallLobby({ session, media, userName, userInitials, mirror, onMi
           )}
 
           <div className="grid gap-2">
+            {otherDevice && (
+              <p className="rounded-xl border border-(--warning)/40 bg-(--warning)/10 px-3 py-2 text-[13px]">
+                You&apos;re already in this call on another device. Joining here moves the call to this device, and the other one leaves.
+              </p>
+            )}
             <Button className="h-12 text-base" disabled={media.starting} onClick={onJoin} type="button">
-              {media.starting ? <Loader2 className="animate-spin" size={18} /> : <Video size={18} />} Join now
+              {media.starting ? <Loader2 className="animate-spin" size={18} /> : <Video size={18} />} {otherDevice ? "Join here instead" : "Join now"}
             </Button>
             <p className="text-center text-xs text-(--call-muted)">
               {micLive ? "Your microphone is on." : "You'll join muted."} {showVideo ? "Your camera is on." : "Your camera is off."}

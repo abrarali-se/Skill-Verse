@@ -25,6 +25,8 @@ export interface ChatMessage {
   reactions?: MessageReaction[];
   /** Saved by you. Only you can see your stars. */
   starred?: boolean;
+  /** Set when this is an AI answer shared with both people. Holds the question that was asked. */
+  ai?: { prompt: string } | null;
 }
 
 export interface MessageReaction {
@@ -68,6 +70,8 @@ export interface MessageRow {
   reply_to_id?: string | null;
   edited_at?: string | null;
   pinned_at?: string | null;
+  is_ai?: boolean | null;
+  ai_prompt?: string | null;
 }
 
 export function toChatMessage(row: MessageRow, userId: string): ChatMessage {
@@ -86,6 +90,7 @@ export function toChatMessage(row: MessageRow, userId: string): ChatMessage {
     replyToId: row.reply_to_id ?? null,
     editedAt: deleted ? null : (row.edited_at ?? null),
     pinnedAt: deleted ? null : (row.pinned_at ?? null),
+    ai: row.is_ai && !deleted ? { prompt: row.ai_prompt ?? "" } : null,
   };
 }
 
@@ -127,8 +132,9 @@ export const CHAT_STATE_TEXT: Record<Exclude<ChatState, "open">, string> = {
 };
 
 /** A short line for lists and notifications. */
-export function messagePreview(message: Pick<ChatMessage, "type" | "content" | "deleted">) {
+export function messagePreview(message: Pick<ChatMessage, "type" | "content" | "deleted" | "ai">) {
   if (message.deleted) return "Message deleted";
+  if (message.ai) return `✨ AI: ${message.content}`;
   if (message.type === "image") return message.content ? `Photo: ${message.content}` : "Sent a photo";
   if (message.type === "code") return "Sent some code";
   return message.content;

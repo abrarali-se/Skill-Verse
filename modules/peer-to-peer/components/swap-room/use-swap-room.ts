@@ -1,13 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useCallback, useEffect, useRef } from "react";
 
+import { useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
 import { createClient } from "@/lib/supabase/client";
 import type { Side, SwapRoomData } from "@/modules/peer-to-peer/lib/swap-room";
 
 const RELOAD_DELAY_MS = 200;
+const MEETING_STATUS = { accept: "confirmed", decline: "declined", cancel: "cancelled", complete: "completed" } as const;
 
 export interface NewMeeting {
   teacher: Side;
@@ -17,63 +18,46 @@ export interface NewMeeting {
   note?: string;
 }
 
-/** The plan, sessions and reviews of one swap, kept live for both people. */
+/**
+ * The plan, sessions and reviews of one swap, kept live for both people.
+ * A chat you've opened before shows its plan at once, and every change shows
+ * straight away, then is put back if the server refuses it.
+ */
 export function useSwapRoom(conversationId: string, swapRequestId: string | null) {
-  const [room, setRoom] = useState<SwapRoomData | null>(null);
-  const [error, setError] = useState("");
-  const timer = useRef<number | undefined>(undefined);
   const url = `/api/chat/${conversationId}/room`;
+  const load = useCallback(() => (swapRequestId ? appFetch<SwapRoomData>(url) : Promise.resolve(null)), [swapRequestId, url]);
+  const { data: room, error, mutate, reload } = useApiData<SwapRoomData | null>(load, url);
+  const timer = useRef<number | undefined>(undefined);
 
-  const load = useCallback(async () => {
-    try {
-      setRoom(await appFetch<SwapRoomData>(url));
-      setError("");
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to load the swap plan.");
-    }
-  }, [url]);
-
-  const reload = useCallback(() => {
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => void load(), RELOAD_DELAY_MS);
-  }, [load]);
-
+  // The other person's changes arrive over realtime; a burst of them loads once.
   useEffect(() => {
     if (!swapRequestId) return;
 
-    const first = window.setTimeout(() => void load(), 0);
+    const reloadSoon = () => {
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => void reload(), RELOAD_DELAY_MS);
+    };
     const supabase = createClient();
     const filter = `swap_request_id=eq.${swapRequestId}`;
     const channel = supabase
       .channel(`room:${swapRequestId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "swap_goals", filter }, reload)
-      .on("postgres_changes", { event: "*", schema: "public", table: "swap_meetings", filter }, reload)
+      .on("postgres_changes", { event: "*", schema: "public", table: "swap_goals", filter }, reloadSoon)
+      .on("postgres_changes", { event: "*", schema: "public", table: "swap_meetings", filter }, reloadSoon)
       .subscribe();
 
     return () => {
-      window.clearTimeout(first);
       window.clearTimeout(timer.current);
       void supabase.removeChannel(channel);
     };
-  }, [swapRequestId, load, reload]);
+  }, [swapRequestId, reload]);
 
-  /** Sends a change, applies it on screen at once, and puts it back if the server refuses. */
+  /** Applies a change on screen, sends it, and reports whether the server accepted it. */
   const change = useCallback(
-    async (method: "POST" | "PATCH", body: Record<string, unknown>, optimistic?: (current: SwapRoomData) => SwapRoomData) => {
-      const before = room;
-      if (optimistic && room) setRoom(optimistic(room));
-
-      try {
-        await appFetch(url, { method, body });
-        reload();
-        return true;
-      } catch (changeError) {
-        if (before) setRoom(before);
-        toast.error(changeError instanceof Error ? changeError.message : "That didn't work.");
-        return false;
-      }
+    async (method: "POST" | "PATCH", body: Record<string, unknown>, apply: (current: SwapRoomData) => SwapRoomData = (current) => current) => {
+      const result = await mutate((current) => current && apply(current), () => appFetch(url, { method, body }).then(() => true), { reloadAfter: true });
+      return result === true;
     },
-    [room, url, reload],
+    [mutate, url],
   );
 
   return {
@@ -89,12 +73,10 @@ export function useSwapRoom(conversationId: string, swapRequestId: string | null
     removeGoal: (goalId: string) =>
       change("PATCH", { kind: "goal", goalId, remove: true }, (current) => ({ ...current, goals: current.goals.filter((goal) => goal.id !== goalId) })),
     proposeMeeting: (meeting: NewMeeting) => change("POST", { kind: "meeting", ...meeting }),
-    answerMeeting: (meetingId: string, action: "accept" | "decline" | "cancel" | "complete") =>
+    answerMeeting: (meetingId: string, action: keyof typeof MEETING_STATUS) =>
       change("PATCH", { kind: "meeting", meetingId, action }, (current) => ({
         ...current,
-        meetings: current.meetings.map((meeting) =>
-          meeting.id === meetingId ? { ...meeting, status: ({ accept: "confirmed", decline: "declined", cancel: "cancelled", complete: "completed" } as const)[action] } : meeting,
-        ),
+        meetings: current.meetings.map((meeting) => (meeting.id === meetingId ? { ...meeting, status: MEETING_STATUS[action] } : meeting)),
       })),
     saveReview: (stars: number, body: string) => change("POST", { kind: "review", stars, body }),
   };

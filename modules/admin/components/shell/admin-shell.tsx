@@ -99,7 +99,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   const signOut = useCallback(async () => {
-    await createClient().auth.signOut();
+    // "local" ends only this admin-panel session. The member session in other tabs stays.
+    await createClient("admin").auth.signOut({ scope: "local" });
     hardNavigate("/admin");
   }, []);
 

@@ -4,14 +4,13 @@ import { ArrowLeftRight, Check, Clock3, EyeOff, GraduationCap, History, Inbox, M
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
-import { toast } from "sonner";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
 import { Badge, Card, EmptyState, ErrorNote, formatDateTime, PageHeader, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
 import { useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
-import { SWAP_STATUS_LABELS, type SwapBoard, type SwapItem } from "@/modules/peer-to-peer/lib/swaps";
+import { applySwapAction, SWAP_STATUS_LABELS, type SwapAction, type SwapBoard, type SwapItem } from "@/modules/peer-to-peer/lib/swaps";
 import { cn } from "@/lib/utils";
 import { PersonAvatar, TrustLine } from "@/modules/peer-to-peer/components/people/person-bits";
 import { PersonDrawer } from "@/modules/peer-to-peer/components/people/person-drawer";
@@ -28,7 +27,7 @@ const TABS: { id: Tab; label: string; icon: typeof Inbox; empty: string }[] = [
 
 const STATUS_TONES = { pending: "warning", accepted: "success", rejected: "danger", ignored: "neutral", cancelled: "neutral" } as const;
 
-function SwapCard({ item, tab, busy, onAction, onOpenPerson }: { item: SwapItem; tab: Tab; busy: boolean; onAction: (item: SwapItem, action: "accept" | "reject" | "ignore" | "cancel") => void; onOpenPerson: () => void }) {
+function SwapCard({ item, tab, onAction, onOpenPerson }: { item: SwapItem; tab: Tab; onAction: (item: SwapItem, action: SwapAction) => void; onOpenPerson: () => void }) {
   const first = item.person.name.split(" ")[0];
   const when = formatDateTime(item.respondedAt ?? item.createdAt);
   const status =
@@ -79,20 +78,20 @@ function SwapCard({ item, tab, busy, onAction, onOpenPerson }: { item: SwapItem;
           <div className="mt-auto pt-1">
             {tab === "received" && (
               <div className="flex flex-wrap items-center justify-end gap-2">
-                <Button className="mr-auto" disabled={busy} onClick={() => onAction(item, "ignore")} size="sm" title="Hide it without telling them" type="button" variant="ghost"><EyeOff size={14} /> Ignore</Button>
-                <Button disabled={busy} onClick={() => onAction(item, "reject")} size="sm" type="button" variant="outline"><X size={14} /> Decline</Button>
-                <Button disabled={busy} onClick={() => onAction(item, "accept")} size="sm" type="button"><Check size={14} /> Accept</Button>
+                <Button className="mr-auto" onClick={() => onAction(item, "ignore")} size="sm" title="Hide it without telling them" type="button" variant="ghost"><EyeOff size={14} /> Ignore</Button>
+                <Button onClick={() => onAction(item, "reject")} size="sm" type="button" variant="outline"><X size={14} /> Decline</Button>
+                <Button onClick={() => onAction(item, "accept")} size="sm" type="button"><Check size={14} /> Accept</Button>
               </div>
             )}
             {tab === "sent" && (
               <div className="flex items-center justify-between gap-2">
                 <small className="flex items-center gap-1.5 text-xs text-(--text-muted)"><span className="size-1.5 animate-pulse rounded-full bg-(--warning)" /> Not answered yet</small>
-                <Button disabled={busy} onClick={() => onAction(item, "cancel")} size="sm" type="button" variant="outline">Withdraw</Button>
+                <Button onClick={() => onAction(item, "cancel")} size="sm" type="button" variant="outline">Withdraw</Button>
               </div>
             )}
             {tab === "active" && (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Button disabled={busy} onClick={() => onAction(item, "cancel")} size="sm" type="button" variant="ghost">Cancel swap</Button>
+                <Button onClick={() => onAction(item, "cancel")} size="sm" type="button" variant="ghost">Cancel swap</Button>
                 <Button asChild size="sm">
                   <Link href={item.conversationId ? `/messages?room=${item.conversationId}` : "/messages"}><MessagesSquare size={14} /> Open chat</Link>
                 </Button>
@@ -107,30 +106,20 @@ function SwapCard({ item, tab, busy, onAction, onOpenPerson }: { item: SwapItem;
 
 export function SwapsView({ initialTab }: { initialTab?: string }) {
   const load = useCallback(() => appFetch<SwapBoard>("/api/swaps"), []);
-  const { data, setData, error, loading, reload } = useApiData(load, "/api/swaps");
+  const { data, mutate, error, loading } = useApiData(load, "/api/swaps");
   const [tab, setTab] = useState<Tab>(TABS.some((item) => item.id === initialTab) ? (initialTab as Tab) : "received");
-  const [busyId, setBusyId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [personId, setPersonId] = useState<string | null>(null);
 
-  async function run(item: SwapItem, action: "accept" | "reject" | "ignore" | "cancel", reason?: string) {
-    setBusyId(item.id);
-    try {
-      await appFetch(`/api/swaps/${item.id}`, { method: "PATCH", body: { action, reason } });
-      const first = item.person.name.split(" ")[0];
-      const done = { accept: `You and ${first} are now swapping.`, reject: "Request declined.", ignore: "Request ignored.", cancel: item.status === "accepted" ? "Swap cancelled." : "Request withdrawn." };
-      toast.success(done[action]);
-      await reload();
-      if (action === "accept") setTab("active");
-    } catch (actionError) {
-      toast.error(actionError instanceof Error ? actionError.message : "That didn't work. Please try again.");
-      await reload();
-    } finally {
-      setBusyId(null);
-    }
+  async function run(item: SwapItem, action: SwapAction, reason?: string) {
+    const first = item.person.name.split(" ")[0];
+    const done = { accept: `You and ${first} are now swapping.`, reject: "Request declined.", ignore: "Request ignored.", cancel: item.status === "accepted" ? "Swap cancelled." : "Request withdrawn." };
+    if (action === "accept") setTab("active");
+    // The card moves at once. The server's reply (with the new chat) arrives a moment later.
+    await mutate((board) => applySwapAction(board, item, action), () => appFetch(`/api/swaps/${item.id}`, { method: "PATCH", body: { action, reason } }), { success: done[action], reloadAfter: true });
   }
 
-  function handleAction(item: SwapItem, action: "accept" | "reject" | "ignore" | "cancel") {
+  function handleAction(item: SwapItem, action: SwapAction) {
     const first = item.person.name.split(" ")[0];
 
     if (action === "cancel") {
@@ -157,8 +146,6 @@ export function SwapsView({ initialTab }: { initialTab?: string }) {
       return;
     }
 
-    // Accept and ignore are quick, so they update the list straight away.
-    setData((current) => current && { ...current, received: current.received.filter((row) => row.id !== item.id) });
     void run(item, action);
   }
 
@@ -213,7 +200,7 @@ export function SwapsView({ initialTab }: { initialTab?: string }) {
         <ul className="grid gap-3 lg:grid-cols-2">
           <AnimatePresence initial={false}>
             {items.map((item) => (
-              <SwapCard busy={busyId === item.id} item={item} key={item.id} onAction={handleAction} onOpenPerson={() => setPersonId(item.person.id)} tab={tab} />
+              <SwapCard item={item} key={item.id} onAction={handleAction} onOpenPerson={() => setPersonId(item.person.id)} tab={tab} />
             ))}
           </AnimatePresence>
         </ul>

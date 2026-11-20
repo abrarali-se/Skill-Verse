@@ -1,5 +1,7 @@
 "use client";
 
+import { ExportMenu } from "@/modules/admin/components/shell/export-menu";
+import { SWAP_COLUMNS } from "@/modules/admin/lib/export-columns";
 import { ArrowLeftRight, Search, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
@@ -63,7 +65,7 @@ export function SwapsAdminView() {
 
   return (
     <>
-      <PageHeader description="Swap requests between members, and the swaps in progress." title="Swap requests" />
+      <PageHeader actions={<ExportMenu allRows={data} columns={SWAP_COLUMNS} dataset="swap-requests" rows={rows} title="Swap requests" />} description="Swap requests between members, and the swaps in progress." title="Swap requests" />
 
       {notice && <div className="mb-4"><AuthAlert message={notice.message} tone={notice.tone} /></div>}
 

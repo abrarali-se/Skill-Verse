@@ -7,12 +7,30 @@ export interface ProfileLink {
   url: string;
 }
 
+/** What a portfolio entry is. Each kind gets its own section on the public page. */
+export const PORTFOLIO_KINDS = [
+  { value: "project", label: "Project", section: "Projects" },
+  { value: "work", label: "Work or internship", section: "Experience" },
+  { value: "certificate", label: "Certificate or course", section: "Certificates" },
+  { value: "award", label: "Award or achievement", section: "Achievements" },
+  { value: "talk", label: "Talk, article or video", section: "Talks and writing" },
+] as const;
+
+export type PortfolioKind = (typeof PORTFOLIO_KINDS)[number]["value"];
+
 export interface PortfolioItem {
   id: string;
+  kind: PortfolioKind;
   title: string;
   url: string;
   description: string;
+  /** When it happened, as the member writes it: "2025", "2024 – now". */
+  year: string;
+  /** Skills or tools used, shown as small chips. */
+  tags: string[];
 }
+
+export const MAX_TAGS = 6;
 
 export interface PortfolioData {
   bannerUrl: string | null;
@@ -42,6 +60,9 @@ export const portfolioSchema = z.object({
         title: z.string().trim().min(1, "Give each project a title.").max(80),
         url: z.union([webUrl, z.literal("")]),
         description: z.string().trim().max(400),
+        kind: z.enum(PORTFOLIO_KINDS.map((kind) => kind.value) as [PortfolioKind, ...PortfolioKind[]]).default("project"),
+        year: z.string().trim().max(20).default(""),
+        tags: z.array(z.string().trim().min(1).max(24)).max(MAX_TAGS, `Up to ${MAX_TAGS} tags per entry.`).default([]),
       }),
     )
     .max(MAX_PROJECTS, `Up to ${MAX_PROJECTS} projects.`),
@@ -102,7 +123,15 @@ export function readPortfolio(value: unknown): PortfolioItem[] {
   return Array.isArray(value)
     ? value
         .filter((item): item is PortfolioItem => typeof item?.title === "string")
-        .map((item) => ({ id: String(item.id ?? item.title), title: item.title, url: typeof item.url === "string" ? item.url : "", description: typeof item.description === "string" ? item.description : "" }))
+        .map((item) => ({
+          id: String(item.id ?? item.title),
+          kind: PORTFOLIO_KINDS.some((kind) => kind.value === item.kind) ? item.kind : "project",
+          title: item.title,
+          url: typeof item.url === "string" ? item.url : "",
+          description: typeof item.description === "string" ? item.description : "",
+          year: typeof item.year === "string" ? item.year : "",
+          tags: Array.isArray(item.tags) ? item.tags.filter((tag): tag is string => typeof tag === "string").slice(0, MAX_TAGS) : [],
+        }))
         .slice(0, MAX_PROJECTS)
     : [];
 }
