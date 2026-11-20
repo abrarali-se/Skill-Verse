@@ -56,16 +56,21 @@ function matrix<T>(job: ExportJob<T>) {
   return job.rows.map((row) => job.columns.map((column) => column.value(row)));
 }
 
-function toCsv<T>(job: ExportJob<T>) {
+/** The CSV text for a job. Exported so its safety rules can be tested. */
+export function csvText<T>(job: Pick<ExportJob<T>, "columns" | "rows">) {
   const cell = (value: ExportValue) => {
     let raw = text(value);
     // Stops spreadsheet apps from running a value as a formula.
     if (/^[=+\-@\t\r]/.test(raw) && typeof value === "string") raw = `'${raw}`;
     return /[",\r\n]/.test(raw) ? `"${raw.replace(/"/g, '""')}"` : raw;
   };
-  const lines = [job.columns.map((column) => cell(column.label)).join(","), ...matrix(job).map((row) => row.map(cell).join(","))];
+  const rows = job.rows.map((row) => job.columns.map((column) => cell(column.value(row))).join(","));
+  return [job.columns.map((column) => cell(column.label)).join(","), ...rows].join("\r\n");
+}
+
+function toCsv<T>(job: ExportJob<T>) {
   // The byte order mark makes Excel read the file as UTF-8.
-  return new Blob([`﻿${lines.join("\r\n")}`], { type: "text/csv;charset=utf-8" });
+  return new Blob([`﻿${csvText(job)}`], { type: "text/csv;charset=utf-8" });
 }
 
 function toJson<T>(job: ExportJob<T>) {

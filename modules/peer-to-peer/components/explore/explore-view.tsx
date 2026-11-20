@@ -189,7 +189,8 @@ export function ExploreView({ initialPersonId }: { initialPersonId?: string }) {
     return result.items;
   }, [params]);
 
-  const { data, error, loading } = useApiData(load, `/api/explore?${params}`);
+  // The key differs from the API url because this page stores only the list, not the whole reply.
+  const { data, error, loading } = useApiData(load, `explore-feed?${params}`);
   const loadCatalog = useCallback(() => appFetch<SkillCatalog>("/api/me/skills/catalog"), []);
   const { data: catalog } = useApiData(loadCatalog, "/api/me/skills/catalog");
 

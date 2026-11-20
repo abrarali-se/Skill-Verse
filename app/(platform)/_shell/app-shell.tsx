@@ -4,7 +4,7 @@ import { Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Brand } from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { LiveUpdates } from "./live-updates";
 import { ReturnToCall } from "./return-to-call";
 import { activeNavItem, NAV_SECTIONS } from "./nav-config";
 import { NotificationBell } from "./notification-bell";
+import { prefetchProps, warmUpPages } from "./page-data";
 
 function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
   const active = activeNavItem(pathname);
@@ -59,6 +60,7 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
                       )}
                       href={href}
                       onClick={onNavigate}
+                      {...prefetchProps(href)}
                     >
                       {current && (
                         <motion.span
@@ -100,6 +102,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const title = activeNavItem(pathname)?.label ?? "Skill-Verse";
   const fullBleed = pathname.startsWith("/messages");
+  const firstPath = useRef(pathname);
+
+  // Once the app is idle, load the common pages' data so they open without a skeleton.
+  useEffect(() => warmUpPages(firstPath.current), []);
 
   return (
     <ChatInboxProvider>

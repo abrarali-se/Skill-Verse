@@ -71,11 +71,11 @@ export default async function PublicPortfolioPage({ params }: Props) {
         {/* Banner and identity */}
         <section className="overflow-hidden rounded-3xl border border-(--line) bg-(--surface)">
           <div className="relative aspect-[4/1] min-h-32 bg-[repeating-linear-gradient(135deg,var(--surface-2)_0_14px,var(--surface-3)_14px_15px)]">
-            {profile.bannerUrl && <Image alt="" className="object-cover" fill priority sizes="(min-width: 1024px) 64rem, 100vw" src={profile.bannerUrl} unoptimized />}
+            {profile.bannerUrl && <Image alt="" className="object-cover" fill priority sizes="(min-width: 1024px) 64rem, 100vw" src={profile.bannerUrl} />}
           </div>
           <div className="flex flex-wrap items-end gap-5 px-6 pb-6 sm:px-8">
             <span className="relative -mt-12 grid size-24 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-(--surface) bg-(--primary-soft) font-heading text-2xl font-bold text-(--on-primary-soft) sm:size-28">
-              {profile.avatarUrl ? <Image alt="" className="object-cover" fill sizes="112px" src={profile.avatarUrl} unoptimized /> : profile.initials}
+              {profile.avatarUrl ? <Image alt="" className="object-cover" fill sizes="112px" src={profile.avatarUrl} /> : profile.initials}
             </span>
             <div className="min-w-0 flex-1 pt-4">
               <h1 className="font-heading text-[clamp(1.9rem,4vw,2.6rem)] leading-tight font-bold tracking-[-0.03em]">{profile.name}</h1>

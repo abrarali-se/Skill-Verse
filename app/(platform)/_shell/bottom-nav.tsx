@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { prefetchProps } from "./page-data";
 import { useChatInbox } from "@/shared/chat/chat-inbox";
 
 const TABS: { href: string; label: string; icon: LucideIcon }[] = [
@@ -43,6 +44,7 @@ export function BottomNav({ pathname, onMore, className }: { pathname: string; o
                   className="relative flex h-13 flex-col items-center justify-center gap-1 rounded-[1.2rem] text-[10.5px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-(--primary-solid)"
                   href={href}
                   onClick={() => setTapped({ href, from: pathname })}
+                  {...prefetchProps(href)}
                 >
                   {current && <motion.span className="absolute inset-0 rounded-[1.2rem] bg-(--primary-solid) shadow-(--shadow-md)" layoutId="tab-highlight" transition={SPRING} />}
                   <motion.span animate={{ y: current ? -1 : 0, scale: current ? 1.08 : 1 }} className="relative" transition={SPRING} whileTap={{ scale: 0.86 }}>

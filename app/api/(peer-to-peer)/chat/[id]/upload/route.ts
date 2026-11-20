@@ -3,7 +3,7 @@ import * as z from "zod";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { roomAccess } from "@/modules/peer-to-peer/server/swap-room";
-import { allowInMemory } from "@/shared/auth/rate-limit";
+import { allowAuthRequest } from "@/shared/auth/rate-limit";
 import { requireUser } from "@/shared/auth/user-auth";
 import { CHAT_IMAGE_TYPES, MAX_CHAT_IMAGE_BYTES } from "@/shared/chat/chat";
 
@@ -31,7 +31,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return NextResponse.json({ error: body.error.issues[0]?.message ?? "That photo can't be sent." }, { status: 400 });
 
-  if (!allowInMemory(`chat-upload:${user.id}`, UPLOADS_PER_MINUTE, 60)) {
+  if (!(await allowAuthRequest(`chat-upload:${user.id}`, UPLOADS_PER_MINUTE, 60))) {
     return NextResponse.json({ error: "You're sending photos too quickly. Please wait a moment." }, { status: 429 });
   }
 

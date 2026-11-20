@@ -7,165 +7,46 @@ import {
   Keyboard,
   LayoutGrid,
   Loader2,
-  MessageSquare,
   Mic,
   MicOff,
   Minimize,
   MonitorUp,
   MonitorX,
   MoreVertical,
-  NotebookPen,
   PenLine,
   PhoneOff,
   RefreshCw,
-  Send,
   Settings2,
   SmilePlus,
-  Target,
   UserRound,
-  Users,
   Video,
   VideoOff,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Modal } from "@/components/app-ui/modal";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { appFetch } from "@/lib/app-api";
 import { cn } from "@/lib/utils";
 import { useAppUser } from "@/shared/auth/app-user-context";
 import { clearActiveCall, saveActiveCall } from "./active-call";
 import { CallButton, formatClock } from "./call-parts";
+import { CallDeviceSettings, clockTime, LEAVE_FALLBACK_MS, MenuItem, PANELS, Popover, REACTIONS, SHORTCUTS, useClock, type CallPanel } from "./call-room-controls";
+import { CallAgendaPanel, CallChatPanel, CallNotesPanel, CallPeoplePanel, type CallPerson } from "./call-side-panels";
 import { CallWhiteboard } from "./call-whiteboard";
 import type { CallSetup, SessionGoal } from "./types";
-import { useJitsi, type ChatLine, type JitsiCall, type JitsiDevices } from "./use-jitsi";
+import { useCallShortcuts } from "./use-call-shortcuts";
+import { useJitsi, type ChatLine } from "./use-jitsi";
 import { useSharedBoard } from "./use-shared-board";
 
 export interface CallSummary {
   durationMs: number;
   goals: SessionGoal[];
   notes: string;
-}
-
-type Panel = "chat" | "agenda" | "notes" | "people";
-
-const REACTIONS = ["👍", "👏", "❤️", "😂", "🎉", "🤔"];
-const PANELS: { id: Panel; label: string; icon: LucideIcon; key: string }[] = [
-  { id: "chat", label: "Chat", icon: MessageSquare, key: "C" },
-  { id: "agenda", label: "Agenda", icon: Target, key: "A" },
-  { id: "notes", label: "Notes", icon: NotebookPen, key: "N" },
-  { id: "people", label: "People", icon: Users, key: "P" },
-];
-const SHORTCUTS = [
-  ["M", "Mute or unmute"],
-  ["V", "Camera on or off"],
-  ["S", "Share your screen"],
-  ["H", "Raise or lower your hand"],
-  ["W", "Whiteboard"],
-  ["T", "Tile view"],
-  ["C", "Chat"],
-  ["A", "Agenda"],
-  ["N", "Notes"],
-  ["P", "People"],
-  ["F", "Full screen"],
-  ["?", "These shortcuts"],
-  ["Esc", "Close a panel"],
-];
-/** If Jitsi doesn't confirm the hang-up, the call screen closes anyway after this long. */
-const LEAVE_FALLBACK_MS = 2500;
-
-const clockTime = (time: number) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(time));
-
-function useClock() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-  return now;
-}
-
-/** A small menu that opens above a control. */
-function Popover({ open, onClose, children, className }: { open: boolean; onClose: () => void; children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent) => !ref.current?.parentElement?.contains(event.target as Node) && onClose();
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open, onClose]);
-  return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          className={cn("absolute bottom-[calc(100%+10px)] z-40 rounded-2xl border border-(--call-line) bg-(--call-surface) p-1.5 shadow-(--shadow-lg)", className)}
-          exit={{ opacity: 0, y: 6, scale: 0.97 }}
-          initial={{ opacity: 0, y: 6, scale: 0.97 }}
-          ref={ref}
-          transition={{ duration: 0.14 }}
-        >
-          {children}
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
-
-function MenuItem({ icon: Icon, label, onClick, hint, active }: { icon: LucideIcon; label: string; onClick: () => void; hint?: string; active?: boolean }) {
-  return (
-    <button className={cn("flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors duration-150 hover:bg-(--call-surface-2)", active && "text-(--primary-text)")} onClick={onClick} type="button">
-      <Icon size={17} /> <span className="flex-1">{label}</span>
-      {hint && <kbd className="rounded bg-(--call-surface-2) px-1.5 text-[11px] text-(--call-muted)">{hint}</kbd>}
-    </button>
-  );
-}
-
-/** Camera, microphone and speaker for the running call, read from and set through Jitsi. */
-function CallDeviceSettings({ call }: { call: JitsiCall }) {
-  const [devices, setDevices] = useState<{ available: JitsiDevices; current: Record<string, { deviceId: string } | undefined> } | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    void call.getDevices().then((result) => !cancelled && result && setDevices(result));
-    return () => {
-      cancelled = true;
-    };
-    // Read once when the settings open.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  if (!devices) return <p className="flex items-center gap-2 text-sm text-(--text-muted)"><Loader2 className="animate-spin" size={15} /> Reading your devices</p>;
-
-  const field = (kind: keyof JitsiDevices, label: string) => {
-    const options = devices.available[kind] ?? [];
-    return (
-      <div className="grid gap-1.5" key={kind}>
-        <Label className="text-[13px] font-semibold" htmlFor={`jitsi-${kind}`}>{label}</Label>
-        <select
-          className="h-10 w-full rounded-lg border border-(--line-strong) bg-(--surface) px-3 text-sm outline-none focus-visible:border-(--primary-solid) focus-visible:ring-4 focus-visible:ring-(--glow) disabled:opacity-60"
-          defaultValue={devices.current[kind]?.deviceId ?? ""}
-          disabled={!options.length}
-          id={`jitsi-${kind}`}
-          onChange={(event) => {
-            const device = options.find((item) => item.deviceId === event.target.value);
-            if (device) call.setDevice(kind, device);
-          }}
-        >
-          {!options.length && <option value="">Not available in this browser</option>}
-          {options.map((device, index) => <option key={device.deviceId || index} value={device.deviceId}>{device.label || `${label} ${index + 1}`}</option>)}
-        </select>
-      </div>
-    );
-  };
-
-  return <div className="grid gap-4">{field("videoInput", "Camera")}{field("audioInput", "Microphone")}{field("audioOutput", "Speaker")}</div>;
 }
 
 interface RoomProps {
@@ -189,21 +70,19 @@ export function CallRoom({ callId, setup, userName, avatarUrl, startAudioMuted, 
   const me = useAppUser();
   const now = useClock();
   const [joinedAt] = useState(() => Date.now());
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [panel, setPanel] = useState<CallPanel | null>(null);
   const [board, setBoard] = useState(false);
   const [floating, setFloating] = useState<{ id: number; emoji: string; left: number }[]>([]);
   const [menu, setMenu] = useState<"reactions" | "more" | null>(null);
   const [dialog, setDialog] = useState<"settings" | "shortcuts" | "leave" | null>(null);
   const [chat, setChat] = useState<ChatLine[]>([]);
   const [unread, setUnread] = useState(0);
-  const [draft, setDraft] = useState("");
   const [goals, setGoals] = useState(session.goals);
   const [notes, setNotes] = useState(session.note);
   const [fullscreen, setFullscreen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
-  const chatEnd = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<Panel | null>(null);
+  const panelRef = useRef<CallPanel | null>(null);
   const summaryRef = useRef<CallSummary>({ durationMs: 0, goals, notes });
   const leftRef = useRef(false);
   const partnerFirst = session.partner.name.split(" ")[0];
@@ -267,10 +146,6 @@ export function CallRoom({ callId, setup, userName, avatarUrl, startAudioMuted, 
     },
   });
 
-  useEffect(() => {
-    chatEnd.current?.scrollIntoView({ block: "end" });
-  }, [chat, panel]);
-
   // Remember the call in this tab, so leaving the screen by accident offers a way back.
   useEffect(() => {
     if (call.status !== "joined" || leftRef.current) return;
@@ -311,7 +186,7 @@ export function CallRoom({ callId, setup, userName, avatarUrl, startAudioMuted, 
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
-  const openPanel = useCallback((next: Panel) => {
+  const openPanel = useCallback((next: CallPanel) => {
     setPanel((current) => (current === next ? null : next));
     if (next === "chat") setUnread(0);
   }, []);
@@ -328,41 +203,7 @@ export function CallRoom({ callId, setup, userName, avatarUrl, startAudioMuted, 
     window.setTimeout(finish, LEAVE_FALLBACK_MS);
   }, [call, finish]);
 
-  // Keyboard shortcuts, except while typing. Keys pressed inside the video frame stay with Jitsi.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest("input, textarea, select, [contenteditable]") || event.ctrlKey || event.metaKey || event.altKey) return;
-      const key = event.key.toLowerCase();
-      if (key === "m") call.toggleAudio();
-      else if (key === "v") call.toggleVideo();
-      else if (key === "s") call.toggleShare();
-      else if (key === "h") call.toggleHand();
-      else if (key === "t") call.toggleTileView();
-      else if (key === "w") setBoard((value) => !value);
-      else if (key === "f") toggleFullscreen();
-      else if (key === "c") openPanel("chat");
-      else if (key === "a") openPanel("agenda");
-      else if (key === "n") openPanel("notes");
-      else if (key === "p") openPanel("people");
-      else if (event.key === "?") setDialog("shortcuts");
-      else if (event.key === "Escape") {
-        setMenu(null);
-        setPanel(null);
-      } else return;
-      event.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [call, toggleFullscreen, openPanel]);
-
-  function sendChat(event: FormEvent) {
-    event.preventDefault();
-    const text = draft.trim();
-    if (!text) return;
-    call.sendChat(text);
-    setDraft("");
-  }
+  useCallShortcuts({ call, toggleFullscreen, openPanel, toggleBoard: () => setBoard((value) => !value), showShortcuts: () => setDialog("shortcuts"), closeAll: () => { setMenu(null); setPanel(null); } });
 
   /** Ticks a goal in the swap plan, so it's saved for both of you. */
   async function toggleGoal(goal: SessionGoal) {
@@ -379,9 +220,8 @@ export function CallRoom({ callId, setup, userName, avatarUrl, startAudioMuted, 
   const elapsed = now - joinedAt;
   const scheduledEnd = session.startsAt && session.minutes ? Date.parse(session.startsAt) + session.minutes * 60_000 : null;
   const remaining = scheduledEnd ? scheduledEnd - now : null;
-  const goalsDone = goals.filter((goal) => goal.done).length;
   const alone = call.status === "joined" && call.participants.length === 0;
-  const people = [
+  const people: CallPerson[] = [
     { id: call.localId || "me", name: `${userName} (you)`, handRaised: call.handRaised, muted: call.audioMuted, cameraOff: call.videoMuted, role: session.youTeach === null ? "In the call" : session.youTeach ? "Teaching" : "Learning" },
     ...call.participants.map((person) => ({ ...person, muted: null as boolean | null, cameraOff: null as boolean | null, role: session.youTeach === null ? "In the call" : session.youTeach ? "Learning" : "Teaching" })),
   ];
@@ -480,77 +320,10 @@ export function CallRoom({ callId, setup, userName, avatarUrl, startAudioMuted, 
                 <button aria-label="Close panel" className="grid size-9 place-items-center rounded-lg text-(--call-muted) hover:bg-(--call-surface-2) hover:text-(--call-text)" onClick={() => setPanel(null)} type="button"><X size={17} /></button>
               </div>
 
-              {panel === "chat" && (
-                <>
-                  <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
-                    <p className="rounded-lg bg-(--call-surface-2) p-2 text-center text-xs text-(--call-muted)">Messages here last for this call only. Use the swap chat for anything to keep.</p>
-                    {chat.map((line) => (
-                      <div className={cn("flex flex-col", line.mine ? "items-end" : "items-start")} key={line.id}>
-                        <span className="mb-0.5 text-[11px] text-(--call-muted)">{line.mine ? "You" : line.name} · {clockTime(line.at)}</span>
-                        <p className={cn("max-w-[85%] rounded-2xl px-3 py-1.5 text-sm wrap-anywhere", line.mine ? "rounded-br-sm bg-(--primary-solid) text-(--on-primary)" : "rounded-bl-sm bg-(--call-surface-2)")}>{line.text}</p>
-                      </div>
-                    ))}
-                    <div ref={chatEnd} />
-                  </div>
-                  <form className="flex shrink-0 gap-2 border-t border-(--call-line) p-2.5" onSubmit={sendChat}>
-                    <input aria-label="Message" className="h-10 min-w-0 flex-1 rounded-full border border-(--call-line) bg-(--call-bg) px-4 text-sm outline-none placeholder:text-(--call-muted) focus:border-(--primary-solid)" disabled={call.status !== "joined"} maxLength={500} onChange={(event) => setDraft(event.target.value)} placeholder={`Message ${partnerFirst}`} value={draft} />
-                    <button aria-label="Send" className="grid size-10 shrink-0 place-items-center rounded-full bg-(--primary-solid) text-(--on-primary) disabled:opacity-40" disabled={!draft.trim() || call.status !== "joined"} type="submit"><Send size={16} /></button>
-                  </form>
-                </>
-              )}
-
-              {panel === "agenda" && (
-                <div className="min-h-0 flex-1 overflow-y-auto p-4">
-                  {scheduledEnd && session.minutes && (
-                    <div className="mb-4">
-                      <div className="mb-1.5 flex justify-between text-[13px]"><span className="font-semibold">Booked time used</span><span className="text-(--call-muted) tabular-nums">{Math.min(100, Math.max(0, Math.round(((now - (scheduledEnd - session.minutes * 60_000)) / (session.minutes * 60_000)) * 100)))}%</span></div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-(--call-surface-2)"><span className="block h-full rounded-full bg-(--primary-solid) transition-[width] duration-1000" style={{ width: `${Math.min(100, Math.max(0, ((now - (scheduledEnd - session.minutes * 60_000)) / (session.minutes * 60_000)) * 100))}%` }} /></div>
-                    </div>
-                  )}
-                  <p className="mb-2 flex justify-between text-[13px] font-semibold"><span>Goals</span><span className="text-(--call-muted) tabular-nums">{goalsDone}/{goals.length}</span></p>
-                  {goals.length ? (
-                    <ul className="grid gap-1">
-                      {goals.map((goal) => (
-                        <li key={goal.id}>
-                          <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 text-sm hover:bg-(--call-surface-2)">
-                            <input checked={goal.done} className="size-4 accent-(--primary-solid)" onChange={() => void toggleGoal(goal)} type="checkbox" />
-                            <span className={cn(goal.done && "text-(--call-muted) line-through")}>{goal.title}</span>
-                          </label>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-(--call-muted)">No goals yet. Add them in the swap chat&apos;s plan.</p>
-                  )}
-                  <p className="mt-3 text-xs text-(--call-muted)">Ticking a goal saves it to your swap plan for both of you.</p>
-                </div>
-              )}
-
-              {panel === "notes" && (
-                <div className="flex min-h-0 flex-1 flex-col gap-2 p-3">
-                  <textarea aria-label="Your notes" className="min-h-0 flex-1 resize-none rounded-xl border border-(--call-line) bg-(--call-bg) p-3 text-sm leading-relaxed outline-none placeholder:text-(--call-muted) focus:border-(--primary-solid)" onChange={(event) => setNotes(event.target.value)} placeholder="Write down what you learn, links, and what to practise next. Only you see these." value={notes} />
-                  <div className="flex gap-2">
-                    <Button className="flex-1" disabled={!notes.trim()} onClick={() => { void navigator.clipboard.writeText(notes).then(() => toast.success("Notes copied.", { position: "top-center" })); }} size="sm" type="button" variant="outline">Copy</Button>
-                    <Button className="flex-1" disabled={!notes.trim()} onClick={() => { const url = URL.createObjectURL(new Blob([notes], { type: "text/plain" })); Object.assign(document.createElement("a"), { href: url, download: "session-notes.txt" }).click(); URL.revokeObjectURL(url); }} size="sm" type="button" variant="outline">Download</Button>
-                  </div>
-                </div>
-              )}
-
-              {panel === "people" && (
-                <div className="min-h-0 flex-1 overflow-y-auto p-3">
-                  <p className="mb-2 px-1 text-xs font-semibold text-(--call-muted)">In this call · {people.length}</p>
-                  {people.map((person) => (
-                    <div className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-(--call-surface-2)" key={person.id}>
-                      <span className={cn("grid size-9 place-items-center rounded-full bg-(--primary-soft) text-xs font-bold text-(--on-primary-soft) ring-2", call.dominantId === person.id ? "ring-(--primary-solid)" : "ring-transparent")}>{person.name.slice(0, 2).toUpperCase()}</span>
-                      <span className="grid min-w-0 flex-1"><strong className="truncate text-sm font-semibold">{person.name}</strong><small className="text-xs text-(--call-muted)">{person.role}</small></span>
-                      {person.handRaised && <Hand className="text-(--warning)" size={15} />}
-                      {person.muted !== null && (person.muted ? <MicOff className="text-(--call-danger)" size={15} /> : <Mic className="text-(--call-muted)" size={15} />)}
-                      {person.cameraOff !== null && (person.cameraOff ? <VideoOff className="text-(--call-muted)" size={15} /> : <Video className="text-(--call-muted)" size={15} />)}
-                    </div>
-                  ))}
-                  {alone && <p className="mt-2 px-1 text-sm text-(--call-muted)">{partnerFirst} hasn&apos;t joined yet.</p>}
-                </div>
-              )}
+              {panel === "chat" && <CallChatPanel canSend={call.status === "joined"} lines={chat} onSend={call.sendChat} partnerFirst={partnerFirst} />}
+              {panel === "agenda" && <CallAgendaPanel goals={goals} minutes={session.minutes ?? null} now={now} onToggle={(goal) => void toggleGoal(goal)} startsAt={session.startsAt ?? null} />}
+              {panel === "notes" && <CallNotesPanel notes={notes} onChange={setNotes} />}
+              {panel === "people" && <CallPeoplePanel alone={alone} partnerFirst={partnerFirst} people={people} speakingId={call.dominantId} />}
             </motion.aside>
           )}
         </AnimatePresence>

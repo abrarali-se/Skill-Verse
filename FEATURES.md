@@ -268,10 +268,20 @@ The full list of what Skill-Verse does today. Keep it updated: add a line when a
 - Admin access checked on the server
 - Row level security on the database
 - Private keys stay on the server
-- Rate limits on reports, requests and sign-in
+- Rate limits on reports, requests and sign-in, shared across servers (database-backed); AI and photo uploads included
 - Safe uploads to own storage folder
 - AI questions and answers are never shown to admins, only usage
 - AI prompt rules against off-topic use and prompt injection
+
+## Speed and code quality
+
+- Pages open with data already there: each page's data is kept for the tab (and survives a reload), loaded early when you hover a menu link, and the common pages load quietly in the background
+- Instant updates: accepting or declining swaps, hiding or removing skills, confirming or cancelling sessions, goals, pins, stars, edits and deletes show at once and are undone if saving fails
+- Fewer waits on each page: the session check with the sign-in server runs at most once a minute per session
+- Chat list and admin chats load in one database query instead of one per chat
+- Photos are resized to the size they're shown at (AVIF/WebP)
+- Large screens split into small files: chat, swap plan panel, sessions, account, dashboard, skill form, video call
+- Automated tests: 126 unit tests (Vitest) and browser tests for every page, sign-in, APIs, skills, a full swap with live chat, and the admin panel (Playwright); see tests/README.md
 
 ## Coming in Part 2
 

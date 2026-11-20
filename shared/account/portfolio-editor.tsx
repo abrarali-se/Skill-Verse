@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useCallback, useRef, useState, type ChangeEvent } from "react";
 import { toast } from "sonner";
 
+import { isLocalImage } from "@/lib/image-src";
 import { Card, CardHeader, ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -116,7 +117,7 @@ function Editor({ initial }: { initial: PortfolioData }) {
           <Label className="text-[13.5px] font-semibold">Banner</Label>
           <div className="group relative aspect-[4/1] overflow-hidden rounded-xl border border-(--line) bg-(--surface-2)">
             {banner ? (
-              <Image alt="Your profile banner" className="object-cover" fill sizes="(min-width: 1024px) 60vw, 100vw" src={banner} unoptimized />
+              <Image alt="Your profile banner" className="object-cover" fill sizes="(min-width: 1024px) 60vw, 100vw" src={banner} unoptimized={isLocalImage(banner)} />
             ) : (
               <div className="grid size-full place-items-center bg-[repeating-linear-gradient(135deg,var(--surface-2)_0_12px,var(--surface-3)_12px_13px)] text-[13px] text-(--text-muted)">A wide image works best, about 1500 × 375.</div>
             )}

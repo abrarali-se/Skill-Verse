@@ -1,7 +1,7 @@
 import { after, NextResponse } from "next/server";
 import * as z from "zod";
 
-import { allowInMemory } from "@/shared/auth/rate-limit";
+import { allowAuthRequest } from "@/shared/auth/rate-limit";
 import { requireUser } from "@/shared/auth/user-auth";
 import { AiError, completeChat } from "@/shared/ai/ai-client";
 import { aiChatContext, toNote, type NoteRow } from "@/modules/peer-to-peer/server/ai-chat";
@@ -22,7 +22,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const body = bodySchema.safeParse(raw);
   if (!id.success || !body.success) return NextResponse.json({ error: "Choose who can see the notes." }, { status: 400 });
 
-  if (!allowInMemory(`ai-notes:${user.id}`, 2, 60)) {
+  if (!(await allowAuthRequest(`ai-notes:${user.id}`, 2, 60))) {
     return NextResponse.json({ error: "Please wait a moment before making notes again." }, { status: 429 });
   }
 

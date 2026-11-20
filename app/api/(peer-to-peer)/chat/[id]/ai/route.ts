@@ -1,7 +1,7 @@
 import { after, NextResponse } from "next/server";
 import * as z from "zod";
 
-import { allowInMemory } from "@/shared/auth/rate-limit";
+import { allowAuthRequest } from "@/shared/auth/rate-limit";
 import { requireUser } from "@/shared/auth/user-auth";
 import { AiError, completeChat } from "@/shared/ai/ai-client";
 import { checkAnswer, screenQuestion } from "@/shared/ai/ai-guard";
@@ -75,7 +75,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const question = stripAiTag(typed);
   if (question.length < 2) return NextResponse.json({ error: "Write a question after @ai." }, { status: 400 });
 
-  if (!allowInMemory(`ai-ask:${user.id}`, ASKS_PER_MINUTE, 60)) {
+  if (!(await allowAuthRequest(`ai-ask:${user.id}`, ASKS_PER_MINUTE, 60))) {
     return NextResponse.json({ error: "You're asking too quickly. Please wait a moment." }, { status: 429 });
   }
 
