@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowLeftRight, Award, BarChart3, CalendarDays, Compass, Languages, Loader2, MessageSquare, Search, ShieldCheck, SlidersHorizontal, Star, Video } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type LucideProps, ArrowLeftRight, Award, BarChart3, CalendarDays, Compass, Languages, Loader2, MessageSquare, Search, ShieldCheck, SlidersHorizontal, Star, Video } from "lucide-react";
+import { createElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Modal } from "@/components/app-ui/modal";
 import { Card, EmptyState, ErrorNote, PageHeader, RowsSkeleton, SegmentedTabs } from "@/components/app-ui/primitives";
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { labelFor, POST_LANGUAGES, SESSION_FORMATS, SESSION_LENGTHS, SKILL_AVAILABILITY, SKILL_LEVELS, type SkillCatalog } from "@/modules/peer-to-peer/lib/skills";
 import { CardItem, ExchangeBox, Facts, LevelMeter, TypeTag } from "@/modules/peer-to-peer/components/cards/card-parts";
 import type { ExploreItem } from "@/modules/peer-to-peer/lib/swaps";
+import { categoryIcon } from "@/modules/peer-to-peer/lib/category-visual";
 import { PersonAvatar, TrustLine } from "@/modules/peer-to-peer/components/people/person-bits";
 import { PersonDrawer } from "@/modules/peer-to-peer/components/people/person-drawer";
 import { RequestModal, type RequestTarget } from "@/modules/peer-to-peer/components/swaps/request-modal";
@@ -41,6 +42,11 @@ function listingFacts(item: ExploreItem, all = false) {
   ];
 }
 
+/** The icon for a skill category, chosen by the words in its name. */
+function CategoryIcon({ category, ...props }: { category: string } & LucideProps) {
+  return createElement(categoryIcon(category), props);
+}
+
 /**
  * One listing as a shop-style tile: a picture-like cover on top, the key facts underneath,
  * and what they want in return standing out the way a price does. Tap it for the details.
@@ -49,31 +55,35 @@ function ExploreTile({ item, onDetails, onRequest }: { item: ExploreItem; onDeta
   const teaching = item.type === "teach";
   const exchange = item.exchange.map((skill) => skill.name);
   const { person } = item;
-  const monogram = item.skill.name.replace(/[^\p{L}\p{N}+#]/gu, "").slice(0, 2) || "?";
 
   return (
     <CardItem>
       <article className="group/tile relative flex h-full flex-col overflow-hidden rounded-2xl border border-(--line) bg-(--surface) shadow-(--shadow-sm) transition duration-300 ease-smooth hover:-translate-y-0.5 hover:shadow-(--shadow-md) active:scale-[0.985]">
         <button aria-label={`Details of ${item.skill.name} by ${person.name}`} className="flex flex-1 flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-(--primary-solid) focus-visible:ring-inset" onClick={onDetails} type="button">
-          {/* Cover: the skill's letters on a soft pattern, coloured by teach or learn. */}
-          <span className={cn("relative block aspect-[5/4] overflow-hidden sm:aspect-[16/10]", teaching ? "bg-(--primary-soft) text-(--on-primary-soft)" : "bg-(--info-soft) text-(--info)")}>
+          {/* Cover, like a small poster: the subject's icon, what they do, and the skill's name. */}
+          <span className={cn("relative flex h-[5.75rem] flex-col justify-between overflow-hidden p-2 sm:h-auto sm:aspect-[16/10] sm:p-3", teaching ? "bg-(--primary-soft) text-(--on-primary-soft)" : "bg-(--info-soft) text-(--info)")}>
             <span aria-hidden className="absolute inset-0 bg-[radial-gradient(currentColor_1px,transparent_1px)] bg-size-[14px_14px] opacity-15" />
-            <span aria-hidden className="absolute -right-2 -bottom-5 font-heading text-[5.5rem] leading-none font-extrabold tracking-[-0.06em] opacity-20 transition-transform duration-500 ease-smooth group-hover/tile:-translate-y-1 sm:text-[6.5rem]">
-              {monogram}
+            <CategoryIcon aria-hidden category={item.skill.category} className="absolute -right-3 -bottom-4 size-20 -rotate-12 opacity-15 transition-transform duration-500 ease-smooth group-hover/tile:-translate-y-1 group-hover/tile:-rotate-6 sm:size-28" strokeWidth={1.5} />
+            <span className="relative flex items-start justify-between gap-2">
+              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-(--surface)/85 shadow-(--shadow-sm) backdrop-blur-sm sm:size-10 sm:rounded-xl"><CategoryIcon category={item.skill.category} className="size-3.5 sm:size-[18px]" /></span>
+              <span className="grid size-6 place-items-center rounded-full bg-(--surface)/85 text-(--text) backdrop-blur-sm" title={labelFor(SESSION_FORMATS, item.format)}>
+                {item.format === "chat" ? <MessageSquare size={12} /> : <Video size={12} />}
+              </span>
             </span>
-            <span className="absolute top-2 left-2 max-w-[70%] truncate rounded-full bg-(--surface)/85 px-2 py-0.5 text-[10.5px] font-bold text-(--text) backdrop-blur-sm">{item.skill.category}</span>
-            <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-(--surface)/85 backdrop-blur-sm" title={labelFor(SESSION_FORMATS, item.format)}>
-              {item.format === "chat" ? <MessageSquare size={12} /> : <Video size={12} />}
-            </span>
-            <span className="absolute bottom-2 left-2 rounded-full border-2 border-(--surface)">
-              <PersonAvatar person={person} size="sm" />
+            <span className="relative grid gap-1">
+              <span className="w-fit rounded-full bg-(--surface)/85 px-1.5 py-px text-[9.5px] sm:px-2 sm:py-0.5 sm:text-[10px] font-bold tracking-wide text-(--text) uppercase backdrop-blur-sm">{teaching ? "Teaches" : "Wants to learn"}</span>
+              <strong className="line-clamp-1 font-heading text-[14.5px] leading-tight font-extrabold text-(--text) sm:line-clamp-2 sm:text-[17px]">{item.skill.name}</strong>
             </span>
           </span>
 
-          <span className="flex flex-1 flex-col gap-1 p-2.5 sm:p-3">
-            <span className={cn("text-[10.5px] font-bold tracking-wide uppercase", teaching ? "text-(--primary-text)" : "text-(--info)")}>{teaching ? "Teaches" : "Wants to learn"}</span>
-            <strong className="line-clamp-2 font-heading text-[14.5px] leading-snug font-bold sm:text-[15.5px]">{item.skill.name}</strong>
-            <span className="truncate text-[12px] text-(--text-muted)">{person.name}</span>
+          <span className="flex flex-1 flex-col gap-1 px-2.5 pt-2 pb-1.5 sm:p-3">
+            <span className="flex min-w-0 items-center gap-2">
+              <PersonAvatar person={person} size="sm" />
+              <span className="grid min-w-0">
+                <span className="truncate text-[13px] font-semibold">{person.name}</span>
+                <span className="truncate text-[11px] text-(--text-subtle)">{item.skill.category}</span>
+              </span>
+            </span>
             <span className="flex items-center gap-2 text-[11.5px] text-(--text-muted)">
               {person.sessions > 0 ? (
                 <span className="inline-flex items-center gap-0.5"><Star className="fill-current text-(--warning)" size={11} /> <strong className="text-(--text)">{person.rating.toFixed(1)}</strong> ({person.sessions})</span>
@@ -82,12 +92,12 @@ function ExploreTile({ item, onDetails, onRequest }: { item: ExploreItem; onDeta
               )}
               <span className="inline-flex items-center gap-0.5" title="Trust Score"><ShieldCheck size={11} /> {person.trust}</span>
             </span>
-            <span className="mt-auto pt-1.5"><LevelMeter level={item.skill.level} /></span>
+            <span className="mt-auto pt-1 text-[12px] sm:pt-1.5 sm:text-[13px]"><LevelMeter level={item.skill.level} /></span>
           </span>
         </button>
 
         {/* What they want back is the "price" of the swap, so it stands out at the bottom. */}
-        <div className="flex items-center gap-2 border-t border-(--line) py-2 pr-2 pl-2.5 sm:pl-3">
+        <div className="flex items-center gap-2 border-t border-(--line) py-1.5 pr-1.5 pl-2.5 sm:py-2 sm:pr-2 sm:pl-3">
           <span className="grid min-w-0 flex-1">
             <small className="text-[10.5px] text-(--text-subtle)">{teaching ? "In return" : "Offers"}</small>
             <span className="truncate text-[12.5px] font-bold text-(--primary-text)">{exchange.length ? exchange.join(", ") : "Open to offers"}</span>
@@ -179,7 +189,8 @@ export function ExploreView({ initialPersonId }: { initialPersonId?: string }) {
     return result.items;
   }, [params]);
 
-  const { data, error, loading } = useApiData(load, `/api/explore?${params}`);
+  // The key differs from the API url because this page stores only the list, not the whole reply.
+  const { data, error, loading } = useApiData(load, `explore-feed?${params}`);
   const loadCatalog = useCallback(() => appFetch<SkillCatalog>("/api/me/skills/catalog"), []);
   const { data: catalog } = useApiData(loadCatalog, "/api/me/skills/catalog");
 

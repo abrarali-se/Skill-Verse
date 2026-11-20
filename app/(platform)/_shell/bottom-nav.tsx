@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { prefetchProps } from "./page-data";
 import { useChatInbox } from "@/shared/chat/chat-inbox";
 
 const TABS: { href: string; label: string; icon: LucideIcon }[] = [
@@ -29,8 +30,9 @@ export function BottomNav({ pathname, onMore, className }: { pathname: string; o
   const fromAddress = TABS.find((tab) => pathname === tab.href || pathname.startsWith(`${tab.href}/`))?.href ?? null;
   const active = tapped && tapped.from === pathname ? tapped.href : fromAddress;
 
+  // Its own GPU layer, pinned to the bottom edge, so it stays put while the browser bar hides and shows on scroll.
   return (
-    <nav aria-label="Main" className={cn("fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden", className)}>
+    <nav aria-label="Main" className={cn("fixed inset-x-0 bottom-0 z-40 translate-z-0 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] will-change-transform backface-hidden lg:hidden", className)}>
       <LayoutGroup id="bottom-nav">
         <ul className="mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[1.6rem] border border-(--line) bg-(--surface-glass) p-1.5 shadow-(--shadow-lg) backdrop-blur-xl">
           {TABS.map(({ href, label, icon: Icon }) => {
@@ -42,6 +44,7 @@ export function BottomNav({ pathname, onMore, className }: { pathname: string; o
                   className="relative flex h-13 flex-col items-center justify-center gap-1 rounded-[1.2rem] text-[10.5px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-(--primary-solid)"
                   href={href}
                   onClick={() => setTapped({ href, from: pathname })}
+                  {...prefetchProps(href)}
                 >
                   {current && <motion.span className="absolute inset-0 rounded-[1.2rem] bg-(--primary-solid) shadow-(--shadow-md)" layoutId="tab-highlight" transition={SPRING} />}
                   <motion.span animate={{ y: current ? -1 : 0, scale: current ? 1.08 : 1 }} className="relative" transition={SPRING} whileTap={{ scale: 0.86 }}>

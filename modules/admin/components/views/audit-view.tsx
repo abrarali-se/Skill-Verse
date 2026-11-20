@@ -1,5 +1,7 @@
 "use client";
 
+import { ExportMenu } from "@/modules/admin/components/shell/export-menu";
+import { AUDIT_COLUMNS } from "@/modules/admin/lib/export-columns";
 import { ScrollText, Search } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
@@ -32,7 +34,7 @@ export function AuditView() {
 
   return (
     <>
-      <PageHeader description="Every action administrators have taken. Entries can't be edited." title="Audit log" />
+      <PageHeader actions={<ExportMenu allRows={data} columns={AUDIT_COLUMNS} dataset="audit-log" label="Export log" rows={rows} title="Audit log" />} description="Every action administrators have taken. Entries can't be edited." title="Audit log" />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <SegmentedTabs id="audit" label="Log category" onChange={setTab} tabs={TABS} value={tab} />

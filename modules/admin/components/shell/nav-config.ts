@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   ScrollText,
   ShieldCheck,
+  Sparkles,
   UserCog,
   Users,
   type LucideIcon,
@@ -46,6 +47,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: "/admin/peer/swaps", label: "Swap requests", icon: ArrowLeftRight },
       { href: "/admin/peer/sessions", label: "Swap sessions", icon: CalendarClock },
       { href: "/admin/peer/catalog", label: "Skill catalog", icon: Library },
+      { href: "/admin/ai", label: "AI assistant", icon: Sparkles },
     ],
   },
   {

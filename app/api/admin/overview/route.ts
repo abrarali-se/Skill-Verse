@@ -14,7 +14,7 @@ export async function GET() {
   const service = createAdminClient();
   const count = (table: string) => service.from(table).select("id", { count: "exact", head: true });
 
-  const [auth, suspended, admins, offers, sessions, reports, recent] = await Promise.all([
+  const [auth, suspended, admins, offers, sessions, reports, recent, requests, upcoming] = await Promise.all([
     service.auth.admin.listUsers({ page: 1, perPage: 1000 }),
     count("profiles").eq("is_banned", true),
     count("profiles").eq("role", "admin"),
@@ -22,6 +22,9 @@ export async function GET() {
     service.from("swap_requests").select("id", { count: "exact", head: true }).eq("status", "accepted"),
     count("reports").in("status", ["pending", "reviewing"]),
     getAuditRows({ limit: 6 }).catch(() => []),
+    // Before the help-requests table exists this is an error, and counts as none.
+    service.from("support_requests").select("id", { count: "exact", head: true }).neq("status", "closed"),
+    service.from("swap_meetings").select("id", { count: "exact", head: true }).eq("status", "confirmed").gte("starts_at", new Date().toISOString()),
   ]);
 
   if (auth.error) {
@@ -57,6 +60,8 @@ export async function GET() {
         offers: offers.count ?? 0,
         sessions: sessions.count ?? 0,
         reports: reports.count ?? 0,
+        requests: requests.count ?? 0,
+        upcomingSessions: upcoming.count ?? 0,
       },
       signups: days,
       recent,

@@ -1,16 +1,18 @@
 "use client";
 
-import { AlertTriangle, ArrowLeft, Loader2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Loader2, MonitorSmartphone } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { appFetch } from "@/lib/app-api";
 import { useAppUser } from "@/shared/auth/app-user-context";
+import { clearActiveCall, readActiveCall } from "./active-call";
 import { CallFeedback } from "./call-feedback";
 import { CallLobby } from "./call-lobby";
 import { CallRoom, type CallSummary } from "./call-room";
 import type { CallSetup } from "./types";
+import { useCallPresence } from "./use-call-presence";
 import { useLocalMedia } from "./use-local-media";
 
 const MIRROR_KEY = "sv-call-mirror";
@@ -24,7 +26,7 @@ function readMirror() {
 }
 
 /** The lobby only checks your camera. It's released before joining, so Jitsi can use it. */
-function Lobby({ setup, onJoin }: { setup: CallSetup; onJoin: (choice: { audioMuted: boolean; videoMuted: boolean; audioLabel?: string; videoLabel?: string }) => void }) {
+function Lobby({ setup, onJoin, partnerHere, otherDevice }: { setup: CallSetup; onJoin: (choice: { audioMuted: boolean; videoMuted: boolean; audioLabel?: string; videoLabel?: string }) => void; partnerHere: boolean; otherDevice: boolean }) {
   const user = useAppUser();
   const media = useLocalMedia();
   const [mirror, setMirrorState] = useState(() => (typeof window === "undefined" ? true : readMirror()));
@@ -52,21 +54,30 @@ function Lobby({ setup, onJoin }: { setup: CallSetup; onJoin: (choice: { audioMu
     onJoin(choice);
   }
 
-  return <CallLobby media={media} mirror={mirror} onJoin={join} onMirror={setMirror} session={setup.session} userInitials={user.initials} userName={user.name} />;
+  return <CallLobby media={media} mirror={mirror} onJoin={join} onMirror={setMirror} otherDevice={otherDevice} partnerHere={partnerHere} session={setup.session} userInitials={user.initials} userName={user.name} />;
 }
 
 /**
  * A whole call: the lobby to check your camera, the Jitsi call, then feedback.
  * The server decides who may join, and hands out the private room and a signed pass.
  */
-export function CallExperience({ callId }: { callId: string }) {
+export function CallExperience({ callId, resume = false }: { callId: string; resume?: boolean }) {
   const user = useAppUser();
   const [setup, setSetup] = useState<CallSetup | null>(null);
   const [error, setError] = useState("");
-  const [stage, setStage] = useState<"lobby" | "call" | "ended">("lobby");
-  const [choice, setChoice] = useState({ audioMuted: false, videoMuted: false } as { audioMuted: boolean; videoMuted: boolean; audioLabel?: string; videoLabel?: string });
+  // "Return to call" skips the lobby and rejoins with the same mic and camera settings.
+  const [resumed] = useState(() => (resume && typeof window !== "undefined" ? readActiveCall() : null));
+  const [stage, setStage] = useState<"lobby" | "call" | "ended" | "moved">(() => (resumed?.callId === callId ? "call" : "lobby"));
+  const [choice, setChoice] = useState({ audioMuted: resumed?.audioMuted ?? false, videoMuted: resumed?.videoMuted ?? false } as { audioMuted: boolean; videoMuted: boolean; audioLabel?: string; videoLabel?: string });
   const [summary, setSummary] = useState<CallSummary | null>(null);
   const [joinCount, setJoinCount] = useState(0);
+
+  // One device per person: joining on a second device moves the call there.
+  const onMoved = useCallback(() => {
+    clearActiveCall();
+    setStage("moved");
+  }, []);
+  const presence = useCallPresence({ room: setup?.roomName ?? null, userId: user.id, inCall: stage === "call", onReplaced: onMoved });
 
   const load = useCallback(async () => {
     try {
@@ -103,6 +114,33 @@ export function CallExperience({ callId }: { callId: string }) {
     );
   }
 
+  if (stage === "moved") {
+    return (
+      <div className="grid min-h-svh place-items-center bg-(--call-bg) p-6 text-(--call-text)">
+        <div className="grid max-w-sm justify-items-center gap-4 text-center">
+          <span className="grid size-14 place-items-center rounded-full bg-(--call-surface)"><MonitorSmartphone size={26} /></span>
+          <h1 className="font-heading text-xl font-extrabold">You joined from another device</h1>
+          <p className="text-sm text-(--call-muted)">The call moved to your other device, so it ended here. Each person can be in a call on one device at a time.</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button
+              onClick={() => {
+                presence.takeOver();
+                void load().then(() => {
+                  setJoinCount((value) => value + 1);
+                  setStage("call");
+                });
+              }}
+              type="button"
+            >
+              Continue here
+            </Button>
+            <Button asChild className="border-(--call-line) bg-transparent text-(--call-text)" variant="outline"><Link href={`/messages?room=${setup.session.conversationId}`}>Back to chat</Link></Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (stage === "ended" && summary) {
     return (
       <CallFeedback
@@ -124,6 +162,7 @@ export function CallExperience({ callId }: { callId: string }) {
       <CallRoom
         audioInputLabel={choice.audioLabel}
         avatarUrl={user.avatarUrl}
+        callId={callId}
         key={joinCount}
         onLeave={(result) => {
           setSummary(result);
@@ -141,9 +180,12 @@ export function CallExperience({ callId }: { callId: string }) {
   return (
     <Lobby
       onJoin={(picked) => {
+        if (presence.otherDevice) presence.takeOver();
         setChoice(picked);
         setStage("call");
       }}
+      otherDevice={presence.otherDevice}
+      partnerHere={presence.partnerHere}
       setup={setup}
     />
   );

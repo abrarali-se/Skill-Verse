@@ -34,6 +34,16 @@ const contentSecurityPolicy = [
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.56.1"],
   poweredByHeader: false,
+  // Uploaded photos are resized to the size they're shown at, instead of sent full size.
+  images: {
+    formats: ["image/avif", "image/webp"],
+    remotePatterns: [
+      ...(supabaseUrl ? [{ protocol: "https" as const, hostname: new URL(supabaseUrl).hostname, pathname: "/storage/v1/object/public/**" }] : []),
+      { protocol: "https", hostname: "*.ufs.sh" },
+      { protocol: "https", hostname: "utfs.io" },
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
+    ],
+  },
   experimental: {
     // Pages you just visited open from memory for a short while instead of asking the server again.
     staleTimes: { dynamic: 60, static: 300 },

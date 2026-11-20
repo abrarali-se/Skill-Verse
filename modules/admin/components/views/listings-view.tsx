@@ -1,5 +1,7 @@
 "use client";
 
+import { ExportMenu } from "@/modules/admin/components/shell/export-menu";
+import { LISTING_COLUMNS } from "@/modules/admin/lib/export-columns";
 import { BookOpenCheck, EyeOff, GraduationCap, RotateCcw, Search, ShieldAlert, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
@@ -61,7 +63,7 @@ export function ListingsView() {
 
   return (
     <>
-      <PageHeader description="Every member's swap posts. They go live as soon as they're created. Take down anything that breaks the rules." title="Skill listings" />
+      <PageHeader actions={<ExportMenu allRows={data} columns={LISTING_COLUMNS} dataset="skill-listings" rows={rows} title="Skill listings" />} description="Every member's swap posts. They go live as soon as they're created. Take down anything that breaks the rules." title="Skill listings" />
 
       {notice && <div className="mb-4"><AuthAlert message={notice.message} tone={notice.tone} /></div>}
 

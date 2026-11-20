@@ -4,7 +4,7 @@ import { Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Brand } from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
@@ -15,8 +15,10 @@ import { ChatInboxProvider, useChatInbox } from "@/shared/chat/chat-inbox";
 import { ShellChromeContext } from "@/shared/platform/shell-chrome";
 import { GlobalSearch } from "./global-search";
 import { LiveUpdates } from "./live-updates";
+import { ReturnToCall } from "./return-to-call";
 import { activeNavItem, NAV_SECTIONS } from "./nav-config";
 import { NotificationBell } from "./notification-bell";
+import { prefetchProps, warmUpPages } from "./page-data";
 
 function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
   const active = activeNavItem(pathname);
@@ -58,6 +60,7 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
                       )}
                       href={href}
                       onClick={onNavigate}
+                      {...prefetchProps(href)}
                     >
                       {current && (
                         <motion.span
@@ -99,13 +102,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const title = activeNavItem(pathname)?.label ?? "Skill-Verse";
   const fullBleed = pathname.startsWith("/messages");
+  const firstPath = useRef(pathname);
+
+  // Once the app is idle, load the common pages' data so they open without a skeleton.
+  useEffect(() => warmUpPages(firstPath.current), []);
 
   return (
     <ChatInboxProvider>
       <ShellChromeContext value={setImmersive}>
       <div className="relative isolate min-h-svh bg-(--bg) text-(--text)">
         <LiveUpdates />
-        <div aria-hidden="true" className={cn("pointer-events-none fixed inset-0 -z-10", !fullBleed && "lg:left-64")}>
+        <ReturnToCall pathname={pathname} />
+        <div aria-hidden="true" className={cn("pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh", !fullBleed && "lg:left-64")}>
           <div className="absolute inset-0 bg-[radial-gradient(var(--line-strong)_1px,transparent_1px)] bg-size-[28px_28px] opacity-25" />
           <div className="absolute inset-x-0 top-0 h-72 bg-linear-to-b from-(--primary-soft) to-transparent opacity-60 dark:hidden" />
         </div>

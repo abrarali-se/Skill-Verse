@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import Image from "next/image";
 import type { ComponentProps, ReactNode } from "react";
 
+import { isLocalImage } from "@/lib/image-src";
 import { cn } from "@/lib/utils";
 
 export function PageHeader({ title, description, actions }: { title: string; description: string; actions?: ReactNode }) {
@@ -87,7 +88,7 @@ export function Avatar({ url, initials, size = "md" }: { url: string | null; ini
         size === "lg" ? "size-16 text-lg" : size === "sm" ? "size-8 text-[11px]" : "size-9 text-xs",
       )}
     >
-      {url ? <Image alt="" className="object-cover" fill sizes="64px" src={url} unoptimized /> : initials}
+      {url ? <Image alt="" className="object-cover" fill sizes="64px" src={url} unoptimized={isLocalImage(url)} /> : initials}
     </span>
   );
 }

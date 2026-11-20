@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-import { REMEMBER_COOKIE, withSessionLifetime } from '@/lib/supabase/session-cookies'
+import { ADMIN_AUTH_COOKIE, REMEMBER_COOKIE, withSessionLifetime } from '@/lib/supabase/session-cookies'
 
 const PUBLIC_PATHS = new Set([
   '/',
@@ -19,6 +19,24 @@ const PUBLIC_PATHS = new Set([
 ])
 
 const REVOKED_SESSION_CODES = new Set(['session_not_found', 'user_banned', 'user_not_found', 'bad_jwt'])
+
+/**
+ * Asking Supabase whether a session is still valid takes a network trip, so a session
+ * that passed the check is trusted for a minute. Suspensions are also checked on
+ * every API call (see requireUser), so they still apply within seconds.
+ */
+const SESSION_CHECK_TTL_MS = 60_000
+const checkedSessions = new Map<string, number>()
+
+function recentlyChecked(sessionId: string) {
+  const at = checkedSessions.get(sessionId)
+  return at !== undefined && Date.now() - at < SESSION_CHECK_TTL_MS
+}
+
+function rememberChecked(sessionId: string) {
+  if (checkedSessions.size > 5000) checkedSessions.clear()
+  checkedSessions.set(sessionId, Date.now())
+}
 
 export async function updateSession(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith('/auth/')) {
@@ -65,6 +83,27 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims()
   const signedIn = Boolean(data?.claims)
   const pathname = request.nextUrl.pathname
+
+  // The admin panel has its own session (see ADMIN_AUTH_COOKIE). Keep it fresh on admin
+  // pages and admin API calls, without touching the member session.
+  if (pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/api/admin/')) {
+    const adminClient = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+      cookieOptions: { name: ADMIN_AUTH_COOKIE },
+      cookies: {
+        getAll() {
+          return request.cookies.getAll()
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+          const earlier = supabaseResponse.cookies.getAll()
+          supabaseResponse = NextResponse.next({ request })
+          earlier.forEach((cookie) => supabaseResponse.cookies.set(cookie))
+          cookiesToSet.forEach(({ name, value, options }) => supabaseResponse.cookies.set(name, value, withSessionLifetime(options, false)))
+        },
+      },
+    })
+    await adminClient.auth.getClaims()
+  }
   const isApiRoute = pathname.startsWith('/api/')
   // Every admin page checks access itself, and shows the admin sign-in when needed.
   // Public portfolio pages (/u/username) are for anyone with the link.
@@ -84,16 +123,19 @@ export async function updateSession(request: NextRequest) {
     return redirectTo('/login', `?next=${encodeURIComponent(`${pathname}${request.nextUrl.search}`)}`)
   }
 
-  if (signedIn && !isPublicPath && !isApiRoute) {
-    // getClaims only checks the token's signature. Private pages also ask Supabase,
-    // so a suspended user or an ended session loses access straight away.
+  // getClaims only checks the token's signature. Private pages also ask Supabase now and
+  // then, so a session ended on another device loses access. Link prefetches skip it.
+  const sessionId = typeof data?.claims?.session_id === 'string' ? data.claims.session_id : ''
+  const isPrefetch = request.headers.get('next-router-prefetch') === '1'
+  if (signedIn && !isPublicPath && !isApiRoute && !isPrefetch && !recentlyChecked(sessionId)) {
     const { error } = await supabase.auth.getUser()
 
     if (error && REVOKED_SESSION_CODES.has(error.code ?? '')) {
+      checkedSessions.delete(sessionId)
       await supabase.auth.signOut({ scope: 'local' })
       return redirectTo('/login', '?notice=session_ended')
     }
-
+    if (!error && sessionId) rememberChecked(sessionId)
   }
 
   if (signedIn && (pathname === '/' || pathname === '/login' || pathname === '/signup')) {

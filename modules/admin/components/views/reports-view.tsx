@@ -1,5 +1,7 @@
 "use client";
 
+import { ExportMenu } from "@/modules/admin/components/shell/export-menu";
+import { REPORT_COLUMNS } from "@/modules/admin/lib/export-columns";
 import { AlertTriangle, CheckCircle2, Flag, ImageIcon, Lock, MessageSquareWarning, Search, ShieldCheck, Trash2, Unlock, UserRound, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
@@ -236,7 +238,7 @@ export function ReportsView() {
 
   return (
     <>
-      <PageHeader description="Reports from members about people and chats. Oldest open reports come first." title="Reports" />
+      <PageHeader actions={<ExportMenu allRows={data} columns={REPORT_COLUMNS} dataset="reports" rows={rows} title="Reports" />} description="Reports from members about people and chats. Oldest open reports come first." title="Reports" />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <SegmentedTabs id="admin-reports" label="Report status" onChange={setTab} tabs={TABS} value={tab} />

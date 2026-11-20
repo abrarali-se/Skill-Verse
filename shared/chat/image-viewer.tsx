@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { isLocalImage } from "@/lib/image-src";
 import { Button } from "@/components/ui/button";
 
 export interface ViewerImage {
@@ -115,7 +116,7 @@ function ViewerBody({ images, startId, onClose, onShowInChat }: { images: Viewer
           onClick={(event) => event.stopPropagation()}
           transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
         >
-          <Image alt={image.caption || "Shared photo"} className="object-contain" fill sizes="100vw" src={image.url} unoptimized />
+          <Image alt={image.caption || "Shared photo"} className="object-contain" fill sizes="100vw" src={image.url} unoptimized={isLocalImage(image.url)} />
         </motion.div>
 
         {index > 0 && (

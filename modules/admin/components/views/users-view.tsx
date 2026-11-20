@@ -1,6 +1,8 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Download, Eye, Search, Users } from "lucide-react";
+import { ExportMenu } from "@/modules/admin/components/shell/export-menu";
+import { USER_COLUMNS } from "@/modules/admin/lib/export-columns";
+import { ChevronLeft, ChevronRight, Eye, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 
@@ -13,26 +15,6 @@ import { UserQuickView } from "./user-quick-view";
 import type { User } from "@/modules/admin/components/types";
 
 const PAGE_SIZE = 10;
-
-/** Stops a spreadsheet from running a value as a formula. */
-function csvCell(value: string | number) {
-  const text = String(value);
-  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return `"${safe.replaceAll('"', '""')}"`;
-}
-
-function downloadCsv(users: User[]) {
-  const header = ["Name", "Email", "Role", "Status", "Verified", "Profile %", "Trust", "Joined", "Last sign-in"];
-  const rows = users.map((user) => [user.name, user.email, user.role, user.status, user.verified ? "Yes" : "No", user.profileCompletion, user.trust, user.joined, user.activity]);
-  const csv = [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-
-  link.href = url;
-  link.download = "skill-verse-users.csv";
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 export function UsersView() {
   const load = useCallback(() => adminFetch<User[]>("/api/admin/users"), []);
@@ -64,9 +46,7 @@ export function UsersView() {
     <>
       <PageHeader
         actions={
-          <Button disabled={filtered.length === 0} onClick={() => downloadCsv(filtered)} type="button" variant="outline">
-            <Download size={16} /> Export CSV
-          </Button>
+          <ExportMenu allRows={data} columns={USER_COLUMNS} dataset="users" rows={data ? filtered : null} title="Users" />
         }
         description={data ? `${data.length} accounts on Skill-Verse.` : "Every account on Skill-Verse."}
         title="Users"

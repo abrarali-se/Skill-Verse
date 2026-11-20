@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useCallback, useRef, useState, type ChangeEvent } from "react";
 import { toast } from "sonner";
 
+import { isLocalImage } from "@/lib/image-src";
 import { Card, CardHeader, ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,8 @@ import { Switch } from "@/components/ui/switch";
 import { useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
 import { cn } from "@/lib/utils";
-import { LINK_LABELS, linkKind, MAX_LINKS, MAX_PROJECTS, normalizeUrl, type PortfolioData, type PortfolioItem, type ProfileLink } from "@/shared/account/portfolio";
+import { Select } from "@/components/app-ui/select";
+import { LINK_LABELS, linkKind, MAX_LINKS, MAX_PROJECTS, MAX_TAGS, normalizeUrl, PORTFOLIO_KINDS, type PortfolioData, type PortfolioItem, type PortfolioKind, type ProfileLink } from "@/shared/account/portfolio";
 import { uploadToStorage } from "@/shared/uploads/storage-upload";
 
 const BANNER_TYPES = ["image/png", "image/jpeg", "image/webp"];
@@ -79,7 +81,9 @@ function Editor({ initial }: { initial: PortfolioData }) {
         const url = normalizeUrl(link.url);
         return { url, label: link.label.trim() || LINK_LABELS[linkKind(url)] };
       });
-      const cleanProjects = projects.filter((item) => item.title.trim()).map((item) => ({ ...item, title: item.title.trim(), url: normalizeUrl(item.url), description: item.description.trim() }));
+      const cleanProjects = projects
+        .filter((item) => item.title.trim())
+        .map((item) => ({ ...item, title: item.title.trim(), url: normalizeUrl(item.url), description: item.description.trim(), year: item.year.trim(), tags: [...new Set(item.tags.map((tag) => tag.trim()).filter(Boolean))].slice(0, MAX_TAGS) }));
       await appFetch("/api/me/portfolio", { method: "PATCH", body: { links: cleanLinks, portfolio: cleanProjects, portfolioPublic: isPublic } });
       setLinks(cleanLinks);
       setProjects(cleanProjects);
@@ -91,6 +95,10 @@ function Editor({ initial }: { initial: PortfolioData }) {
     }
   }
 
+  function change(index: number, patch: Partial<PortfolioItem>) {
+    setProjects((current) => current.map((entry, at) => (at === index ? { ...entry, ...patch } : entry)));
+  }
+
   function copyLink() {
     void navigator.clipboard.writeText(publicUrl).then(() => {
       setCopied(true);
@@ -99,8 +107,8 @@ function Editor({ initial }: { initial: PortfolioData }) {
   }
 
   return (
-    <Card className="mt-4">
-      <CardHeader description="Show your work: a banner, your links and the things you've built." title="Portfolio" />
+    <Card className="mt-4 scroll-mt-24" id="portfolio">
+      <CardHeader description="Show your work: a banner, your links, projects, experience, certificates and achievements. They all appear on your public page." title="Portfolio" />
       <div className="grid gap-6 p-5">
         {saveError && <ErrorNote message={saveError} />}
 
@@ -109,7 +117,7 @@ function Editor({ initial }: { initial: PortfolioData }) {
           <Label className="text-[13.5px] font-semibold">Banner</Label>
           <div className="group relative aspect-[4/1] overflow-hidden rounded-xl border border-(--line) bg-(--surface-2)">
             {banner ? (
-              <Image alt="Your profile banner" className="object-cover" fill sizes="(min-width: 1024px) 60vw, 100vw" src={banner} unoptimized />
+              <Image alt="Your profile banner" className="object-cover" fill sizes="(min-width: 1024px) 60vw, 100vw" src={banner} unoptimized={isLocalImage(banner)} />
             ) : (
               <div className="grid size-full place-items-center bg-[repeating-linear-gradient(135deg,var(--surface-2)_0_12px,var(--surface-3)_12px_13px)] text-[13px] text-(--text-muted)">A wide image works best, about 1500 × 375.</div>
             )}
@@ -147,12 +155,16 @@ function Editor({ initial }: { initial: PortfolioData }) {
         {/* Projects */}
         <section className="grid gap-2">
           <div className="flex items-center justify-between">
-            <Label className="text-[13.5px] font-semibold">Projects and proof of work</Label>
+            <Label className="text-[13.5px] font-semibold">Projects, experience and certificates</Label>
             <span className="text-xs text-(--text-subtle)">{projects.length}/{MAX_PROJECTS}</span>
           </div>
           <ul className="grid gap-3">
             {projects.map((item, index) => (
               <li className="grid gap-2 rounded-xl border border-(--line) p-3" key={item.id}>
+                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_8rem]">
+                  <Select ariaLabel="What is it?" onChange={(value) => change(index, { kind: value as PortfolioKind })} options={PORTFOLIO_KINDS} size="sm" value={item.kind} />
+                  <Input aria-label="When" className="h-9" maxLength={20} onChange={(event) => change(index, { year: event.target.value })} placeholder="Year, e.g. 2025" value={item.year} />
+                </div>
                 <div className="flex gap-2">
                   <Input aria-label="Project title" className="min-w-0 flex-1 font-semibold" maxLength={80} onChange={(event) => setProjects((current) => current.map((entry, at) => (at === index ? { ...entry, title: event.target.value } : entry)))} placeholder="Project title" value={item.title} />
                   <Button aria-label="Remove project" onClick={() => setProjects((current) => current.filter((_, at) => at !== index))} size="icon-sm" type="button" variant="ghost"><Trash2 size={15} /></Button>
@@ -167,11 +179,12 @@ function Editor({ initial }: { initial: PortfolioData }) {
                   rows={2}
                   value={item.description}
                 />
+                <Input aria-label="Skills used" onChange={(event) => change(index, { tags: event.target.value.split(",").slice(0, MAX_TAGS) })} placeholder="Skills used, separated by commas: React, Figma" value={item.tags.join(",")} />
               </li>
             ))}
           </ul>
           {projects.length < MAX_PROJECTS && (
-            <Button className="w-fit" onClick={() => setProjects((current) => [...current, { id: crypto.randomUUID(), title: "", url: "", description: "" }])} size="sm" type="button" variant="outline"><Plus size={14} /> Add a project</Button>
+            <Button className="w-fit" onClick={() => setProjects((current) => [...current, { id: crypto.randomUUID(), kind: "project", title: "", url: "", description: "", year: "", tags: [] }])} size="sm" type="button" variant="outline"><Plus size={14} /> Add an entry</Button>
           )}
         </section>
 

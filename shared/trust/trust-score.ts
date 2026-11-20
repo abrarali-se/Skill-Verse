@@ -35,18 +35,23 @@ export interface TrustBreakdown {
   score: number;
   parts: { key: keyof typeof TRUST_WEIGHTS; value: number }[];
   penalty: number;
+  /** Points an admin added or took off by hand, with a reason in the history. */
+  adjustment: number;
 }
+
+/** The most an admin can move a score by hand, either way. */
+export const TRUST_ADJUSTMENT_LIMIT = 30;
 
 /** Works out a member's Trust Score from their reviews, sessions, profile, age and reports. */
 export async function computeTrust(service: Service, userId: string): Promise<TrustBreakdown | null> {
   const [{ data: profile }, { data: reviews }, { data: swaps }, { count: upheld }] = await Promise.all([
-    service.from("profiles").select("display_name, full_name, avatar_url, headline, bio, location, is_email_verified, is_banned, created_at").eq("id", userId).maybeSingle(),
+    service.from("profiles").select("display_name, full_name, avatar_url, headline, bio, location, is_email_verified, is_banned, created_at, trust_adjustment").eq("id", userId).maybeSingle(),
     service.from("swap_reviews").select("stars").eq("reviewee_id", userId),
     service.from("swap_requests").select("id").or(`sender_id.eq.${userId},receiver_id.eq.${userId}`),
     service.from("reports").select("id", { count: "exact", head: true }).eq("reported_user_id", userId).eq("status", "resolved"),
   ]);
   if (!profile) return null;
-  if (profile.is_banned) return { score: 0, parts: [], penalty: 0 };
+  if (profile.is_banned) return { score: 0, parts: [], penalty: 0, adjustment: 0 };
 
   const swapIds = (swaps ?? []).map((swap) => swap.id as string);
   const { data: meetings } = swapIds.length
@@ -81,19 +86,20 @@ export async function computeTrust(service: Service, userId: string): Promise<Tr
     { key: "tenure", value: tenurePart },
   ];
   const penalty = Math.min(REPORT_PENALTY_CAP, (upheld ?? 0) * REPORT_PENALTY);
-  const raw = parts.reduce((sum, part) => sum + part.value * TRUST_WEIGHTS[part.key], 0) - penalty;
-  return { score: Math.max(0, Math.min(100, Math.round(raw))), parts, penalty };
+  const adjustment = Number(profile.trust_adjustment ?? 0) || 0;
+  const raw = parts.reduce((sum, part) => sum + part.value * TRUST_WEIGHTS[part.key], 0) - penalty + adjustment;
+  return { score: Math.max(0, Math.min(100, Math.round(raw))), parts, penalty, adjustment };
 }
 
 /** Recalculates and saves the score, and keeps a history row whenever it changes. */
-export async function refreshTrust(service: Service, userId: string, source: string) {
+export async function refreshTrust(service: Service, userId: string, source: string, reason = "Recalculated") {
   try {
     const [result, { data: current }] = await Promise.all([computeTrust(service, userId), service.from("profiles").select("trust_score").eq("id", userId).maybeSingle()]);
     if (!result) return;
     const old = Number(current?.trust_score ?? 0);
     if (old === result.score) return;
     await service.from("profiles").update({ trust_score: result.score }).eq("id", userId);
-    await service.from("trust_score_history").insert({ user_id: userId, old_score: old, new_score: result.score, source, reason: "Recalculated" });
+    await service.from("trust_score_history").insert({ user_id: userId, old_score: old, new_score: result.score, source, reason });
   } catch (error) {
     // The score is a nice-to-have on the request that triggered it; it never fails that request.
     console.error("Failed to refresh Trust Score.", error instanceof Error ? error.message : error);

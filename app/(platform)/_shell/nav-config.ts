@@ -5,6 +5,7 @@ import {
   Compass,
   CalendarClock,
   LayoutDashboard,
+  LifeBuoy,
   MessagesSquare,
   Search,
   ShieldCheck,
@@ -52,6 +53,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: "/account/profile", label: "Profile", icon: UserRound },
       { href: "/account/security", label: "Sign-in and security", icon: ShieldCheck },
       { href: "/account/preferences", label: "Preferences", icon: SlidersHorizontal },
+      { href: "/account/support", label: "Help and support", icon: LifeBuoy },
     ],
   },
 ];

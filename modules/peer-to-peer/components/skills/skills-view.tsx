@@ -4,7 +4,6 @@ import { Archive, Award, BarChart3, BookOpenCheck, CalendarDays, Eye, EyeOff, Gr
 import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
-import { toast } from "sonner";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
 import { Badge, Card, EmptyState, ErrorNote, formatDate, PageHeader, RowsSkeleton, SegmentedTabs, StatCard } from "@/components/app-ui/primitives";
@@ -12,7 +11,7 @@ import { Select } from "@/components/app-ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { useApiData } from "@/lib/api-client";
+import { forgetCached, useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
 import { labelFor, listingStrength, POST_LANGUAGES, SESSION_FORMATS, SESSION_LENGTHS, SKILL_AVAILABILITY, type SkillListing } from "@/modules/peer-to-peer/lib/skills";
 import { CardFrame, CardItem, ExchangeBox, Facts, LevelMeter, MiniStats, TypeTag } from "@/modules/peer-to-peer/components/cards/card-parts";
@@ -128,23 +127,15 @@ function SkillCard({ item, onToggle, onDelete }: SkillCardProps) {
 /** Skills the user removed. They keep their history, and can come back with one click. */
 function ArchivedList({ query, onRestored }: { query: string; onRestored: () => void }) {
   const load = useCallback(() => appFetch<SkillListing[]>("/api/me/skills?archived=1"), []);
-  const { data, error, loading, reload } = useApiData(load, "/api/me/skills?archived=1");
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const { data, mutate, error, loading } = useApiData(load, "/api/me/skills?archived=1");
   const search = query.trim().toLowerCase();
   const items = (data ?? []).filter((item) => !search || `${item.skillName} ${item.category}`.toLowerCase().includes(search));
 
   async function restore(item: SkillListing) {
-    setBusyId(item.id);
-    try {
-      await appFetch(`/api/me/skills/${item.id}/restore`, { method: "POST" });
-      toast.success(`${item.skillName} is back in your skills.`);
-      await reload();
-      onRestored();
-    } catch (restoreError) {
-      toast.error(restoreError instanceof Error ? restoreError.message : "That didn't work. Please try again.");
-    } finally {
-      setBusyId(null);
-    }
+    const restored = await mutate((list) => list.filter((row) => row.id !== item.id), () => appFetch(`/api/me/skills/${item.id}/restore`, { method: "POST" }), {
+      success: `${item.skillName} is back in your skills.`,
+    });
+    if (restored !== undefined) onRestored();
   }
 
   if (error) return <ErrorNote message={error} />;
@@ -161,7 +152,7 @@ function ArchivedList({ query, onRestored }: { query: string; onRestored: () => 
               <strong className="truncate text-sm font-bold">{item.skillName}</strong>
               <small className="text-[12.5px] text-(--text-muted)">{item.type === "teach" ? "Teaching" : "Learning"} · archived {item.archivedAt ? formatDate(item.archivedAt) : ""}</small>
             </span>
-            <Button disabled={busyId === item.id} onClick={() => void restore(item)} size="sm" type="button" variant="outline"><RotateCcw size={14} /> Restore</Button>
+            <Button onClick={() => void restore(item)} size="sm" type="button" variant="outline"><RotateCcw size={14} /> Restore</Button>
           </li>
         ))}
       </ul>
@@ -171,7 +162,7 @@ function ArchivedList({ query, onRestored }: { query: string; onRestored: () => 
 
 export function SkillsView() {
   const load = useCallback(() => appFetch<SkillListing[]>("/api/me/skills"), []);
-  const { data, setData, error, loading, reload } = useApiData(load, "/api/me/skills");
+  const { data, mutate, error, loading, reload } = useApiData(load, "/api/me/skills");
   const [tab, setTab] = useState<Tab>("All");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("newest");
@@ -197,19 +188,11 @@ export function SkillsView() {
     });
   }, [listings, tab, query, sort]);
 
-  async function toggleVisibility(item: SkillListing) {
-    const next = item.visibility === "public" ? "hidden" : "public";
-    const update = (visibility: SkillListing["visibility"]) =>
-      setData((current) => (current ?? []).map((row) => (row.id === item.id ? { ...row, visibility } : row)));
-
-    update(next);
-    try {
-      await appFetch(`/api/me/skills/${item.id}`, { method: "PATCH", body: { visibility: next } });
-      toast.success(next === "public" ? `${item.skillName} is visible again.` : `${item.skillName} is now hidden.`);
-    } catch (toggleError) {
-      update(item.visibility);
-      toast.error(toggleError instanceof Error ? toggleError.message : "That didn't work. Please try again.");
-    }
+  function toggleVisibility(item: SkillListing) {
+    const visibility = item.visibility === "public" ? "hidden" : "public";
+    void mutate((list) => list.map((row) => (row.id === item.id ? { ...row, visibility } : row)), () => appFetch(`/api/me/skills/${item.id}`, { method: "PATCH", body: { visibility } }), {
+      success: visibility === "public" ? `${item.skillName} is visible again.` : `${item.skillName} is now hidden.`,
+    });
   }
 
   function askDelete(item: SkillListing) {
@@ -219,13 +202,9 @@ export function SkillsView() {
       confirmLabel: "Remove skill",
       danger: true,
       onConfirm: async () => {
-        try {
-          await appFetch(`/api/me/skills/${item.id}`, { method: "DELETE" });
-          setData((current) => (current ?? []).filter((row) => row.id !== item.id));
-          toast.success(`${item.skillName} was archived.`);
-        } catch (deleteError) {
-          toast.error(deleteError instanceof Error ? deleteError.message : "That didn't work. Please try again.");
-        }
+        // The archive loads fresh next time, with this skill in it.
+        forgetCached("/api/me/skills?archived=1");
+        await mutate((list) => list.filter((row) => row.id !== item.id), () => appFetch(`/api/me/skills/${item.id}`, { method: "DELETE" }), { success: `${item.skillName} was archived.` });
       },
     });
   }

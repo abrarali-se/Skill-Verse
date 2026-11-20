@@ -1,5 +1,7 @@
 "use client";
 
+import { ExportMenu } from "@/modules/admin/components/shell/export-menu";
+import { CATEGORY_COLUMNS, SKILL_COLUMNS } from "@/modules/admin/lib/export-columns";
 import { FolderTree, Library, Pencil, Plus, Power, Search } from "lucide-react";
 import { useCallback, useMemo, useState, type FormEvent } from "react";
 
@@ -140,11 +142,20 @@ export function CatalogView() {
   return (
     <>
       <PageHeader
-        actions={canEdit && (
-          <Button onClick={() => setEditing(tab === "Skills" ? { kind: "skill", item: null } : { kind: "category", item: null })} type="button">
-            <Plus size={15} /> {tab === "Skills" ? "Add skill" : "Add category"}
-          </Button>
-        )}
+        actions={
+          <>
+            {tab === "Skills" ? (
+              <ExportMenu allRows={data?.skills} columns={SKILL_COLUMNS} dataset="skill-catalog" rows={skills} title="Skill catalog" />
+            ) : (
+              <ExportMenu allRows={data?.categories} columns={CATEGORY_COLUMNS} dataset="skill-categories" rows={categories} title="Skill categories" />
+            )}
+            {canEdit && (
+              <Button onClick={() => setEditing(tab === "Skills" ? { kind: "skill", item: null } : { kind: "category", item: null })} type="button">
+                <Plus size={15} /> {tab === "Skills" ? "Add skill" : "Add category"}
+              </Button>
+            )}
+          </>
+        }
         description="The skills members can choose when they create a post. New skills members add appear here too."
         title="Skill catalog"
       />

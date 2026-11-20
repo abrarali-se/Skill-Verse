@@ -117,7 +117,7 @@ export function ProfileView({ personId }: { personId: string }) {
 
       <Card className="relative overflow-hidden">
         <div aria-hidden="true" className="relative aspect-[5/1] min-h-24 bg-[repeating-linear-gradient(135deg,var(--surface-2)_0_14px,var(--surface-3)_14px_15px)]">
-          {data.bannerUrl && <Image alt="" className="object-cover" fill priority sizes="(min-width: 1024px) 70vw, 100vw" src={data.bannerUrl} unoptimized />}
+          {data.bannerUrl && <Image alt="" className="object-cover" fill priority sizes="(min-width: 1024px) 70vw, 100vw" src={data.bannerUrl} />}
         </div>
         <div className="flex flex-wrap items-end justify-between gap-4 px-5 pb-5">
           <div className="-mt-10 flex min-w-0 items-end gap-4">

@@ -1,5 +1,7 @@
 "use client";
 
+import { ExportMenu } from "@/modules/admin/components/shell/export-menu";
+import { ADMINISTRATOR_COLUMNS } from "@/modules/admin/lib/export-columns";
 import { Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useCallback, useState, type FormEvent } from "react";
 
@@ -149,11 +151,14 @@ export function AdministratorsView() {
     <>
       <PageHeader
         actions={
-          canManage && (
-            <Button onClick={() => setAdding(true)} type="button">
-              <Plus size={16} /> Add administrator
-            </Button>
-          )
+          <>
+            <ExportMenu columns={ADMINISTRATOR_COLUMNS} dataset="administrators" rows={data} title="Administrators" />
+            {canManage && (
+              <Button onClick={() => setAdding(true)} type="button">
+                <Plus size={16} /> Add administrator
+              </Button>
+            )}
+          </>
         }
         description={canManage ? "Decide who can use this panel, and what they can do." : "Only the root administrator can change this list."}
         title="Admins and access"

@@ -73,6 +73,12 @@ export const AUDIT_ACTIONS = {
   report_updated: { label: "Report status changed", category: "Safety", tone: "neutral" },
   user_warned: { label: "Member warned", category: "Safety", tone: "danger" },
   message_removed: { label: "Chat message removed", category: "Safety", tone: "danger" },
+  trust_adjusted: { label: "Trust Score adjusted", category: "Safety", tone: "neutral" },
+  trust_recalculated: { label: "Trust Score recalculated", category: "Safety", tone: "neutral" },
+  request_updated: { label: "Help request answered", category: "Accounts", tone: "good" },
+  session_cancelled: { label: "Swap session cancelled by an admin", category: "Content", tone: "danger" },
+  ai_settings_changed: { label: "AI assistant settings changed", category: "Content", tone: "neutral" },
+  data_exported: { label: "Data exported", category: "Access", tone: "neutral" },
 } as const satisfies Record<string, { label: string; category: AuditCategory; tone: string }>;
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

@@ -13,9 +13,10 @@ import { useAdmin } from "@/modules/admin/components/shell/admin-context";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
 import { Avatar, Badge, Card, CardHeader, EmptyState, ErrorNote, formatDate, formatDateTime, RowsSkeleton, SegmentedTabs, StatusBadge } from "@/components/app-ui/primitives";
 import type { UserDetails } from "@/modules/admin/components/types";
-import { fetchUserActivity, type ActivityRow } from "@/modules/admin/components/sample-data";
+import { fetchUserActivity, type ActivityRow } from "@/modules/admin/components/admin-data";
+import { UserTrustTab } from "./user-trust-tab";
 
-const TABS = ["Profile", "Activity", "Admin history"] as const;
+const TABS = ["Profile", "Trust Score", "Activity", "Admin history"] as const;
 type Tab = (typeof TABS)[number];
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -272,6 +273,7 @@ export function UserDetailView({ userId }: { userId: string }) {
 
           <div className="animate-in duration-200 fade-in" key={tab}>
             {tab === "Profile" && <ProfileTab user={user} />}
+            {tab === "Trust Score" && <UserTrustTab canEdit={hasAccess(admin.access, "editor")} refusal={refusal} userId={user.id} />}
             {tab === "Activity" && <ActivityTab userId={user.id} />}
             {tab === "Admin history" && <HistoryTab rows={user.history} />}
           </div>
