@@ -2,7 +2,7 @@
 
 import { ArrowDown } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
@@ -71,6 +71,13 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   const actions = useMessageActions({ conversationId: id, userId: user.id, partnerId: person.id, live, onChanged });
   const aiChat = useAiInChat({ conversationId: id, userId: user.id, partnerFirstName: firstName, chatOpen: open, visibilityPref: prefs.aiVisibility, ai, live, actions });
   const search = useChatSearch(live.messages, (messageId) => void jumpTo(messageId));
+  // Private @ai questions and answers aren't chat messages, so they bring the chat down themselves.
+  const privateAiCount = ai.inline.length;
+  useEffect(() => {
+    if (privateAiCount || aiChat.answering) jumpToLatest();
+    // Only when a private exchange is added or starts being answered.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [privateAiCount, aiChat.answering]);
   const selection = useMessageSelection(live.messages);
 
   const [replyTo, setReplyTo] = useState<LocalMessage | null>(null);
@@ -336,7 +343,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
       <WallpaperSheet current={prefs.wallpaper} onClose={() => setWallpaperOpen(false)} open={wallpaperOpen} />
       <PersonDrawer onClose={() => setProfileOpen(false)} onRequest={() => setProfileOpen(false)} personId={profileOpen ? person.id : null} />
 
-      <Modal description={`${firstName} gets it in the chat and can accept or decline.`} onClose={() => setScheduling(false)} open={scheduling} title="Schedule a session">
+      <Modal description={`${firstName} gets it in the chat and can accept or decline.`} wide onClose={() => setScheduling(false)} open={scheduling} title="Schedule a session">
         {scheduling && (
           <ScheduleForm
             goals={goals}

@@ -3,21 +3,25 @@
 import { ArrowLeftRight, Check, GraduationCap, Lightbulb, Sparkles } from "lucide-react";
 import { type ReactNode } from "react";
 
-import { Badge, Card } from "@/components/app-ui/primitives";
+import { Badge } from "@/components/app-ui/primitives";
 import { labelFor, listingStrength, POST_LANGUAGES, SESSION_FORMATS, SESSION_LENGTHS, SKILL_LEVELS, type SkillDetails, type SkillType } from "@/modules/peer-to-peer/lib/skills";
-import { cn } from "@/lib/utils";
+import { Card } from "@/shared/ui/page-parts";
 
-export function Step({ number, title, hint, children }: { number?: number; title: string; hint?: string; children: ReactNode }) {
+/** One numbered step of the form, as its own card. */
+export function Step({ number, title, hint, children, footer }: { number?: number; title: string; hint?: string; children: ReactNode; footer?: ReactNode }) {
   return (
-    <section className="grid gap-3 border-t border-(--line) p-5 first:border-t-0">
-      <div className="flex items-start gap-3">
-        {number && <span className="grid size-6 shrink-0 place-items-center rounded-full bg-(--primary-soft) text-xs font-bold text-(--on-primary-soft)">{number}</span>}
-        <div className="min-w-0">
-          <h2 className="text-sm font-bold">{title}</h2>
-          {hint && <p className="mt-0.5 text-[13px] text-(--text-muted)">{hint}</p>}
+    <section className="rounded-2xl border border-(--line) bg-(--surface) shadow-(--shadow-sm)">
+      <div className="grid gap-4 p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          {number && <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-(--primary-soft) text-[13px] font-bold text-(--on-primary-soft)">{number}</span>}
+          <div className="min-w-0">
+            <h2 className="font-heading text-lg leading-7 font-extrabold text-(--on-primary-soft)">{title}</h2>
+            {hint && <p className="mt-0.5 text-[14px] text-(--text-muted)">{hint}</p>}
+          </div>
         </div>
+        <div>{children}</div>
       </div>
-      <div className={cn(number && "sm:pl-9")}>{children}</div>
+      {footer}
     </section>
   );
 }
@@ -28,20 +32,21 @@ export function Preview({ type, skillName, category, details, exchangeNames }: {
 
   return (
     <div className="grid gap-3 lg:sticky lg:top-22">
-      <Card className="p-4">
-        <p className="mb-3 text-xs font-semibold text-(--text-subtle)">How it appears in Explore</p>
+      <section className="overflow-hidden rounded-2xl border border-(--line) bg-(--surface) shadow-(--shadow-sm)">
+        <h2 className="bg-(--primary-solid) px-5 py-4 font-heading text-lg font-extrabold text-(--on-primary)">How it appears in Explore</h2>
+        <div className="p-5">
         <div className="flex items-start justify-between gap-2">
           <span className="grid min-w-0">
             <small className="flex items-center gap-1 text-xs font-semibold text-(--text-subtle)">
               {teaching ? <Sparkles size={12} /> : <GraduationCap size={12} />} {teaching ? "Can teach" : "Wants to learn"}
             </small>
-            <strong className="truncate font-heading text-[17px] font-extrabold">{skillName || "Your skill"}</strong>
+            <strong className="truncate font-heading text-[1.4rem] font-extrabold">{skillName || "Your skill"}</strong>
             <small className="text-[12.5px] text-(--text-muted)">{category ?? "Category"}</small>
           </span>
           <Badge tone={teaching ? "primary" : "info"}>{teaching ? "Swap post" : "Request"}</Badge>
         </div>
 
-        <div className="mt-3 rounded-lg bg-(--surface-2) p-2.5">
+        <div className="mt-3 rounded-xl bg-(--primary-soft) p-3">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-(--text-subtle)"><ArrowLeftRight size={12} /> {teaching ? "Wants in return" : "Can teach in return"}</p>
           <p className="mt-1 text-[13px] font-semibold">
             {exchangeNames.length ? exchangeNames.join(", ") : details.openToAny ? "Open to anything" : <span className="font-normal text-(--text-subtle)">Not set yet</span>}
@@ -56,12 +61,13 @@ export function Preview({ type, skillName, category, details, exchangeNames }: {
           <Badge>{labelFor(SESSION_FORMATS, details.format)}</Badge>
           {details.languages.map((language) => <Badge key={language}>{labelFor(POST_LANGUAGES, language)}</Badge>)}
         </div>
-      </Card>
+        </div>
+      </section>
 
-      <Card className="p-4">
+      <Card className="rounded-2xl p-5">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-sm font-bold">Post strength</h2>
-          <span className="font-heading text-lg font-extrabold tabular-nums">{score}%</span>
+          <h2 className="font-heading text-lg font-extrabold">Post strength</h2>
+          <span className="font-heading text-2xl font-extrabold text-(--primary-text) tabular-nums">{score}%</span>
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-(--surface-3)">
           <span className="block h-full rounded-full bg-(--primary-solid) transition-[width] duration-500 ease-smooth" style={{ width: `${score}%` }} />

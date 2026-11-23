@@ -185,7 +185,7 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
         </div>
       )}
 
-      <div className={cn("flex items-end gap-1.5 rounded-xl border border-(--line-strong) bg-(--surface) p-1.5 transition duration-150 focus-within:border-(--primary-solid) focus-within:ring-4 focus-within:ring-(--glow) max-md:gap-1 max-md:rounded-3xl max-md:bg-(--surface-2) max-md:focus-within:ring-0", asksAi && "border-(--primary-solid)")}>
+      <div className={cn("flex items-end gap-1.5 rounded-2xl border border-(--line-strong) bg-(--surface) p-1.5 shadow-(--shadow-sm) transition duration-150 focus-within:border-(--primary-solid) focus-within:ring-4 focus-within:ring-(--glow) max-md:gap-1 max-md:rounded-3xl max-md:bg-(--surface-2) max-md:focus-within:ring-0", asksAi && "border-(--primary-solid)")}>
         {!editing && (
           <Button aria-expanded={toolsOpen} aria-label={toolsOpen ? "Hide tools" : "More tools"} className="rounded-full md:hidden" onClick={() => setToolsOpen((value) => !value)} size="icon-sm" type="button" variant="ghost">
             <Plus className={cn("transition-transform duration-200", toolsOpen && "rotate-45")} size={20} />
@@ -225,7 +225,7 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
             <Camera size={19} />
           </Button>
         )}
-        <Button aria-label={editing ? "Save edit" : asksAi ? "Ask Skill-Verse AI" : "Send message"} className="max-md:rounded-full" disabled={!canSend} size="icon-sm" type="submit">
+        <Button aria-label={editing ? "Save edit" : asksAi ? "Ask Skill-Verse AI" : "Send message"} className="rounded-full" disabled={!canSend} size="icon-sm" type="submit">
           {editing ? <Check size={15} /> : asksAi ? <Sparkles size={15} /> : <Send size={15} />}
         </Button>
       </div>

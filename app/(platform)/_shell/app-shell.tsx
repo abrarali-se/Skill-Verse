@@ -1,17 +1,17 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { BookOpen, Menu, X } from "lucide-react";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-import { Brand } from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
 import { BottomNav } from "./bottom-nav";
 import { ChatInboxProvider, useChatInbox } from "@/shared/chat/chat-inbox";
+import { useReduceMotion } from "@/shared/platform/display-prefs";
 import { ShellChromeContext } from "@/shared/platform/shell-chrome";
 import { GlobalSearch } from "./global-search";
 import { LiveUpdates } from "./live-updates";
@@ -20,60 +20,50 @@ import { activeNavItem, NAV_SECTIONS } from "./nav-config";
 import { NotificationBell } from "./notification-bell";
 import { prefetchProps, warmUpPages } from "./page-data";
 
+/** The navy sidebar: the brand, then the menu by section. */
 function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
   const active = activeNavItem(pathname);
   const { unreadTotal } = useChatInbox();
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex h-16 shrink-0 items-center border-b border-(--line) px-5">
-        <Link aria-label="Dashboard" className="rounded-lg" href="/dashboard" onClick={onNavigate}>
-          <Brand tile />
-        </Link>
-      </div>
+    <div className="flex h-full flex-col bg-(--sidebar-bg) text-(--sidebar-text)">
+      <Link aria-label="Dashboard" className="flex h-16 shrink-0 items-center gap-2.5 border-b border-(--sidebar-line) px-5" href="/dashboard" onClick={onNavigate}>
+        <span className="grid size-9 place-items-center rounded-xl bg-(--sidebar-active) text-(--sidebar-strong)"><BookOpen size={19} strokeWidth={2.25} /></span>
+        <span className="font-heading text-[18px] font-extrabold tracking-tight text-(--sidebar-strong)">SkillVerse</span>
+      </Link>
 
-      <nav aria-label="Main" className="flex-1 overflow-y-auto p-3">
-        {NAV_SECTIONS.map((section, index) => (
-          <div className={cn(index > 0 && "mt-5")} key={section.title ?? "main"}>
-            {section.title && <p className="mb-1.5 px-2.5 text-xs font-semibold text-(--text-subtle)">{section.title}</p>}
+      <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 py-4">
+        {NAV_SECTIONS.map((section) => (
+          <div className="mb-5" key={section.title ?? "main"}>
+            {section.title && <p className="mb-1.5 px-3 text-[11.5px] font-bold tracking-wider text-(--sidebar-heading) uppercase">{section.title}</p>}
             <ul className="grid gap-0.5">
               {section.items.map(({ href, label, icon: Icon, soon }) => {
                 if (soon) {
                   return (
-                    <li className="flex h-9.5 items-center gap-2.5 rounded-lg px-2.5 text-sm font-semibold text-(--text-subtle)" key={href}>
-                      <Icon className="shrink-0 opacity-70" size={16} />
-                      <span className="truncate">{label}</span>
-                      <span className="ml-auto rounded-md border border-(--line) px-1.5 py-0.5 text-[10.5px] font-semibold">Soon</span>
+                    <li className="flex h-10 items-center gap-3 px-3 text-sm font-medium opacity-60" key={href}>
+                      <Icon className="shrink-0" size={17} /> <span className="truncate">{label}</span>
+                      <span className="ml-auto rounded-md bg-(--sidebar-hover) px-1.5 py-0.5 text-[11px] font-semibold">Soon</span>
                     </li>
                   );
                 }
-
                 const current = active?.href === href;
-
                 return (
                   <li key={href}>
                     <Link
                       aria-current={current ? "page" : undefined}
                       className={cn(
-                        "group/nav relative flex h-9.5 items-center gap-2.5 rounded-lg px-2.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--primary-solid)",
-                        current ? "text-(--on-primary-soft)" : "text-(--text-muted) hover:bg-(--surface-2) hover:text-(--text)",
+                        "relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--sidebar-strong)",
+                        current ? "font-semibold text-(--sidebar-strong)" : "hover:bg-(--sidebar-hover) hover:text-(--sidebar-strong)",
                       )}
                       href={href}
                       onClick={onNavigate}
                       {...prefetchProps(href)}
                     >
-                      {current && (
-                        <motion.span
-                          className="absolute inset-0 rounded-lg bg-(--primary-soft)"
-                          layoutId="app-nav-active"
-                          transition={{ type: "spring", stiffness: 420, damping: 38 }}
-                        />
-                      )}
-                      {current && <span aria-hidden="true" className="absolute top-2 bottom-2 left-0 w-0.75 rounded-full bg-(--primary-solid)" />}
-                      <Icon className={cn("relative shrink-0 transition-transform duration-200", !current && "group-hover/nav:translate-x-0.5")} size={16} />
+                      {current && <motion.span className="absolute inset-0 rounded-lg bg-(--sidebar-active) shadow-(--shadow-sm)" layoutId="app-nav-active" transition={{ type: "spring", stiffness: 420, damping: 38 }} />}
+                      <Icon className="relative shrink-0" size={17} />
                       <span className="relative truncate">{label}</span>
                       {href === "/messages" && unreadTotal > 0 && (
-                        <span className="relative ml-auto grid h-5 min-w-5 animate-in place-items-center rounded-full bg-(--primary-solid) px-1.5 text-[11px] font-bold text-(--on-primary) duration-200 zoom-in-50">
+                        <span className="relative ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-(--sidebar-strong) px-1.5 text-[11px] font-bold text-(--sidebar-bg)">
                           {unreadTotal > 99 ? "99+" : unreadTotal}<span className="sr-only"> unread messages</span>
                         </span>
                       )}
@@ -89,6 +79,35 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
   );
 }
 
+/** A slim navy rail of icons, for Messages, where the chat needs the room. */
+function SidebarRail({ pathname }: { pathname: string }) {
+  const active = activeNavItem(pathname);
+  const { unreadTotal } = useChatInbox();
+  const items = NAV_SECTIONS.flatMap((section) => section.items).filter((item) => !item.soon);
+
+  return (
+    <nav aria-label="Main" className="flex h-full flex-col items-center gap-1 bg-(--sidebar-bg) py-3 text-(--sidebar-text)">
+      <Link aria-label="Dashboard" className="mb-3 grid size-10 place-items-center rounded-xl bg-(--sidebar-active) text-(--sidebar-strong)" href="/dashboard">
+        <BookOpen size={19} strokeWidth={2.25} />
+      </Link>
+      {items.map(({ href, label, icon: Icon }) => (
+        <Link
+          aria-current={active?.href === href ? "page" : undefined}
+          aria-label={label}
+          className={cn("relative grid size-10 place-items-center rounded-lg transition-colors duration-150", active?.href === href ? "bg-(--sidebar-active) text-(--sidebar-strong)" : "hover:bg-(--sidebar-hover) hover:text-(--sidebar-strong)")}
+          href={href}
+          key={href}
+          title={label}
+          {...prefetchProps(href)}
+        >
+          <Icon size={18} />
+          {href === "/messages" && unreadTotal > 0 && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-(--sidebar-strong)" />}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 /** A dot on the menu button when the sidebar is hidden and messages are waiting. */
 function MenuUnreadDot() {
   const { unreadTotal } = useChatInbox();
@@ -100,9 +119,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [immersive, setImmersive] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
-  const title = activeNavItem(pathname)?.label ?? "Skill-Verse";
+  const title = activeNavItem(pathname)?.label ?? (pathname.startsWith("/people/") ? "Member profile" : "Skill-Verse");
   const fullBleed = pathname.startsWith("/messages");
   const firstPath = useRef(pathname);
+  const reduceMotion = useReduceMotion();
 
   // Once the app is idle, load the common pages' data so they open without a skeleton.
   useEffect(() => warmUpPages(firstPath.current), []);
@@ -110,23 +130,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <ChatInboxProvider>
       <ShellChromeContext value={setImmersive}>
-      <div className="relative isolate min-h-svh bg-(--bg) text-(--text)">
+      <MotionConfig reducedMotion={reduceMotion ? "always" : "user"}>
+      <div className="relative isolate min-h-svh bg-(--page-cool) text-(--text)">
         <LiveUpdates />
         <ReturnToCall pathname={pathname} />
-        <div aria-hidden="true" className={cn("pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh", !fullBleed && "lg:left-64")}>
-          <div className="absolute inset-0 bg-[radial-gradient(var(--line-strong)_1px,transparent_1px)] bg-size-[28px_28px] opacity-25" />
-          <div className="absolute inset-x-0 top-0 h-72 bg-linear-to-b from-(--primary-soft) to-transparent opacity-60 dark:hidden" />
-        </div>
 
-        {!fullBleed && (
-          <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-(--line) bg-(--surface) lg:block">
+        {/* One sidebar that narrows to a rail of icons on Messages, and widens again when you leave. */}
+        <aside className={cn("fixed inset-y-0 left-0 z-40 hidden overflow-hidden bg-(--sidebar-bg) transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block", fullBleed ? "w-16" : "w-64")}>
+          <div aria-hidden={fullBleed} className={cn("absolute inset-y-0 left-0 w-64 transition-opacity duration-200", fullBleed ? "pointer-events-none opacity-0" : "opacity-100 delay-100")} inert={fullBleed}>
             <SidebarContent onNavigate={closeMenu} pathname={pathname} />
-          </aside>
-        )}
+          </div>
+          <div aria-hidden={!fullBleed} className={cn("absolute inset-y-0 left-0 w-16 transition-opacity duration-200", fullBleed ? "opacity-100 delay-150" : "pointer-events-none opacity-0")} inert={!fullBleed}>
+            <SidebarRail pathname={pathname} />
+          </div>
+        </aside>
 
         <AnimatePresence>
           {menuOpen && (
-            <div className={cn("fixed inset-0 z-60", !fullBleed && "lg:hidden")}>
+            <div className="fixed inset-0 z-60 lg:hidden">
               <motion.button
                 animate={{ opacity: 1 }}
                 aria-label="Close navigation"
@@ -139,7 +160,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               />
               <motion.aside
                 animate={{ x: 0 }}
-                className="absolute inset-y-0 left-0 w-[17rem] max-w-[85vw] rounded-r-2xl border-r border-(--line) bg-(--surface) shadow-(--shadow-lg)"
+                className="absolute inset-y-0 left-0 w-[17rem] max-w-[85vw] overflow-hidden rounded-r-2xl shadow-(--shadow-lg)"
                 exit={{ x: "-100%" }}
                 initial={{ x: "-100%" }}
                 transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
@@ -150,13 +171,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </AnimatePresence>
 
-        <div className={cn("min-w-0", !fullBleed && "lg:pl-64")}>
-          <header className={cn("sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-(--line) bg-(--surface-glass) px-3 backdrop-blur-xl sm:h-16 sm:px-6", immersive && "max-md:hidden")}>
+        <div className={cn("min-w-0 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]", fullBleed ? "lg:pl-16" : "lg:pl-64")}>
+          <header className={cn("sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-(--line) bg-(--surface) px-3 sm:h-16 sm:px-6", immersive && "max-md:hidden")}>
             <Button
               aria-expanded={menuOpen}
               aria-label={menuOpen ? "Close navigation" : "Open navigation"}
               // Phones use the tab bar's "More" instead, except in chats where the tab bar is hidden.
-              className={cn("relative", !fullBleed && "hidden")}
+              className={cn("relative", fullBleed ? "lg:hidden" : "hidden")}
               onClick={() => setMenuOpen((value) => !value)}
               size="icon"
               type="button"
@@ -165,13 +186,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
               {!menuOpen && <MenuUnreadDot />}
             </Button>
-            {fullBleed ? (
-              <Link aria-label="Dashboard" className="hidden rounded-lg lg:block" href="/dashboard">
-                <Brand tile />
-              </Link>
-            ) : (
-              <strong className="truncate pl-1 font-heading text-[17px] font-bold lg:hidden xl:block xl:text-sm xl:font-semibold xl:text-(--text-muted)">{title}</strong>
-            )}
+            <strong className="truncate pl-1 font-heading text-[17px] font-bold">{title}</strong>
             <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
               <GlobalSearch />
               <NotificationBell />
@@ -179,7 +194,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </header>
 
-          <main className={cn("animate-in duration-300 fade-in", fullBleed ? "overflow-hidden" : "mx-auto max-w-6xl px-4 pt-4 pb-28 slide-in-from-bottom-1 sm:px-6 sm:pt-6 lg:py-8")} key={pathname}>
+          <main className={cn("animate-in duration-300 fade-in", fullBleed ? "overflow-hidden" : "mx-auto max-w-7xl px-4 pt-5 pb-28 slide-in-from-bottom-1 sm:px-6 lg:px-8 lg:py-8")} key={pathname}>
             {children}
           </main>
           {/* Chats use the whole screen on phones, like a messaging app, so the tab bar steps aside there. */}
@@ -187,6 +202,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {(!fullBleed || !immersive) && <BottomNav className={fullBleed ? "md:hidden" : undefined} onMore={() => setMenuOpen(true)} pathname={pathname} />}
         </div>
       </div>
+      </MotionConfig>
       </ShellChromeContext>
     </ChatInboxProvider>
   );

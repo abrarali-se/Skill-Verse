@@ -59,7 +59,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: appThemeBootScript }} />
       </head>
-      <body className={`${dmSans.variable} ${bricolage.variable} ${instrumentSerif.variable} ${caveat.variable} font-body antialiased `}>
+      <body suppressHydrationWarning className={`${dmSans.variable} ${bricolage.variable} ${instrumentSerif.variable} ${caveat.variable} font-body antialiased `}>
         <ThemeProvider
             attribute="class"
             defaultTheme="light"

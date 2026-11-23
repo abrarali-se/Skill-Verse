@@ -4,6 +4,7 @@ import * as z from "zod";
 import { notify } from "@/shared/notifications/notify";
 import { formatWhen, MEETING_LENGTHS, type MeetingStatus } from "@/modules/peer-to-peer/lib/swap-room";
 import { displayName, loadRoom, postSystemMessage, refreshProfileStats, roomAccess, type RoomAccess } from "@/modules/peer-to-peer/server/swap-room";
+import { mailSessionChanged, mailSessionConfirmed, mailSessionProposed } from "@/modules/peer-to-peer/server/swap-mail";
 import { requireUser } from "@/shared/auth/user-auth";
 
 type Context = { params: Promise<{ id: string }> };
@@ -106,7 +107,7 @@ export async function POST(request: Request, context: Context) {
     return NextResponse.json({ error: "Choose a time in the future, within the next six months." }, { status: 400 });
   }
 
-  const { error } = await service.from("swap_meetings").insert({
+  const { data: created, error } = await service.from("swap_meetings").insert({
     swap_request_id: room.swapRequestId,
     proposed_by: room.userId,
     teacher_id: teacherId(room, input.teacher),
@@ -114,8 +115,8 @@ export async function POST(request: Request, context: Context) {
     starts_at: new Date(startsAt).toISOString(),
     minutes: input.minutes,
     note: input.note || null,
-  });
-  if (error) {
+  }).select("id").single();
+  if (error || !created) {
     console.error("Failed to propose session.", error);
     return NextResponse.json({ error: "The session couldn't be proposed." }, { status: 500 });
   }
@@ -125,6 +126,7 @@ export async function POST(request: Request, context: Context) {
     await Promise.all([
       postSystemMessage(room, `${name} proposed a session: ${input.topic}, ${formatWhen(input.startsAt)} for ${input.minutes} minutes.`),
       notify([{ userId: room.otherId, type: "session_proposed", title: "New session proposed", body: `${name} proposed ${input.topic} on ${formatWhen(input.startsAt)}.`, link: `/messages?room=${room.conversationId}` }]),
+      mailSessionProposed(created.id),
     ]);
   });
 
@@ -204,6 +206,8 @@ export async function PATCH(request: Request, context: Context) {
       input.action !== "complete" &&
         notify([{ userId: room.otherId, type: "session_update", title: `Session ${MEETING_TEXT[input.action]}`, body: `${name} ${MEETING_TEXT[input.action]} ${meeting.topic}.`, link: `/messages?room=${room.conversationId}` }]),
       input.action === "complete" && refreshProfileStats(service, [room.userId, room.otherId]),
+      input.action === "accept" && mailSessionConfirmed(meeting.id),
+      (input.action === "decline" || input.action === "cancel") && mailSessionChanged(meeting.id, room.userId, input.action === "decline" ? "declined" : "cancelled"),
     ]);
   });
 

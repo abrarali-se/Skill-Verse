@@ -88,12 +88,12 @@ export function AiPanel({ ai, partnerName, open, inDrawer, onClose, onShared }: 
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-(--bg)">
+    <div className="flex h-full min-h-0 flex-col bg-(--page-cool)">
       <header className={cn("flex shrink-0 items-center gap-2.5 border-b border-(--line) bg-(--surface) px-3 py-2.5", inDrawer && "pr-12")}>
         <AiAvatar size={30} />
         <span className="grid min-w-0 flex-1">
           <strong className="text-sm font-bold">Skill-Verse AI</strong>
-          <small className="truncate text-[12px] text-(--text-muted)">Private to you · works only with this chat</small>
+          <small className="truncate text-[12px] text-(--text-muted)">Private to you</small>
         </span>
         {limits && <span className="shrink-0 rounded-md bg-(--surface-3) px-1.5 py-0.5 text-[11px] font-semibold text-(--text-muted) tabular-nums" title="AI questions left today">{limits.asksLeft} left</span>}
         {!inDrawer && <Button aria-label="Close the AI panel" onClick={onClose} size="icon-sm" type="button" variant="ghost"><X size={16} /></Button>}
@@ -153,7 +153,7 @@ export function AiPanel({ ai, partnerName, open, inDrawer, onClose, onShared }: 
           <p className="rounded-lg bg-(--surface-2) px-3 py-2.5 text-[13px] text-(--text-muted)">{unavailable}</p>
         ) : (
           <>
-            <div className="mb-2 flex gap-1.5 overflow-x-auto pb-0.5">
+            <div className="mb-2 flex flex-wrap gap-1.5">
               <button
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-(--primary-soft-line) bg-(--primary-soft) px-2.5 py-1 text-[12px] font-semibold text-(--on-primary-soft) transition-opacity duration-150 disabled:opacity-50"
                 disabled={busy || !limits?.notesEnabled || (limits?.notesLeft ?? 0) <= 0}

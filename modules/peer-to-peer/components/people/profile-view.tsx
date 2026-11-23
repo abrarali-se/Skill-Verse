@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { Avatar, Badge, Card, ErrorNote, formatDate, RowsSkeleton } from "@/components/app-ui/primitives";
+import { Avatar, Badge, ErrorNote, formatDate, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
 import { refreshData, useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
@@ -14,6 +14,7 @@ import type { PersonProfile, ProfilePost } from "@/modules/peer-to-peer/lib/swap
 import { PairBadge, PersonAvatar } from "./person-bits";
 import { LINK_LABELS, linkKind } from "@/shared/account/portfolio";
 import { RequestModal, type RequestTarget } from "@/modules/peer-to-peer/components/swaps/request-modal";
+import { Card } from "@/shared/ui/page-parts";
 
 function Stat({ icon: Icon, label, value, note }: { icon: typeof Star; label: string; value: string; note?: string }) {
   return (
@@ -120,9 +121,10 @@ export function ProfileView({ personId }: { personId: string }) {
           {data.bannerUrl && <Image alt="" className="object-cover" fill priority sizes="(min-width: 1024px) 70vw, 100vw" src={data.bannerUrl} />}
         </div>
         <div className="flex flex-wrap items-end justify-between gap-4 px-5 pb-5">
-          <div className="-mt-10 flex min-w-0 items-end gap-4">
-            <span className="rounded-full border-4 border-(--surface) bg-(--surface)"><PersonAvatar person={person} size="lg" /></span>
-            <span className="grid min-w-0 pb-1">
+          {/* Only the photo overlaps the banner; the name sits below it, so it is never covered. */}
+          <div className="flex min-w-0 items-start gap-4">
+            <span className="relative z-10 -mt-10 shrink-0 rounded-full border-4 border-(--surface) bg-(--surface)"><PersonAvatar person={person} size="lg" /></span>
+            <span className="grid min-w-0 pt-2">
               <h1 className="font-heading text-[1.7rem] leading-tight font-bold tracking-[-0.02em] wrap-anywhere">{person.name}</h1>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-(--text-muted)">
                 {data.username && <span>@{data.username}</span>}

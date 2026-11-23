@@ -1,10 +1,10 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useCallback } from "react";
 
-import { Card, ErrorNote, PageHeader, RowsSkeleton } from "@/components/app-ui/primitives";
+import { ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
+import { PageTitle, Panel } from "@/shared/ui/page-parts";
 import { useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
 import { type SkillCatalog, type SkillListing } from "@/modules/peer-to-peer/lib/skills";
@@ -23,12 +23,9 @@ export function NewSkillView({ initialSkillId, initialWantId }: { initialSkillId
 
   return (
     <>
-      <Link className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-(--text-muted) transition-colors duration-150 hover:text-(--text)" href="/skills">
-        <ArrowLeft size={15} /> My skills
-      </Link>
-      <PageHeader description="One post, both sides of the swap: the skill you teach, and what you want to learn back. It goes live straight away." title="Create a swap post" />
+      <PageTitle description="One post, both sides of the swap: the skill you teach, and what you want to learn back. It goes live straight away." eyebrow={<Link className="text-(--primary-text) hover:underline" href="/skills">My skills</Link>} title="Create a swap post" />
       {error && <ErrorNote message={error} />}
-      {ready ? <SkillForm catalog={catalog} initialSkillId={initialSkillId} initialWantId={initialWantId} mine={mine} /> : <Card><RowsSkeleton label="Loading" rows={6} /></Card>}
+      {ready ? <SkillForm catalog={catalog} initialSkillId={initialSkillId} initialWantId={initialWantId} mine={mine} /> : <Panel><RowsSkeleton label="Loading" rows={6} /></Panel>}
     </>
   );
 }
@@ -40,12 +37,9 @@ export function EditSkillView({ id }: { id: string }) {
 
   return (
     <>
-      <Link className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-(--text-muted) transition-colors duration-150 hover:text-(--text)" href={`/skills/${id}`}>
-        <ArrowLeft size={15} /> Back to post
-      </Link>
-      <PageHeader description={data ? `${data.type === "teach" ? "Teaching" : "Request"}: ${data.skillName}` : "Update this post."} title="Edit post" />
+      <PageTitle description={data ? `${data.type === "teach" ? "Teaching" : "Request"}: ${data.skillName}` : "Update this post."} eyebrow={<Link className="text-(--primary-text) hover:underline" href={`/skills/${id}`}>Back to post</Link>} title="Edit post" />
       {(error || form.error) && <ErrorNote message={error || form.error} />}
-      {(loading && !data) || !form.ready ? <Card><RowsSkeleton label="Loading" rows={6} /></Card> : null}
+      {(loading && !data) || !form.ready ? <Panel><RowsSkeleton label="Loading" rows={6} /></Panel> : null}
       {data && form.ready && <SkillForm catalog={form.catalog} key={data.id} listing={data} mine={form.mine} />}
     </>
   );

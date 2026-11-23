@@ -22,7 +22,7 @@ type Drafts = Record<string, string>;
 
 /** Chat backgrounds. Each one is drawn from the theme colours, so it suits light and dark mode. */
 export const CHAT_WALLPAPERS = [
-  { id: "clear", label: "Clear", className: "bg-(--bg)" },
+  { id: "clear", label: "Clear", className: "bg-(--page-cool)" },
   { id: "soft", label: "Soft", className: "bg-(--surface-2)" },
   { id: "dots", label: "Dots", className: "bg-(--surface-2) bg-[radial-gradient(var(--line-strong)_0.8px,transparent_0.8px)] bg-size-[16px_16px]" },
   { id: "grid", label: "Grid", className: "bg-(--bg) bg-[linear-gradient(var(--line)_1px,transparent_1px),linear-gradient(90deg,var(--line)_1px,transparent_1px)] bg-size-[22px_22px]" },

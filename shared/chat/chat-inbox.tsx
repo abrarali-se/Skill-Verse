@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { toast } from "sonner";
 
 import { appFetch } from "@/lib/app-api";
-import { messagePreview, toChatMessage, type ConversationSummary, type MessageRow } from "@/shared/chat/chat";
+import { lastMessageOf, messagePreview, toChatMessage, type ConversationSummary, type MessageRow } from "@/shared/chat/chat";
 import { createClient } from "@/lib/supabase/client";
 import { useAppUser } from "@/shared/auth/app-user-context";
 import { isMutedChat } from "@/shared/chat/chat-prefs";
@@ -122,14 +122,14 @@ export function ChatInboxProvider({ children }: { children: ReactNode }) {
         const moved: ConversationSummary = {
           ...item,
           unread: message.mine || viewing || message.type === "system" ? item.unread : item.unread + 1,
-          lastMessage: { preview: messagePreview(message), at: message.createdAt, mine: message.mine },
+          lastMessage: lastMessageOf(message),
         };
         return [moved, ...current.filter((entry) => entry.id !== item.id)];
       });
 
       // Like most chat apps: no pop-up while you're in Messages, or for a chat you muted.
       if (!message.mine && message.type !== "system" && !pathRef.current?.startsWith("/messages") && !isMutedChat(row.conversation_id)) {
-        toast(known.person.name, {
+        toast(message.ai ? `Skill-Verse AI, in your chat with ${known.person.name.split(" ")[0]}` : known.person.name, {
           id: `chat-${row.conversation_id}`,
           description: messagePreview(message).slice(0, 120),
           action: { label: "Reply", onClick: () => router.push(`/messages?room=${row.conversation_id}`) },

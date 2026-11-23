@@ -132,6 +132,11 @@ export const CHAT_STATE_TEXT: Record<Exclude<ChatState, "open">, string> = {
 };
 
 /** A short line for lists and notifications. */
+/** A chat's last message for the list. An AI answer is the AI's, never "You: …", even when you asked. */
+export function lastMessageOf(message: Pick<ChatMessage, "type" | "content" | "deleted" | "ai" | "mine" | "createdAt">) {
+  return { preview: messagePreview(message), at: message.createdAt, mine: message.mine && !message.ai };
+}
+
 export function messagePreview(message: Pick<ChatMessage, "type" | "content" | "deleted" | "ai">) {
   if (message.deleted) return "Message deleted";
   if (message.ai) return `✨ AI: ${message.content}`;

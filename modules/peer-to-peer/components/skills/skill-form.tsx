@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { Card, ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
+import { ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Select } from "@/components/app-ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -98,8 +98,8 @@ export function SkillForm({ listing, initialSkillId, initialWantId, catalog, min
   const next = () => ++step;
 
   return (
-    <form className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" onSubmit={handleSubmit}>
-      <Card className="min-w-0">
+    <form className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" onSubmit={handleSubmit}>
+      <div className="grid min-w-0 gap-4">
         {!editing && (
           <>
             <Step hint="Pick one from the list, or add your own. Make another post for each extra skill." number={next()} title="Which skill can you teach?">
@@ -184,28 +184,30 @@ export function SkillForm({ listing, initialSkillId, initialWantId, catalog, min
           </div>
         </Step>
 
-        <Step title="Visibility">
+        <Step
+          footer={
+            <footer className="flex items-center justify-between gap-2 border-t border-(--line) px-5 py-4 sm:px-6">
+              <Button asChild variant="ghost">
+                <Link href={listing ? `/skills/${listing.id}` : "/skills"}>Cancel</Link>
+              </Button>
+              <Button disabled={saving} size="lg" type="submit">
+                {saving && <Spinner />}
+                {editing ? "Save changes" : "Publish swap post"}
+              </Button>
+            </footer>
+          }
+          title="Visibility"
+        >
           <label className="flex cursor-pointer items-center justify-between gap-4">
             <span className="grid">
-              <strong className="text-sm font-semibold">Post it now</strong>
+              <strong className="text-[15px] font-semibold">Post it now</strong>
               <small className="text-[13px] text-(--text-muted)">Turn this off to save it as paused. Paused posts aren&apos;t matched.</small>
             </span>
             <Switch checked={details.visibility === "public"} onCheckedChange={(checked) => update("visibility", checked ? "public" : "hidden")} />
           </label>
+          {error && <div className="mt-3"><ErrorNote message={error} /></div>}
         </Step>
-
-        {error && <ErrorNote message={error} />}
-
-        <footer className="flex justify-end gap-2 border-t border-(--line) p-4">
-          <Button asChild variant="outline">
-            <Link href={listing ? `/skills/${listing.id}` : "/skills"}>Cancel</Link>
-          </Button>
-          <Button disabled={saving} type="submit">
-            {saving && <Spinner />}
-            {editing ? "Save changes" : "Publish swap post"}
-          </Button>
-        </footer>
-      </Card>
+      </div>
 
       <Preview category={listing?.category ?? picked?.category} details={details} exchangeNames={exchangeNames} skillName={listing?.skillName ?? picked?.name ?? ""} type={type} />
     </form>

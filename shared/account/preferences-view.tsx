@@ -5,14 +5,16 @@ import { useTheme } from "next-themes";
 import { useCallback, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
-import { Card, CardHeader, ErrorNote, PageHeader, RowsSkeleton } from "@/components/app-ui/primitives";
+import { ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Select } from "@/components/app-ui/select";
 import { ThemeSelect } from "@/components/shared/theme-select";
 import { useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
 import { cn } from "@/lib/utils";
 import type { PreferencesInput } from "@/shared/account/schemas";
+import { Card, CardHeader, PageHeader } from "@/shared/ui/page-parts";
 import { ToggleRow, errorText } from "./account-fields";
+import { ChatPrefsCard, MotionCard } from "./preferences-cards";
 
 const MODES = [
   { value: "light", label: "Light", icon: Sun },
@@ -20,7 +22,15 @@ const MODES = [
   { value: "system", label: "System", icon: Monitor },
 ];
 
-const TIME_ZONES = ["UTC", "Asia/Karachi", "Asia/Dubai", "Asia/Riyadh", "Europe/London", "Europe/Berlin", "America/New_York", "America/Los_Angeles"];
+const TIME_ZONES = ["UTC", "Asia/Karachi", "Asia/Dubai", "Asia/Riyadh", "Asia/Kolkata", "Asia/Singapore", "Europe/London", "Europe/Berlin", "America/New_York", "America/Chicago", "America/Los_Angeles", "Australia/Sydney"];
+
+const deviceZone = () => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return "";
+  }
+};
 
 const subscribeNever = () => () => undefined;
 
@@ -45,7 +55,8 @@ export function PreferencesView() {
     }
   }
 
-  const zones = data && !TIME_ZONES.includes(data.timezone) ? [data.timezone, ...TIME_ZONES] : TIME_ZONES;
+  const here = mounted ? deviceZone() : "";
+  const zones = [...new Set([...(data ? [data.timezone] : []), ...(here ? [here] : []), ...TIME_ZONES])];
 
   return (
     <>
@@ -112,10 +123,18 @@ export function PreferencesView() {
               </div>
             </Card>
 
+            <ChatPrefsCard />
+            <MotionCard />
+
             <Card>
               <CardHeader description="Used to show session times" title="Time zone" />
-              <div className="p-5">
-                <Select ariaLabel="Time zone" onChange={(timezone) => void save({ timezone })} options={zones.map((zone) => zone)} value={data.timezone} />
+              <div className="grid gap-2 p-5">
+                <Select ariaLabel="Time zone" onChange={(timezone) => void save({ timezone })} options={zones.map((zone) => ({ value: zone, label: zone.replace(/_/g, " ") }))} value={data.timezone} />
+                {here && here !== data.timezone && (
+                  <button className="w-fit text-[13px] font-semibold text-(--primary-text) hover:underline" onClick={() => void save({ timezone: here })} type="button">
+                    Use this device&apos;s time zone ({here.replace(/_/g, " ")})
+                  </button>
+                )}
               </div>
             </Card>
           </>

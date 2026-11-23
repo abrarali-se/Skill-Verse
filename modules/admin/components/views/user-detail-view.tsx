@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Ban, CalendarClock, CheckCircle2, LogOut, Mail, ScrollText, Trash2, UserCheck } from "lucide-react";
+import { ArrowLeft, Ban, CalendarClock, CheckCircle2, LogOut, Mail, ScrollText, Send, Trash2, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
@@ -14,6 +14,7 @@ import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-
 import { Avatar, Badge, Card, CardHeader, EmptyState, ErrorNote, formatDate, formatDateTime, RowsSkeleton, SegmentedTabs, StatusBadge } from "@/components/app-ui/primitives";
 import type { UserDetails } from "@/modules/admin/components/types";
 import { fetchUserActivity, type ActivityRow } from "@/modules/admin/components/admin-data";
+import { EmailUserDialog } from "./email-user-dialog";
 import { UserTrustTab } from "./user-trust-tab";
 
 const TABS = ["Profile", "Trust Score", "Activity", "Admin history"] as const;
@@ -142,6 +143,7 @@ export function UserDetailView({ userId }: { userId: string }) {
   const [tab, setTab] = useState<Tab>("Profile");
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; message: string } | null>(null);
+  const [emailing, setEmailing] = useState(false);
 
   const refusal = user
     ? userActionRefusal({
@@ -168,7 +170,7 @@ export function UserDetailView({ userId }: { userId: string }) {
 
     setConfirm({
       title: suspending ? `Suspend ${target.name}?` : `Reinstate ${target.name}?`,
-      description: suspending ? "They will be signed out everywhere and won't be able to sign in." : "They will be able to sign in again.",
+      description: suspending ? "They will be signed out everywhere and won't be able to sign in. They'll get an email saying so (your reason stays private)." : "They will be able to sign in again, and get an email saying so.",
       confirmLabel: suspending ? "Suspend account" : "Reinstate account",
       danger: suspending,
       reason: "required",
@@ -247,6 +249,9 @@ export function UserDetailView({ userId }: { userId: string }) {
 
             {hasAccess(admin.access, "editor") && (
               <div className="flex flex-wrap items-center gap-2">
+                <Button onClick={() => setEmailing(true)} type="button" variant="outline">
+                  <Send size={16} /> Email
+                </Button>
                 <Button disabled={Boolean(refusal)} onClick={() => askEndSessions(user)} title={refusal ?? undefined} type="button" variant="outline">
                   <LogOut size={16} /> End sessions
                 </Button>
@@ -281,6 +286,20 @@ export function UserDetailView({ userId }: { userId: string }) {
       )}
 
       <ConfirmDialog onClose={() => setConfirm(null)} request={confirm} />
+      {user && (
+        <EmailUserDialog
+          name={user.name}
+          onClose={() => setEmailing(false)}
+          onSent={() => {
+            setEmailing(false);
+            setNotice({ tone: "success", message: `Email sent to ${user.email}.` });
+            void reload();
+          }}
+          open={emailing}
+          status={user.status}
+          userId={user.id}
+        />
+      )}
     </>
   );
 }

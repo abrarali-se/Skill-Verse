@@ -48,6 +48,9 @@ export function applyAppTheme(id: string | null) {
 
 /** Runs before first paint. It repeats `applyAppTheme` because it cannot import modules. */
 export const appThemeBootScript = `(function(){try{
+if(localStorage.getItem("sv-reduce-motion")==="1")document.documentElement.classList.add("reduce-motion");
+/* The landing intro hides before first paint once it has played in this visit (see landing-provider). */
+try{if(sessionStorage.getItem("sv-intro-played"))document.documentElement.dataset.introPlayed="1"}catch(e){}
 var t=${JSON.stringify(APP_THEMES)};var id=localStorage.getItem(${JSON.stringify(THEME_CACHE_KEY)});
 var f=t.find(function(x){return x.id===id});if(!f||f.id===${JSON.stringify(DEFAULT_THEME_ID)})return;
 var s=document.documentElement.style;s.setProperty("--theme-h",String(f.hue));
