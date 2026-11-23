@@ -17,6 +17,7 @@ export interface ChatAi {
   error: string;
   inline: PendingExchange[];
   panel: PendingExchange[];
+  /** True while a question asked in the AI panel is being answered. @ai questions in the chat show their own row there. */
   thinking: boolean;
   /** Sends a question. Shared inline answers come back as chat messages. */
   ask: (input: { question: string; visibility: AiVisibility; mode: AiSource; questionId?: string }) => Promise<{ question?: ChatMessage | null; message?: ChatMessage } | null>;
@@ -34,6 +35,7 @@ export function useChatAi(conversationId: string): ChatAi {
   const [error, setError] = useState("");
   const [pending, setPending] = useState<PendingExchange[]>([]);
   const [thinking, setThinking] = useState(false);
+
   const [makingNotes, setMakingNotes] = useState(false);
 
   const update = useCallback(
@@ -68,7 +70,7 @@ export function useChatAi(conversationId: string): ChatAi {
       if (visibility === "private") {
         setPending((current) => [...current, { id: tempId, question: question.replace(/^\s*@ai\b[\s,:]*/i, ""), answer: "", createdAt: new Date().toISOString(), sharedMessageId: null, source: mode, pending: true }]);
       }
-      setThinking(true);
+      if (mode === "panel") setThinking(true);
       try {
         const result = await appFetch<{ exchange?: AiExchange; question?: ChatMessage | null; message?: ChatMessage; asksLeft: number }>(`/api/chat/${conversationId}/ai`, {
           method: "POST",
@@ -85,7 +87,7 @@ export function useChatAi(conversationId: string): ChatAi {
         return null;
       } finally {
         setPending((current) => current.filter((item) => item.id !== tempId));
-        setThinking(false);
+        if (mode === "panel") setThinking(false);
       }
     },
     [conversationId, update],

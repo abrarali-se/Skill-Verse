@@ -1,10 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import * as z from "zod";
 
 import { allowAuthRequest } from "@/shared/auth/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/shared/auth/user-auth";
+import { mailPasswordChanged } from "@/shared/email/account-mail";
 import { passwordSchema } from "@/shared/auth/schemas";
 
 const bodySchema = z.object({ currentPassword: z.string().min(1), newPassword: passwordSchema });
@@ -42,5 +43,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unable to change your password." }, { status: 500 });
   }
 
+  // A security notice, so a change they didn't make doesn't go unnoticed.
+  after(() => mailPasswordChanged(user.id));
   return NextResponse.json({ success: true });
 }

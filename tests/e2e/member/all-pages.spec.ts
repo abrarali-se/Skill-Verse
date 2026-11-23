@@ -56,7 +56,7 @@ test.describe("fast pages", () => {
 });
 
 test.describe("member APIs answer", () => {
-  for (const url of ["/api/me/overview", "/api/me/notifications", "/api/me/preferences", "/api/me/portfolio", "/api/me/sessions", "/api/me/support", "/api/me/skills", "/api/me/skills/catalog", "/api/explore?type=all", "/api/matches", "/api/swaps", "/api/sessions", "/api/chat"]) {
+  for (const url of ["/api/me/overview", "/api/me/notifications", "/api/me/preferences", "/api/me/portfolio", "/api/me/sessions", "/api/me/support", "/api/me/skills", "/api/me/skills/catalog", "/api/explore?type=all", "/api/matches", "/api/swaps", "/api/sessions", "/api/chat", "/api/me/blocks"]) {
     test(`GET ${url}`, async ({ request }) => {
       const response = await request.get(url);
       expect(response.status(), await response.text()).toBe(200);
@@ -66,4 +66,22 @@ test.describe("member APIs answer", () => {
   test("a member can't use the admin APIs", async ({ request }) => {
     for (const url of ["/api/admin/overview", "/api/admin/users"]) expect([401, 403]).toContain((await request.get(url)).status());
   });
+});
+
+test("explore: a card opens a quick look, then its own page, and back returns to the same card", async ({ page }) => {
+  const watch = watchForProblems(page);
+  await openAndSettle(page, "/explore");
+  const cards = page.locator("article[id^=listing-]");
+  test.skip((await cards.count()) === 0, "No posts to open");
+
+  const card = cards.nth(Math.min(3, (await cards.count()) - 1));
+  const id = await card.getAttribute("id");
+  await card.locator("h3 button").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("link", { name: /More details/ }).click();
+  await expect(page.getByText("The swap")).toBeVisible({ timeout: 15_000 });
+
+  await page.goBack();
+  await expect(page.locator(`#${id}`)).toBeInViewport();
+  await watch.assertHealthy();
 });

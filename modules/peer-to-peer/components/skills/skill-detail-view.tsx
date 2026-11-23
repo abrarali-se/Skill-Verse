@@ -7,12 +7,13 @@ import { useCallback, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
-import { Badge, Card, CardHeader, ErrorNote, formatDate, RowsSkeleton, StatCard } from "@/components/app-ui/primitives";
+import { Badge, ErrorNote, formatDate, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
 import { labelFor, listingStrength, SESSION_FORMATS, SKILL_AVAILABILITY, SKILL_LEVELS, type SkillListing } from "@/modules/peer-to-peer/lib/skills";
+import { Card, CardHeader, StatCard } from "@/shared/ui/page-parts";
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (

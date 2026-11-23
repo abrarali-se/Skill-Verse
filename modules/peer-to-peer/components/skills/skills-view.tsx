@@ -1,21 +1,20 @@
 "use client";
 
-import { Archive, Award, BarChart3, BookOpenCheck, CalendarDays, Eye, EyeOff, GraduationCap, Languages, MessageSquare, Pause, Pencil, Plus, RotateCcw, Search, ShieldAlert, Sparkles, Trash2, Users, Video } from "lucide-react";
+import { Archive, BookOpenCheck, EyeOff, GraduationCap, Plus, RotateCcw, Search, Sparkles, Users } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
-import { Badge, Card, EmptyState, ErrorNote, formatDate, PageHeader, RowsSkeleton, SegmentedTabs, StatCard } from "@/components/app-ui/primitives";
+import { EmptyState, ErrorNote, formatDate, RowsSkeleton, SegmentedTabs } from "@/components/app-ui/primitives";
 import { Select } from "@/components/app-ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { forgetCached, useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
-import { labelFor, listingStrength, POST_LANGUAGES, SESSION_FORMATS, SESSION_LENGTHS, SKILL_AVAILABILITY, type SkillListing } from "@/modules/peer-to-peer/lib/skills";
-import { CardFrame, CardItem, ExchangeBox, Facts, LevelMeter, MiniStats, TypeTag } from "@/modules/peer-to-peer/components/cards/card-parts";
-import { cn } from "@/lib/utils";
+import type { SkillListing } from "@/modules/peer-to-peer/lib/skills";
+import { PageTitle, Panel, StatTile } from "@/shared/ui/page-parts";
+import { SkillRow } from "./skill-row";
 
 const TABS = ["All", "Teaching", "Learning", "Paused", "Archived"] as const;
 type Tab = (typeof TABS)[number];
@@ -25,104 +24,6 @@ const SORTS = [
   { value: "demand", label: "Most in demand" },
   { value: "name", label: "Name A to Z" },
 ];
-
-const availabilityText = (slots: string[]) => (slots.length ? slots.map((slot) => labelFor(SKILL_AVAILABILITY, slot)).join(", ") : "No times set");
-const lengthText = (minutes: number) => labelFor(SESSION_LENGTHS, String(minutes));
-
-interface SkillCardProps {
-  item: SkillListing;
-  onToggle: (item: SkillListing) => void;
-  onDelete: (item: SkillListing) => void;
-}
-
-function SkillCard({ item, onToggle, onDelete }: SkillCardProps) {
-  const teaching = item.type === "teach";
-  const { score, tips } = listingStrength(item.type, item);
-  const removed = item.moderation.status === "removed";
-  const live = item.visibility === "public" && !removed;
-
-  return (
-    <CardItem>
-      <CardFrame accent={item.type} className={cn(!live && "opacity-90")}>
-        <Link className="flex flex-1 flex-col gap-3 p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--primary-solid)" href={`/skills/${item.id}`}>
-          <div className="flex items-center justify-between gap-2">
-            <TypeTag mine type={item.type} />
-            {removed ? (
-              <Badge tone="danger"><ShieldAlert size={12} /> Taken down</Badge>
-            ) : live ? (
-              <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-(--success)"><span className="size-1.5 rounded-full bg-(--success)" /> Live</span>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-(--text-muted)"><Pause size={12} /> Paused</span>
-            )}
-          </div>
-
-          <div className="min-w-0">
-            <h3 className="truncate font-heading text-[18px] leading-tight font-extrabold">{item.skillName}</h3>
-            <p className="mt-0.5 truncate text-[12.5px] text-(--text-subtle)">{item.category}</p>
-          </div>
-
-          <p className={cn("line-clamp-2 min-h-10 text-[13.5px] leading-5", item.description ? "text-(--text-muted)" : "text-(--text-subtle) italic")}>
-            {item.description || (teaching ? "Add a description so learners know what to expect." : "Add a goal so teachers know how to help.")}
-          </p>
-
-          <ExchangeBox empty={teaching ? "Say what you'd like to learn back" : "Say what you can teach back"} label={teaching ? "In return I'd like to learn" : "In return I can teach"} openToAny={item.openToAny} skills={item.exchange.map((skill) => skill.name)} />
-
-          <Facts
-            items={[
-              { icon: BarChart3, label: <LevelMeter level={item.level} /> },
-              ...(teaching && item.years !== null ? [{ icon: Award, label: `${item.years} ${item.years === 1 ? "year" : "years"}` }] : []),
-              { icon: CalendarDays, label: availabilityText(item.availability) },
-              { icon: item.format === "chat" ? MessageSquare : Video, label: `${labelFor(SESSION_FORMATS, item.format)} · ${lengthText(item.sessionMinutes)}` },
-              { icon: Languages, label: item.languages.map((language) => labelFor(POST_LANGUAGES, language)).join(", ") },
-            ]}
-          />
-
-          <MiniStats items={[{ label: teaching ? "Want this" : "Can teach", value: item.stats.demand }, { label: "Views", value: item.stats.views }, { label: "Requests", value: item.stats.requests }]} />
-
-          <div>
-            <div className="mb-1 flex items-center justify-between text-[12px]">
-              <span className="font-semibold text-(--text-muted)">Post strength</span>
-              <span className="font-bold tabular-nums">{score}%</span>
-            </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-(--surface-3)">
-              <span className={cn("block h-full rounded-full transition-[width] duration-500 ease-smooth", score >= 80 ? "bg-(--primary-solid)" : "bg-(--warning)")} style={{ width: `${score}%` }} />
-            </div>
-            {tips[0] && <p className="mt-1.5 truncate text-[12px] text-(--text-subtle)" title={tips.join(" ")}>Tip: {tips[0]}</p>}
-          </div>
-        </Link>
-
-        <footer className="flex items-center justify-between gap-2 border-t border-(--line) px-4 py-2.5">
-          <label className="flex cursor-pointer items-center gap-2 text-[12.5px] font-medium text-(--text-muted)">
-            <Switch
-              aria-label={item.visibility === "public" ? `Pause ${item.skillName}` : `Make ${item.skillName} live`}
-              checked={live}
-              disabled={removed}
-              onCheckedChange={() => onToggle(item)}
-              size="sm"
-            />
-            {removed ? (
-              <span className="inline-flex items-center gap-1 text-(--danger)" title={item.moderation.reason ?? undefined}>Taken down by an admin</span>
-            ) : live ? (
-              <span className="inline-flex items-center gap-1"><Eye size={13} /> Shown in matches</span>
-            ) : (
-              <span className="inline-flex items-center gap-1"><EyeOff size={13} /> Hidden</span>
-            )}
-          </label>
-          <span className="flex items-center gap-0.5">
-            <Button asChild size="icon-sm" variant="ghost">
-              <Link aria-label={`Edit ${item.skillName}`} href={`/skills/${item.id}/edit`} title="Edit">
-                <Pencil size={15} />
-              </Link>
-            </Button>
-            <Button aria-label={`Remove ${item.skillName}`} onClick={() => onDelete(item)} size="icon-sm" title="Remove" type="button" variant="ghost">
-              <Trash2 size={15} />
-            </Button>
-          </span>
-        </footer>
-      </CardFrame>
-    </CardItem>
-  );
-}
 
 /** Skills the user removed. They keep their history, and can come back with one click. */
 function ArchivedList({ query, onRestored }: { query: string; onRestored: () => void }) {
@@ -139,11 +40,11 @@ function ArchivedList({ query, onRestored }: { query: string; onRestored: () => 
   }
 
   if (error) return <ErrorNote message={error} />;
-  if (loading && !data) return <Card><RowsSkeleton label="Loading archived skills" rows={3} /></Card>;
-  if (items.length === 0) return <Card><EmptyState icon={Archive} text="Skills you remove are kept here, with their history." title="Nothing archived" /></Card>;
+  if (loading && !data) return <Panel><RowsSkeleton label="Loading archived skills" rows={3} /></Panel>;
+  if (items.length === 0) return <Panel><EmptyState icon={Archive} text="Skills you remove are kept here, with their history." title="Nothing archived" /></Panel>;
 
   return (
-    <Card>
+    <Panel className="p-0 sm:p-0">
       <ul className="divide-y divide-(--line)">
         {items.map((item) => (
           <li className="flex items-center gap-3 px-4 py-3" key={item.id}>
@@ -156,7 +57,7 @@ function ArchivedList({ query, onRestored }: { query: string; onRestored: () => 
           </li>
         ))}
       </ul>
-    </Card>
+    </Panel>
   );
 }
 
@@ -215,7 +116,7 @@ export function SkillsView() {
 
   return (
     <>
-      <PageHeader
+      <PageTitle
         actions={
           <Button asChild>
             <Link href="/skills/new">
@@ -229,29 +130,29 @@ export function SkillsView() {
 
       {error && <ErrorNote message={error} />}
       {loading && !data && (
-        <Card>
+        <Panel>
           <RowsSkeleton label="Loading your skills" rows={6} />
-        </Card>
+        </Panel>
       )}
 
       {data && listings.length === 0 && (
-        <Card>
+        <Panel>
           <EmptyState icon={BookOpenCheck} text="Say one thing you can teach, and what you would like to learn back. For example: teach Python, learn C++." title="No swap posts yet" />
           <div className="flex flex-wrap justify-center gap-2 pb-10">
             <Button asChild>
               <Link href="/skills/new"><Plus size={16} /> Create your first post</Link>
             </Button>
           </div>
-        </Card>
+        </Panel>
       )}
 
       {data && listings.length > 0 && (
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <StatCard icon={Sparkles} label="Teaching" note="Skills you offer" value={teaching} />
-            <StatCard icon={GraduationCap} label="Learning" note="Skills you want back" value={new Set(listings.flatMap((item) => (item.type === "learn" ? [item.skillId] : item.exchangeSkillIds))).size} />
-            <StatCard icon={EyeOff} label="Paused" note="Not shown to others" value={hidden} />
-            <StatCard icon={Users} label="In demand" note="People want what you teach" value={demand} />
+            <StatTile icon={Sparkles} label="Teaching" note="Skills you offer" value={teaching} />
+            <StatTile icon={GraduationCap} label="Learning" note="Skills you want back" value={new Set(listings.flatMap((item) => (item.type === "learn" ? [item.skillId] : item.exchangeSkillIds))).size} />
+            <StatTile icon={EyeOff} label="Paused" note="Not shown to others" value={hidden} />
+            <StatTile icon={Users} label="In demand" note="People want what you teach" value={demand} />
           </div>
 
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -268,14 +169,14 @@ export function SkillsView() {
           {tab === "Archived" ? (
             <ArchivedList onRestored={() => void reload()} query={query} />
           ) : visible.length === 0 ? (
-            <Card>
+            <Panel>
               <EmptyState icon={Search} text="Try a different search or filter." title="No skills found" />
-            </Card>
+            </Panel>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid gap-4">
               <AnimatePresence initial={false} mode="popLayout">
                 {visible.map((item) => (
-                  <SkillCard item={item} key={item.id} onDelete={askDelete} onToggle={(row) => void toggleVisibility(row)} />
+                  <SkillRow item={item} key={item.id} onDelete={askDelete} onToggle={(row) => void toggleVisibility(row)} />
                 ))}
               </AnimatePresence>
             </ul>

@@ -47,7 +47,7 @@ export function SidePanelFrame({ panel, available, label, children }: { panel: S
       <aside
         aria-hidden={!shown}
         aria-label={label}
-        className={cn("h-full shrink-0 overflow-hidden bg-(--bg) ease-smooth motion-reduce:transition-none", !resizing && "transition-[width] duration-300")}
+        className={cn("h-full shrink-0 overflow-hidden bg-(--page-cool) ease-smooth motion-reduce:transition-none", !resizing && "transition-[width] duration-300")}
         inert={!shown}
         style={{ width: shown ? width : 0, maxWidth: `calc(100% - ${CHAT_MIN_WIDTH}px)` }}
       >

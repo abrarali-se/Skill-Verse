@@ -50,3 +50,8 @@ test.describe("security headers", () => {
     expect(headers["x-powered-by"]).toBeUndefined();
   });
 });
+
+test("the session reminder job refuses callers without the secret", async ({ request }) => {
+  expect((await request.get("/api/cron/session-reminders")).status()).toBe(401);
+  expect((await request.get("/api/cron/session-reminders", { headers: { authorization: "Bearer wrong" } })).status()).toBe(401);
+});

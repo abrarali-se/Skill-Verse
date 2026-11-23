@@ -1,28 +1,44 @@
 # Skill-Verse features
 
-The full list of what Skill-Verse does today. Keep it updated: add a line when a feature ships.
+**Part I (Skill Swap) — development complete, 23 November 2026**
 
-## Landing page
+---
+
+## Landing and public pages
 
 - Hero with animated background
-- Platform modules overview with previews
-- How it works (learning journey)
+- Four modules section with live previews
+- Job-market figures section
+- Case study: 10-week timeline (auto-play, previous/next, pause)
 - FAQ
 - Join call-to-action
+- Footer with contact and social links
+- Feature page for Skill Swap
+- Feature page for Mentoring
+- Feature page for Projects
+- Feature page for AI Tutor
+- Live now / Coming soon labels
+- Intro preloader (once per visit)
 - Light and dark theme switch
-- Preloader
-- Privacy policy and terms pages
+- Privacy policy page
+- Terms page
+- Public portfolio page (/u/username)
+- SkillVerse logo as browser tab icon
+- Phone home-screen icon
 
 ## Sign-up and sign-in
 
 - Sign up with email and password
+- Sign in with email and password
 - Sign in with Google
 - Email verification link
-- Forgot password and reset password
+- Forgot password
+- Reset password
 - Lockout after 5 wrong passwords (15 minutes)
-- Rate limiting on sign-in and sign-up
+- Rate limits on sign-in and sign-up
 - Safe redirect back after sign-in
-- Suspended accounts can't sign in
+- Suspended accounts blocked from signing in
+- Session check on other devices
 
 ## Onboarding
 
@@ -30,261 +46,377 @@ The full list of what Skill-Verse does today. Keep it updated: add a line when a
 - Profile strength score
 - Progress strip on phones
 
-## Dashboard
-
-- Profile, swap goals and sessions progress rings
-- Weekly activity chart
-- Give-and-take (time taught vs learned)
-- Up next sessions
-- Open chats
-- My skills summary
-- Trust Score card
-- Finish setting up checklist
-- How a swap works guide
-
 ## App shell and navigation
 
-- Sidebar menu (desktop)
-- Floating bottom tab bar with sliding highlight (phones)
-- More menu on phones
+- Navy sidebar (desktop)
+- Sidebar narrows to an icon rail on Messages (smooth animation)
+- Floating bottom tab bar (phones)
+- More menu (phones)
 - Global search for skills, people and pages (Ctrl K)
 - Notification bell with unread count
+- Unread messages badge
 - Live updates without reloading
-- Online status heartbeat
-- Account menu with profile completeness
-- Return to call bar
+- Online status
+- Account menu
+- Return-to-call bar
+- Page titles in the top bar
+
+## Design
+
+- One design kit for all member pages
+- Cool blue page background
 - Light and dark mode
+- Colour themes
+- Thick styled page scrollbar
+- Reduce motion option
+- Phone layouts for every page
+- Loading skeletons
+
+## Dashboard
+
+- Welcome header
+- Active swaps tile
+- Sessions done tile
+- Reviews tile
+- Want your skills tile
+- 8-week activity chart (messages, sessions)
+- Finish setting up checklist
+- Up next sessions
+- My skills table
+- Progress rings
+- Give and take (time taught vs learned)
 
 ## My skills (swap posts)
 
-- Post a skill to teach or to learn
-- Pick from the skill catalog or add a new skill
-- Level, experience, availability, format, session length, languages
-- What you want in return, or open to anything
+- Post a skill to teach
+- Post a skill to learn
+- Pick from the skill catalog
+- Add a new skill
+- Level and years of experience
+- Free times
+- Session format (chat, video, either)
+- Session length
+- Languages
+- What you want in return
+- Open to anything
+- Step-card form
+- Live Explore preview
 - Post strength score with tips
-- Live preview of the Explore card
-- Edit, pause, archive and remove posts
-- Skill detail with views and request counts
-- In-demand and taken-down labels
+- Edit post
+- Pause and show post
+- Remove and restore post
+- Views, requests and demand counts
+- Taken-down label
+- Skill detail page
 
 ## Explore
 
-- Shop-style skill cards with category poster
-- Teach and learn tabs
-- Search
-- Filters for level, availability and category
-- Phone filter sheet
-- Listing details popup
-- Send a swap request from a card
-- Rating, Trust Score and level on each card
+- Search by skill
+- Category filter
+- Level filter
+- Free time filter
+- Filters pinned while scrolling
+- Filters button on phones
+- All / Offers / Requests tabs
+- Skill cards with person, rating and Trust Score
+- Show more
+- Quick-look overlay
+- Post details page (/explore/id)
+- The person's other posts
+- Request swap from card, overlay or page
+- Back returns to the same card
+- Filters remembered
+- Data loaded once (instant second visit)
+- View counting
 
-## Matches
+## Find matches
 
-- Smart matching by skills you teach and want
-- Match score with reasons
-- Sort by best match, Trust Score or online first
-- Filters for online now, Trust Score, level and category
-- Phone sort chips and filter sheet
+- Two-way (full) matches
+- One-way (partial) matches
+- Match score
+- Score breakdown ("why?") that opens on the side with room
+- Sort by best match, Trust Score, online
+- Category filter
+- Trust Score filter
+- Online now filter
+- Request swap from a match
 
 ## People and profiles
 
+- Member profile page
 - Profile drawer
-- Profile page with skills, reviews and stats
+- Banner and photo
+- Stats: Trust Score, rating, sessions, active swaps
+- Swap posts
+- Can teach / wants to learn
+- Reviews
+- Links and public portfolio link
+- Request a swap
+- Open chat
 - Block and unblock
 - Report a member
-- Public portfolio page (/u/username)
-- Portfolio entries: projects, work, certificates, awards, talks
-- Year and skill tags on entries
-- Banner, links, about and skills on the public page
-- Empty states and a setup checklist for the owner
+
+## Portfolio
+
+- Banner upload
+- Links as clickable cards
+- Add, edit and remove links
+- Site name detected from link
+- Entries: projects, work, certificates, awards, talks
+- Entry form with type, title, year, link, description
+- Skill chips on entries
+- Reorder entries
+- Saves as you change it
+- Public page on/off
+- Copy public link
 
 ## Swap requests
 
-- Send a request with a message
-- Accept, decline or ignore
-- Withdraw or cancel a swap
-- Received, sent, active and history lists
+- Send request with a note
+- Accept
+- Decline
+- Ignore
+- Withdraw
+- Cancel swap with a reason
+- Received, sent, active and history tabs
+- Table view (cards on phones)
 - Notifications for every change
 
-## Chat (swap room)
+## Chat
 
-- One-to-one chat for each accepted swap
+- One chat per accepted swap
 - Real-time messages
-- Single tick for delivered
-- Double tick for read
+- Sent, delivered and read ticks
 - Typing indicator
 - Unread counts
-- Send photos with a caption in one bubble
+- Your messages in brand blue
+- Photos with caption
+- Photo upload progress
 - Photo viewer
 - Code blocks with copy
 - Links detected
-- Reply to a message
-- Edit a message
-- Delete for me and delete for everyone
-- Copy a message
-- React with emoji
-- Pin messages for both
-- Star messages for yourself
-- Message info (sent, delivered, read)
-- Select multiple messages
-- Search in chat with next and previous
+- Reply
+- Edit
+- Delete for me
+- Delete for everyone
+- Copy
+- Emoji reactions
+- Pin messages
+- Star messages
+- Message info
+- Select many messages
+- Search in chat
 - Load earlier messages
 - Day separators
-- System messages for plan and session changes
-- Drafts saved per chat
-- Pin, mute and filter conversations
+- System messages
+- Drafts per chat
+- Pin conversations
+- Mute conversations
+- Filter: all, unread, active, closed
 - Search conversations
-- Custom chat wallpaper
+- Chat backgrounds
 - Report a message
-- Chat paused by admin notice
+- Paused-by-admin notice
+- Read-only after a swap ends
 - Full-screen chat on phones
-- Back button returns to the chat list
+- Hold to open menu on phones
 
-## Chat AI assistant (@ai)
+## AI in chat
 
-- Start a message with @ai to ask Skill-Verse AI
-- "Ask AI" button under the message box adds @ai for you
-- @ai is highlighted in the box, with a note on who will see the answer
-- First @ai asks: Only me or Both of us (can remember the choice)
-- Change it any time in the ⋯ menu: Ask each time, Only me, Both of us
-- Shared: your question shows with an @ai chip, the answer as an AI message for both
-- Private: question and answer show only on your screen, inside the chat
-- Share a private answer in the chat later
-- AI answers have their own style and AI avatar
-- "AI is answering" shown to both people while it works
-- Short answers about the swap's skills only; polite refusal for anything else
-- Server-side checks block rule-breaking and "write a whole website" requests
-- AI panel from the ✨ button, in place of the swap plan
-- Panel works only with what's in the chat: notes, working plan, what we agreed, open questions
-- One-click AI notes; copy or download (.md)
-- Daily limits per member
-- Gemini first, OpenRouter as backup, with automatic model fallback
+- @ai questions
+- Ask AI button
+- @ai highlight in the message box
+- Only me / Both of us choice
+- Remember the choice
+- Private answers
+- Shared answers
+- Share a private answer later
+- AI bubble and avatar
+- Answering indicator
+- Chat scrolls to the answer
+- AI panel
+- Notes from this chat
+- Working plan
+- What we agreed
+- Open questions
+- Copy and download notes
+- Daily limits
+- Answers only about the swap's skills
+- Protection against prompt tricks
+- Gemini with OpenRouter backup
 
 ## Swap plan (side panel)
 
 - Shared goals for each person
 - Mark goals done
-- Swap balance (time given and received)
-- Schedule a session
-- Accept, decline or withdraw a session
-- Upcoming and past sessions
-- Join call button 10 minutes before start
-- Pinned, starred, photos, links and code tabs
-- Leave and edit a review
-- Resizable panel, bottom sheet on phones
+- Swap balance
+- Sessions tab
+- Media tab (photos, links, code)
+- Saved tab (pinned, starred)
+- Review tab
+- Resizable panel
+- Bottom sheet on phones
 
 ## Sessions
 
-- Upcoming and past sessions list
+- Schedule from Sessions page or chat
+- Choose partner and who teaches
+- Topic and note
+- Quick times: in 10 min, in 1 hour, tonight, tomorrow
+- Custom: day strip, time chips, exact time and date
+- Length choice
+- Accept, decline, cancel, complete
+- Reschedule
+- Upcoming, needs reply, past, cancelled tabs
 - Next 7 days view
-- Session details with topic and note
 - Booked this week and attendance stats
-- Join the call from a session
-- Open the chat from a session
+- Join call 10 minutes before start
+- Open chat from a session
 
 ## Video calls
 
-- Video calls through Jitsi (JaaS) with signed passes
-- Private room for each swap
-- Only the two swap partners can join
-- Lobby with camera, microphone and mirror preview
-- Device settings (camera, mic, speaker)
-- Mute, camera, screen share, raise hand
+- Jitsi (JaaS) rooms with signed passes
+- Private room per swap
+- Only the two partners can join
+- Lobby with camera and mic preview
+- Device settings
+- Mute and camera
+- Screen share
+- Raise hand
 - Reactions
 - Tile and speaker view
 - Full screen
 - In-call chat
-- Agenda with goals and booked time
-- Private notes (copy and download)
+- Agenda
+- Private notes
 - People panel
-- Shared live whiteboard
+- Shared whiteboard
 - Keyboard shortcuts
-- Rings your partner when you join
-- Incoming call pop-up with Join
-- One device per person (join here instead)
-- Back button asks before leaving
-- Return to call bar
-- Feedback after the call (complete session and review)
+- Rings the partner
+- Incoming call pop-up
+- One device per person
+- Leave confirmation
+- Feedback after the call
 
 ## Trust and reviews
 
-- Trust Score (0 to 100) from reviews, sessions, reliability, profile and time on the platform
-- Penalty for upheld reports
+- Trust Score (0–100)
 - Trust Score history
-- Star reviews with a written note
+- Penalty for upheld reports
+- Star reviews with a note
+- Edit a review
 
 ## Notifications
 
-- In-app notifications for swaps, sessions, reviews, calls and reports
-- Live toast pop-ups
+- In-app notifications
+- Live pop-ups
 - Mark read and mark all read
-- Turn notifications off in preferences
+- Turn off in Preferences
+
+## Email
+
+- Sent through Resend from skill-verse.tech
+- updates@, security@ and team@ senders
+- New swap request
+- Swap request accepted
+- Session proposed
+- Session confirmed (to both)
+- Add to Google Calendar link
+- Session declined
+- Session cancelled
+- Reminder: no answer after 1 hour
+- Reminder: 10 minutes before a session
+- Password changed
+- Account suspended
+- Account reinstated
+- Admin message to a member
+- Times in each person's time zone
+- Email switch in Preferences
+- Security and team mails always sent
 
 ## Account
 
-- Edit profile, photo, headline, location and bio
-- Username
-- Portfolio editor
+- Edit name, username, photo, headline, location, bio
+- Profile strength
+- Security check-up
+- Ways to sign in
 - Change password
-- Signed-in devices, sign out others
-- Theme preference
-- Notification preferences
-- Privacy and online status
-- Time zone
-- Help and support requests with answers
+- Signed-in devices
+- Sign out one or all other devices
+- Blocked people with unblock
+- Safety tips
+- Appearance (light, dark, system)
+- Colour theme
+- Email and in-app notification switches
+- Public profile switch
+- Online status switch
+- Chat background
+- @ai default
+- Reduce motion
+- Time zone (with device detection)
+- Help and support requests
+- Request answers and status
 
 ## Admin panel
 
-- Separate admin sign-in with its own session (never replaces the member session)
-- Access levels: full access, editor, viewer
-- Optional two-step sign-in requirement
-- Sign out after inactivity
-- Overview with stats and sign-ups chart
+- Separate admin sign-in and session
+- Access levels: full, editor, viewer
+- Optional two-step sign-in
+- Auto sign-out after inactivity
+- Overview stats and sign-ups chart
 - Users list with search and filters
-- User details: profile, activity, admin history
-- Suspend, reinstate, delete, end sessions
-- Trust Score breakdown, manual adjustment and recalculate
+- User page: profile, Trust Score, activity, admin history
+- Suspend and reinstate
+- Delete account
+- End all sessions
+- Email a member (ready-made texts)
+- Trust Score adjust and recalculate
 - Activity logs
-- Help requests: answer and change status
+- Help requests
 - Skill listings: take down and restore
 - Swap requests: view and cancel
-- Swap sessions: upcoming, missed, completed; cancel
+- Swap sessions: view and cancel
 - Skill catalog: skills and categories
 - Reports: review, warn, close
-- View reported chats, remove messages
-- Pause and resume conversations
-- Notifications feed (reports, requests, sign-ups, locked sign-ins, admin actions)
+- Reported chats: view, remove messages
+- Pause and resume chats
+- Notifications feed
 - Admins and access management
+- AI settings, limits, usage chart, request log
 - Audit log of every admin action
 - My account and password
-- AI assistant page: on/off switches, daily limits, usage chart, request log
-- Export on every page: CSV, Excel, PDF and JSON
-- Export what's on screen or everything loaded
-- Detailed audit log export (admin and target emails and IDs)
-- Every export recorded in the audit log
+- Export as CSV, Excel, PDF, JSON
+- Every export logged
 
 ## Security
 
 - Admin access checked on the server
-- Row level security on the database
-- Private keys stay on the server
-- Rate limits on reports, requests and sign-in, shared across servers (database-backed); AI and photo uploads included
-- Safe uploads to own storage folder
-- AI questions and answers are never shown to admins, only usage
-- AI prompt rules against off-topic use and prompt injection
+- Row level security
+- Keys kept on the server
+- Database-backed rate limits (sign-in, reports, requests, AI, uploads)
+- Uploads limited to own storage folder
+- Admins can't read AI questions or answers
+- Protected reminder job (secret key)
+- Escaped content in emails
 
-## Speed and code quality
+## Speed and quality
 
-- Pages open with data already there: each page's data is kept for the tab (and survives a reload), loaded early when you hover a menu link, and the common pages load quietly in the background
-- Instant updates: accepting or declining swaps, hiding or removing skills, confirming or cancelling sessions, goals, pins, stars, edits and deletes show at once and are undone if saving fails
-- Fewer waits on each page: the session check with the sign-in server runs at most once a minute per session
-- Chat list and admin chats load in one database query instead of one per chat
-- Photos are resized to the size they're shown at (AVIF/WebP)
-- Large screens split into small files: chat, swap plan panel, sessions, account, dashboard, skill form, video call
-- Automated tests: 126 unit tests (Vitest) and browser tests for every page, sign-in, APIs, skills, a full swap with live chat, and the admin panel (Playwright); see tests/README.md
+- Page data cached and reused
+- Pages preloaded on hover
+- Instant updates with undo on failure
+- Session check at most once a minute
+- Chat list in one query
+- Resized photos (AVIF/WebP)
+- Small, clearly named files
+- Lint rules keeping modules apart
+- 130 unit tests (Vitest)
+- 119 browser tests (Playwright)
 
-## Coming in Part 2
+---
+
+## Part II (next release)
 
 - AI Tutor
 - Mentoring and paid live classes
+- Team projects
 - Call recording

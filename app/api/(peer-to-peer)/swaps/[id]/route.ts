@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import * as z from "zod";
 
+import { mailSwapAccepted } from "@/modules/peer-to-peer/server/swap-mail";
 import { notify, type NotificationType } from "@/shared/notifications/notify";
 import { SWAP_COLUMNS, type SwapRow } from "@/modules/peer-to-peer/server/swap-requests";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -70,6 +71,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!updated) return NextResponse.json({ error: "This request has already changed. Refresh to see where it stands." }, { status: 409 });
 
   // Accepting unlocks the chat for these two people.
+  let chatId: string | null = null;
   if (action === "accept") {
     const { data: existing } = await service
       .from("chat_conversations")
@@ -77,10 +79,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       .or(`and(user_a_id.eq.${swap.sender_id},user_b_id.eq.${swap.receiver_id}),and(user_a_id.eq.${swap.receiver_id},user_b_id.eq.${swap.sender_id})`)
       .limit(1);
 
-    const { error: chatError } = existing?.length
-      ? await service.from("chat_conversations").update({ swap_request_id: swap.id }).eq("id", existing[0].id)
-      : await service.from("chat_conversations").insert({ user_a_id: swap.sender_id, user_b_id: swap.receiver_id, swap_request_id: swap.id });
+    const { data: chat, error: chatError } = existing?.length
+      ? await service.from("chat_conversations").update({ swap_request_id: swap.id }).eq("id", existing[0].id).select("id").maybeSingle()
+      : await service.from("chat_conversations").insert({ user_a_id: swap.sender_id, user_b_id: swap.receiver_id, swap_request_id: swap.id }).select("id").maybeSingle();
     if (chatError) console.error("Failed to open chat for swap.", chatError);
+    chatId = (chat?.id as string | undefined) ?? null;
+    after(() => mailSwapAccepted(swap.sender_id, swap.receiver_id, chatId));
   }
 
   const { data: actor } = await service.from("profiles").select("display_name, full_name").eq("id", user.id).maybeSingle();

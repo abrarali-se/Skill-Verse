@@ -4,10 +4,11 @@ import { CalendarDays, Check, Clock3, GraduationCap, Sparkles, Target, Timer, Vi
 import { motion } from "motion/react";
 import Link from "next/link";
 
-import { Avatar, Badge, Card } from "@/components/app-ui/primitives";
+import { Avatar, Badge } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { type SessionItem } from "@/shared/video-call/types";
+import { Card } from "@/shared/ui/page-parts";
 import { STATUS, canJoin, countdown, dayHeading, dayKey, endOf, first, lengthText, startOf, statusOf, timeText } from "./session-helpers";
 
 export function RoleTag({ youTeach }: { youTeach: boolean }) {

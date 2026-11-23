@@ -76,17 +76,17 @@ test.describe("a full swap between two members", () => {
       const hello = `Hello ${tag}`;
       await page.getByRole("textbox", { name: /^Message / }).fill(hello);
       await page.keyboard.press("Enter");
-      await expect(partner.page.getByText(hello)).toBeVisible({ timeout: 15_000 });
+      await expect(partner.page.getByRole("log").getByText(hello)).toBeVisible({ timeout: 15_000 });
 
       const reply = `Reply ${tag}`;
       await partner.page.getByRole("textbox", { name: /^Message / }).fill(reply);
       await partner.page.keyboard.press("Enter");
-      await expect(page.getByText(reply)).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole("log").getByText(reply)).toBeVisible({ timeout: 15_000 });
 
       // 5. Messages are saved: they're still there after a reload.
       await page.reload();
-      await expect(page.getByText(hello)).toBeVisible();
-      await expect(page.getByText(reply)).toBeVisible();
+      await expect(page.getByRole("log").getByText(hello)).toBeVisible();
+      await expect(page.getByRole("log").getByText(reply)).toBeVisible();
 
       // 6. Cancelling the swap closes the chat.
       await callApi(request, "PATCH", `/api/swaps/${swapId}`, { action: "cancel" });

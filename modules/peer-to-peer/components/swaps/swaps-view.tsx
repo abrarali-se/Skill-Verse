@@ -1,22 +1,22 @@
 "use client";
 
-import { ArrowLeftRight, Check, Clock3, EyeOff, GraduationCap, History, Inbox, MessagesSquare, Quote, Send, Sparkles, X } from "lucide-react";
+import { ArrowLeftRight, History, Inbox, Search, Send } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
-import { Badge, Card, EmptyState, ErrorNote, formatDateTime, PageHeader, RowsSkeleton } from "@/components/app-ui/primitives";
+import { EmptyState, ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
 import { useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
-import { applySwapAction, SWAP_STATUS_LABELS, type SwapAction, type SwapBoard, type SwapItem } from "@/modules/peer-to-peer/lib/swaps";
 import { cn } from "@/lib/utils";
-import { PersonAvatar, TrustLine } from "@/modules/peer-to-peer/components/people/person-bits";
 import { PersonDrawer } from "@/modules/peer-to-peer/components/people/person-drawer";
-import { CardFrame, CardItem } from "@/modules/peer-to-peer/components/cards/card-parts";
+import { applySwapAction, type SwapAction, type SwapBoard, type SwapItem } from "@/modules/peer-to-peer/lib/swaps";
+import { PageTitle, Panel } from "@/shared/ui/page-parts";
+import { SWAP_COLUMNS, SwapRow, type SwapTab } from "./swap-row";
 
-type Tab = keyof SwapBoard;
+type Tab = SwapTab;
 
 const TABS: { id: Tab; label: string; icon: typeof Inbox; empty: string }[] = [
   { id: "received", label: "Received", icon: Inbox, empty: "When someone wants to swap with you, it shows here." },
@@ -24,85 +24,6 @@ const TABS: { id: Tab; label: string; icon: typeof Inbox; empty: string }[] = [
   { id: "active", label: "Active", icon: ArrowLeftRight, empty: "Accepted swaps show here. Find a match to start one." },
   { id: "history", label: "History", icon: History, empty: "Declined, ignored and cancelled swaps are kept here." },
 ];
-
-const STATUS_TONES = { pending: "warning", accepted: "success", rejected: "danger", ignored: "neutral", cancelled: "neutral" } as const;
-
-function SwapCard({ item, tab, onAction, onOpenPerson }: { item: SwapItem; tab: Tab; onAction: (item: SwapItem, action: SwapAction) => void; onOpenPerson: () => void }) {
-  const first = item.person.name.split(" ")[0];
-  const when = formatDateTime(item.respondedAt ?? item.createdAt);
-  const status =
-    tab === "received" ? { text: `${first} sent you a request`, tone: "warning" as const }
-      : tab === "sent" ? { text: `Waiting for ${first}`, tone: "neutral" as const }
-        : tab === "active" ? { text: "Swap in progress", tone: "success" as const }
-          : { text: SWAP_STATUS_LABELS[item.status], tone: STATUS_TONES[item.status] };
-
-  return (
-    <CardItem>
-      <CardFrame>
-        <div className="flex items-start gap-3 p-4 pb-0">
-          <button aria-label={`View ${item.person.name}`} className="rounded-full" onClick={onOpenPerson} type="button"><PersonAvatar person={item.person} /></button>
-          <span className="grid min-w-0 flex-1">
-            <button className="truncate text-left text-sm font-bold hover:underline" onClick={onOpenPerson} type="button">{item.person.name}</button>
-            <TrustLine person={item.person} />
-          </span>
-          <span className="grid shrink-0 justify-items-end gap-1">
-            <Badge tone={status.tone}>{status.text}</Badge>
-            <small className="flex items-center gap-1 text-[11.5px] text-(--text-subtle)"><Clock3 size={11} /> {when}</small>
-          </span>
-        </div>
-
-        <div className="flex flex-1 flex-col gap-3 p-4">
-          {/* The trade itself, read left to right. */}
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2">
-            <div className="grid min-w-0 content-center rounded-xl border border-(--primary-soft-line) bg-(--primary-soft) px-3 py-2.5">
-              <small className="flex items-center gap-1 text-[11px] font-semibold text-(--on-primary-soft)"><Sparkles size={11} /> You teach</small>
-              <strong className="truncate text-[14px] font-extrabold">{item.youTeach}</strong>
-            </div>
-            <span className="grid place-items-center text-(--text-subtle)"><ArrowLeftRight size={16} /></span>
-            <div className="grid min-w-0 content-center rounded-xl border border-(--info-line) bg-(--info-soft) px-3 py-2.5">
-              <small className="flex items-center gap-1 text-[11px] font-semibold text-(--info)"><GraduationCap size={11} /> You learn</small>
-              <strong className="truncate text-[14px] font-extrabold">{item.youLearn}</strong>
-            </div>
-          </div>
-
-          {item.message && (
-            <blockquote className="rounded-xl border-l-[3px] border-(--line-strong) bg-(--surface-2) px-3 py-2 text-[13px] leading-relaxed wrap-anywhere text-(--text-muted)">
-              <span className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold text-(--text-subtle)"><Quote size={11} /> {tab === "sent" ? "Your note" : `${first}'s note`}</span>
-              {item.message}
-            </blockquote>
-          )}
-          {tab === "history" && item.cancelReason && (
-            <p className="text-[13px] text-(--text-muted)">{item.cancelledByYou ? "Your reason" : `${first}'s reason`}: {item.cancelReason}</p>
-          )}
-
-          <div className="mt-auto pt-1">
-            {tab === "received" && (
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <Button className="mr-auto" onClick={() => onAction(item, "ignore")} size="sm" title="Hide it without telling them" type="button" variant="ghost"><EyeOff size={14} /> Ignore</Button>
-                <Button onClick={() => onAction(item, "reject")} size="sm" type="button" variant="outline"><X size={14} /> Decline</Button>
-                <Button onClick={() => onAction(item, "accept")} size="sm" type="button"><Check size={14} /> Accept</Button>
-              </div>
-            )}
-            {tab === "sent" && (
-              <div className="flex items-center justify-between gap-2">
-                <small className="flex items-center gap-1.5 text-xs text-(--text-muted)"><span className="size-1.5 animate-pulse rounded-full bg-(--warning)" /> Not answered yet</small>
-                <Button onClick={() => onAction(item, "cancel")} size="sm" type="button" variant="outline">Withdraw</Button>
-              </div>
-            )}
-            {tab === "active" && (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Button onClick={() => onAction(item, "cancel")} size="sm" type="button" variant="ghost">Cancel swap</Button>
-                <Button asChild size="sm">
-                  <Link href={item.conversationId ? `/messages?room=${item.conversationId}` : "/messages"}><MessagesSquare size={14} /> Open chat</Link>
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-      </CardFrame>
-    </CardItem>
-  );
-}
 
 export function SwapsView({ initialTab }: { initialTab?: string }) {
   const load = useCallback(() => appFetch<SwapBoard>("/api/swaps"), []);
@@ -154,10 +75,10 @@ export function SwapsView({ initialTab }: { initialTab?: string }) {
 
   return (
     <>
-      <PageHeader
+      <PageTitle
         actions={
-          <Button asChild variant="outline">
-            <Link href="/matches">Find matches</Link>
+          <Button asChild>
+            <Link href="/matches"><Search size={16} /> Find matches</Link>
           </Button>
         }
         description="Requests you've sent and received, and the swaps you're in."
@@ -190,20 +111,25 @@ export function SwapsView({ initialTab }: { initialTab?: string }) {
       </div>
 
       {error && <ErrorNote message={error} />}
-      {loading && !data && <Card><RowsSkeleton label="Loading swaps" rows={5} /></Card>}
+      {loading && !data && <Panel><RowsSkeleton label="Loading swaps" rows={5} /></Panel>}
 
       {data && items.length === 0 && (
-        <Card><EmptyState icon={current.icon} text={current.empty} title={`No ${current.label.toLowerCase()} swaps`} /></Card>
+        <Panel><EmptyState icon={current.icon} text={current.empty} title={`No ${current.label.toLowerCase()} swaps`} /></Panel>
       )}
 
       {items.length > 0 && (
-        <ul className="grid gap-3 lg:grid-cols-2">
-          <AnimatePresence initial={false}>
-            {items.map((item) => (
-              <SwapCard item={item} key={item.id} onAction={handleAction} onOpenPerson={() => setPersonId(item.person.id)} tab={tab} />
-            ))}
-          </AnimatePresence>
-        </ul>
+        <section className="overflow-hidden rounded-2xl border border-(--line) bg-(--surface) shadow-(--shadow-sm)">
+          <div className={cn("hidden bg-(--primary-soft) px-5 py-3 text-[12px] font-bold tracking-wider text-(--on-primary-soft) uppercase lg:grid lg:gap-6", SWAP_COLUMNS)}>
+            <span>Partner</span><span>Skill exchange</span><span>Status</span><span>Actions</span>
+          </div>
+          <ul>
+            <AnimatePresence initial={false}>
+              {items.map((item) => (
+                <SwapRow item={item} key={item.id} onAction={handleAction} onOpenPerson={() => setPersonId(item.person.id)} tab={tab} />
+              ))}
+            </AnimatePresence>
+          </ul>
+        </section>
       )}
 
       <ConfirmDialog onClose={() => setConfirm(null)} request={confirm} />

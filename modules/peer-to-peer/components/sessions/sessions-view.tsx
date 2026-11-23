@@ -8,11 +8,12 @@ import { toast } from "sonner";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
 import { Drawer } from "@/components/app-ui/drawer";
 import { Modal } from "@/components/app-ui/modal";
-import { Card, EmptyState, ErrorNote, PageHeader, RowsSkeleton, SegmentedTabs, StatCard } from "@/components/app-ui/primitives";
+import { EmptyState, ErrorNote, RowsSkeleton, SegmentedTabs } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
 import { useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
 import { type SessionItem, type SessionsPayload } from "@/shared/video-call/types";
+import { Card, PageHeader, StatCard } from "@/shared/ui/page-parts";
 import { TABS, Tab, dayHeading, dayKey, endOf, first, roomUrl, startOf, useTicking } from "./session-helpers";
 import { NextSessionCard, SessionRow, WeekStrip } from "./session-cards";
 import { SessionDetails } from "./session-details";
@@ -178,7 +179,7 @@ export function SessionsView() {
         )}
       </Drawer>
 
-      <Modal description={scheduling?.session ? "Your partner gets the new time to accept." : "Your partner can accept or decline it."} onClose={() => setScheduling(null)} open={Boolean(scheduling)} title={scheduling?.session ? "Reschedule" : "Schedule a session"}>
+      <Modal description={scheduling?.session ? "Your partner gets the new time to accept." : "Your partner can accept or decline it."} wide onClose={() => setScheduling(null)} open={Boolean(scheduling)} title={scheduling?.session ? "Reschedule" : "Schedule a session"}>
         {scheduling && <ScheduleForm initial={scheduling.session} onClose={() => setScheduling(null)} onSubmit={schedule} partners={data.partners} />}
       </Modal>
 

@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import * as z from "zod";
 
 import { allowAuthRequest } from "@/shared/auth/rate-limit";
+import { mailSwapRequest } from "@/modules/peer-to-peer/server/swap-mail";
 import { notify } from "@/shared/notifications/notify";
 import { loadSwapBoard } from "@/modules/peer-to-peer/server/swap-requests";
 import { excludedPeople, isBlockedBetween, personSkillSets } from "@/modules/peer-to-peer/server/matching";
@@ -99,6 +100,8 @@ export async function POST(request: Request) {
         link: "/swaps",
       },
     ]);
+    // The mail goes out after the reply, so sending a request stays quick.
+    after(() => mailSwapRequest(receiverId, user.id, teach?.name ?? "a skill", learn?.name ?? "a skill", message || null));
 
     return NextResponse.json({ id: created.id }, { status: 201 });
   } catch (error) {
