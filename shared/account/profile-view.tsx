@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { Modal } from "@/components/app-ui/modal";
 import { PhotoPicker } from "@/shared/uploads/photo-picker";
-import { Avatar, Card, CardHeader, ErrorNote, PageHeader } from "@/components/app-ui/primitives";
+import { Avatar, ErrorNote } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { useAppUser } from "@/shared/auth/app-user-context";
 import { profileCompleteness } from "@/shared/account/completeness";
 import { nextUsernameChange, normalizeUsername, USERNAME_CHANGE_DAYS } from "@/shared/account/username";
+import { Card, CardHeader, PageHeader } from "@/shared/ui/page-parts";
 import { Field, errorText } from "./account-fields";
 
 export function ProfileView() {

@@ -63,6 +63,19 @@ export interface ExploreItem extends PostSummary {
   person: PersonSummary;
 }
 
+/** One live post on its own page: the post, who posted it, and their other posts. */
+export interface ListingDetail {
+  item: ExploreItem;
+  bio: string;
+  views: number;
+  pairStatus: PairStatus;
+  /** Set when you two have an accepted swap, so you can jump to the chat. */
+  conversationId: string | null;
+  /** True when this is your own post. */
+  mine: boolean;
+  morePosts: ProfilePost[];
+}
+
 export interface ProfilePost extends PostSummary {
   description: string;
   years: number | null;

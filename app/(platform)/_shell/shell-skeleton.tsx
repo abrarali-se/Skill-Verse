@@ -14,7 +14,7 @@ export function PageSkeleton() {
           <span className={`${block} h-24`} key={item} style={{ animationDelay: `${item * 120}ms` }} />
         ))}
       </div>
-      <div className="grid gap-3 rounded-xl border border-(--line) bg-(--surface) p-4">
+      <div className="grid gap-3 rounded-2xl border border-(--line) bg-(--surface) p-5">
         {[0, 1, 2, 3].map((item) => (
           <div className="flex items-center gap-3" key={item}>
             <span className={`${block} size-10 shrink-0 rounded-full`} style={{ animationDelay: `${item * 90}ms` }} />
@@ -31,12 +31,12 @@ export function PageSkeleton() {
 
 export function ShellSkeleton() {
   return (
-    <div className="min-h-svh bg-(--bg)">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-(--line) bg-(--surface) lg:block">
-        <div className="flex h-16 items-center border-b border-(--line) px-5"><span className={`${block} h-8 w-32`} /></div>
+    <div className="min-h-svh bg-(--page-cool)">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 bg-(--sidebar-bg) lg:block">
+        <div className="flex h-16 items-center border-b border-(--sidebar-line) px-5"><span className="h-8 w-32 animate-pulse rounded-lg bg-(--sidebar-hover)" /></div>
         <div className="grid gap-2 p-3">
           {Array.from({ length: 9 }, (_, item) => (
-            <span className={`${block} h-9`} key={item} style={{ animationDelay: `${item * 60}ms` }} />
+            <span className="h-9 animate-pulse rounded-lg bg-(--sidebar-hover)" key={item} style={{ animationDelay: `${item * 60}ms` }} />
           ))}
         </div>
       </aside>
@@ -45,7 +45,7 @@ export function ShellSkeleton() {
           <span className={`${block} h-9 w-64 max-w-[50%]`} />
           <span className="flex gap-2"><span className={`${block} size-9 rounded-full`} /><span className={`${block} size-9 rounded-full`} /></span>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <PageSkeleton />
         </main>
       </div>

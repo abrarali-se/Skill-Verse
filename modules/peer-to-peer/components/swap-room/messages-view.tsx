@@ -200,7 +200,7 @@ export function MessagesView() {
       >
         <aside className={cn("min-h-0 min-w-0 flex-col border-(--line) bg-(--surface) md:border-r", selected ? "hidden md:flex" : "flex")}>
           <header className="shrink-0 border-b border-(--line) p-3">
-            <h1 className="mb-3 px-1 font-heading text-lg font-extrabold">Messages</h1>
+            <h1 className="mb-3 px-1 font-heading text-lg font-extrabold">Your chats</h1>
             <span className="relative block">
               <Search className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--text-subtle)" size={15} />
               <Input aria-label="Search conversations" className="h-9 pl-9" onChange={(event) => setQuery(event.target.value)} placeholder="Search people or skills" type="search" value={query} />
@@ -209,7 +209,7 @@ export function MessagesView() {
               {FILTERS.map((name) => (
                 <button
                   aria-pressed={filter === name}
-                  className={cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-3 text-[12.5px] font-semibold transition-colors duration-150", filter === name ? "border-transparent bg-(--primary-soft) text-(--on-primary-soft)" : "border-(--line) text-(--text-muted) hover:bg-(--surface-2) hover:text-(--text)")}
+                  className={cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-3 text-[12.5px] font-semibold transition-colors duration-150", filter === name ? "border-transparent bg-(--primary-solid) text-(--on-primary)" : "border-(--line) text-(--text-muted) hover:bg-(--surface-2) hover:text-(--text)")}
                   key={name}
                   onClick={() => setFilter(name)}
                   type="button"

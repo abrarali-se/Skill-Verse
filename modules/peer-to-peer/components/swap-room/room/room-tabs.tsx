@@ -13,7 +13,7 @@ import { SavedTab } from "./saved-tab";
 
 export function RoomPanel({ id, info, api, tab, onTab, onSchedule, onShowInChat, mediaKey, pinned, savedKey }: { id: string; info: RoomInfo; api: SwapRoomApi; tab: PanelTab; onTab: (tab: PanelTab) => void; onSchedule: () => void; onShowInChat: (messageId: string) => void; mediaKey: number; pinned: ChatMessage[]; savedKey: number }) {
   return (
-    <div className="flex h-full min-h-0 flex-col bg-(--bg)">
+    <div className="flex h-full min-h-0 flex-col bg-(--page-cool)">
       <div className={cn("shrink-0 border-b border-(--line) bg-(--surface) p-3", id === "room-drawer" && "pr-12")}>
         <SegmentedTabs id={id} label="Swap details" onChange={onTab} tabs={PANEL_TABS} value={tab} />
       </div>

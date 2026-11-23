@@ -20,7 +20,7 @@ export function Ticks({ message }: { message: LocalMessage }) {
 
   return (
     <span aria-label={label} className="inline-flex" title={label}>
-      {message.readAt ? <CheckCheck className="text-(--primary-text)" size={14} /> : message.deliveredAt ? <CheckCheck size={14} /> : <Check size={14} />}
+      {message.readAt ? <CheckCheck className="tick-read text-(--primary-text)" size={14} /> : message.deliveredAt ? <CheckCheck size={14} /> : <Check size={14} />}
     </span>
   );
 }
@@ -77,7 +77,12 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
   const uploading = message.pending && message.type === "image";
   // Plain text shows its time inside the bubble. Photos, code and deleted messages keep it underneath.
   const inlineMeta = (message.type === "text" || message.type === "image") && !message.deleted && Boolean(message.content || message.type === "image") && !message.failed;
-  const bubbleTone = mine ? "rounded-br-sm bg-(--primary-soft) text-(--text)" : "rounded-bl-sm border border-(--line) bg-(--surface)";
+  // Your messages are solid brand blue, theirs white, so the two sides read apart at a glance.
+  const bubbleTone = mine
+    ? "rounded-br-sm bg-(--primary-solid) text-(--on-primary) shadow-(--shadow-sm) [&_a]:text-(--on-primary) [&_mark]:text-(--text)"
+    : "rounded-bl-sm border border-(--line) bg-(--surface) shadow-(--shadow-sm)";
+  // The time and ticks inside a blue bubble need a lighter tone to stay readable.
+  const metaTone = mine ? "text-(--on-primary)/75 [&_svg]:text-(--on-primary)/60 [&_.tick-read]:text-(--on-primary)" : "text-(--text-subtle)";
   const meta = (
     <>
       {message.pinnedAt && !message.deleted && <Pin aria-label="Pinned" className="text-(--primary-text)" size={11} />}
@@ -174,7 +179,7 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
               {message.content && (
                 <p className="px-2 pt-1.5 pb-1 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">
                   {renderText(message.content, searchTerm)}
-                  {inlineMeta && <span className="relative top-1.5 float-right ml-2.5 inline-flex items-center gap-1 text-[10.5px] leading-none text-(--text-subtle) select-none">{meta}</span>}
+                  {inlineMeta && <span className={cn("relative top-1.5 float-right ml-2.5 inline-flex items-center gap-1 text-[10.5px] leading-none select-none", metaTone)}>{meta}</span>}
                 </p>
               )}
               </div>
@@ -192,7 +197,7 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
               >
                 {messageText(message.content, searchTerm)}
                 {inlineMeta && (
-                  <span className="relative top-1.5 float-right ml-2.5 inline-flex items-center gap-1 text-[10.5px] leading-none text-(--text-subtle) select-none">
+                  <span className={cn("relative top-1.5 float-right ml-2.5 inline-flex items-center gap-1 text-[10.5px] leading-none select-none", metaTone)}>
                     {meta}
                   </span>
                 )}

@@ -32,7 +32,7 @@ function FooterColumn({ title, children }: { title: string; children: ReactNode 
 const LINK = "inline-block text-[15px] text-(--text-muted) transition duration-200 hover:translate-x-1 hover:text-(--text)";
 
 export function LandingFooter() {
-  const { goToModule, scrollToSection } = useLanding();
+  const { scrollToSection } = useLanding();
   const footerRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: footerRef, offset: ["start end", "end end"] });
   const wordmarkY = useTransform(scrollYProgress, [0, 1], ["42%", "0%"]);
@@ -67,9 +67,9 @@ export function LandingFooter() {
           <FooterColumn title="Modules">
             {modules.map(({ id, label }) => (
               <li key={id}>
-                <button className={LINK} onClick={() => goToModule(id)} type="button">
+                <Link className={LINK} href={`/features/${id}`}>
                   {label}
-                </button>
+                </Link>
               </li>
             ))}
           </FooterColumn>

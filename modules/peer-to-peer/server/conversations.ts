@@ -1,4 +1,4 @@
-import { MAX_PINNED, messagePreview, toChatMessage, type ChatMessage, type ChatState, type ConversationSummary, type MessageReaction, type MessageRow } from "@/shared/chat/chat";
+import { MAX_PINNED, lastMessageOf, toChatMessage, type ChatMessage, type ChatState, type ConversationSummary, type MessageReaction, type MessageRow } from "@/shared/chat/chat";
 import { skillNames } from "@/modules/peer-to-peer/server/swap-requests";
 import { loadPeople } from "@/modules/peer-to-peer/server/matching";
 import { lastMessages } from "@/modules/peer-to-peer/server/chat-list-queries";
@@ -104,7 +104,7 @@ export async function summarizeConversations(service: Service, conversations: Co
       state: states.get(conversation.id) ?? "ended",
       lockReason: conversation.lock_reason,
       unread: (unread ?? []).filter((row) => row.conversation_id === conversation.id).length,
-      lastMessage: last ? { preview: messagePreview(toChatMessage(last, userId)), at: last.created_at, mine: last.sender_id === userId } : null,
+      lastMessage: last ? lastMessageOf(toChatMessage(last, userId)) : null,
       createdAt: conversation.created_at,
     }];
   });

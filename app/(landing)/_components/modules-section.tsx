@@ -31,10 +31,13 @@ function ModuleCopy({ module }: { module: LandingModule }) {
           </li>
         ))}
       </ul>
-      <Link className="group mt-6 inline-flex items-center gap-2 font-bold text-(--primary-text)" href="/signup">
-        {module.action}
-        <ArrowRight className="transition-transform duration-200 group-hover:translate-x-1" size={17} />
-      </Link>
+      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Link className="group inline-flex items-center gap-2 font-bold text-(--primary-text)" href={`/features/${module.id}`}>
+          See how {module.label} works
+          <ArrowRight className="transition-transform duration-200 group-hover:translate-x-1" size={17} />
+        </Link>
+        <Link className="text-[14.5px] font-semibold text-(--text-muted) hover:text-(--text)" href="/signup">{module.action}</Link>
+      </div>
     </div>
   );
 }

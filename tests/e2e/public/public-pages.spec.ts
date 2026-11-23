@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { watchForProblems } from "../helpers/page-checks";
 
 /** Pages anyone can open. Each must load without errors. */
-const PUBLIC_PAGES = ["/", "/login", "/signup", "/forgot-password", "/terms", "/privacy", "/admin"];
+const PUBLIC_PAGES = ["/", "/login", "/signup", "/forgot-password", "/terms", "/privacy", "/admin", "/features/swap", "/features/mentor", "/features/projects", "/features/ai"];
 
 /** Pages that need an account. Visitors must be sent to sign in, and come back after. */
 const PRIVATE_PAGES = ["/dashboard", "/skills", "/skills/new", "/matches", "/explore", "/swaps", "/messages", "/sessions", "/account/profile", "/account/security", "/account/preferences", "/account/support", "/welcome"];

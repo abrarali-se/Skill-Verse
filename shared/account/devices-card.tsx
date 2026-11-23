@@ -4,13 +4,14 @@ import { LogOut, Monitor, Smartphone } from "lucide-react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
-import { Badge, Card, CardHeader, ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
+import { Badge, ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
 import { useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { SignedInDevice } from "@/shared/account/devices";
+import { Card, CardHeader } from "@/shared/ui/page-parts";
 
 export const ago = (value: string | null) => {
   if (!value) return "a while ago";

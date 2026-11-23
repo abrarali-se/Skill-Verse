@@ -4,13 +4,14 @@ import { CheckCircle2, LifeBuoy, Loader2, Send } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { Badge, Card, CardHeader, EmptyState, ErrorNote, formatDateTime, PageHeader, RowsSkeleton } from "@/components/app-ui/primitives";
+import { Badge, EmptyState, ErrorNote, formatDateTime, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Select } from "@/components/app-ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
 import { SUPPORT_KINDS, SUPPORT_STATUS_LABELS, supportKindLabel, type SupportKind, type SupportRequest } from "@/shared/support/support";
+import { Card, CardHeader, PageHeader } from "@/shared/ui/page-parts";
 
 const TONES = { open: "warning", in_progress: "info", closed: "neutral" } as const;
 const loadRequests = () => appFetch<SupportRequest[]>("/api/me/support");

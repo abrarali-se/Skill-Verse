@@ -13,9 +13,11 @@ interface ModalProps {
   description?: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** A wider dialog, for longer forms. */
+  wide?: boolean;
 }
 
-export function Modal({ open, onClose, title, description, children, footer }: ModalProps) {
+export function Modal({ open, onClose, title, description, children, footer, wide = false }: ModalProps) {
   useEffect(() => {
     if (!open) return;
 
@@ -44,7 +46,7 @@ export function Modal({ open, onClose, title, description, children, footer }: M
           <motion.div
             animate={{ opacity: 1, y: 0, scale: 1 }}
             aria-modal="true"
-            className="relative grid max-h-[calc(100svh-2rem)] w-full max-w-md gap-4 overflow-y-auto rounded-xl border border-(--line) bg-(--surface) p-5 shadow-(--shadow-lg) sm:p-6"
+            className={`relative grid max-h-[calc(100svh-2rem)] w-full ${wide ? "max-w-xl" : "max-w-md"} gap-4 overflow-y-auto rounded-2xl border border-(--line) bg-(--surface) p-5 shadow-(--shadow-lg) sm:p-6`}
             exit={{ opacity: 0, y: 6, scale: 0.985 }}
             initial={{ opacity: 0, y: 8, scale: 0.985 }}
             role="dialog"

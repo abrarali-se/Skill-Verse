@@ -107,7 +107,7 @@ export async function updateSession(request: NextRequest) {
   const isApiRoute = pathname.startsWith('/api/')
   // Every admin page checks access itself, and shows the admin sign-in when needed.
   // Public portfolio pages (/u/username) are for anyone with the link.
-  const isPublicPath = PUBLIC_PATHS.has(pathname) || pathname.startsWith('/admin/') || pathname.startsWith('/u/')
+  const isPublicPath = PUBLIC_PATHS.has(pathname) || pathname.startsWith('/admin/') || pathname.startsWith('/u/') || pathname.startsWith('/features/')
 
   // A redirect must carry any refreshed session cookies with it.
   const redirectTo = (path: string, search = '') => {
