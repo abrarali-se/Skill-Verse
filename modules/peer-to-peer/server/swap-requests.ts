@@ -1,7 +1,7 @@
 import { loadPeople } from "@/modules/peer-to-peer/server/matching";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SwapBoard, SwapItem, SwapStatus } from "@/modules/peer-to-peer/lib/swaps";
-import { restartState, type TrackRow } from "./swap-tracks";
+import { openSkillKeys, restartState, type TrackRow } from "./swap-tracks";
 
 type Service = ReturnType<typeof createAdminClient>;
 
@@ -57,6 +57,9 @@ export async function loadSwapBoard(userId: string): Promise<SwapBoard> {
   ]);
   const chatWith = new Map((chats ?? []).map((chat) => [chat.user_a_id === userId ? chat.user_b_id : chat.user_a_id, chat.id as string]));
 
+  const now = Date.now();
+  // An ended swap can't come back while the same skills are running again.
+  const openKeys = openSkillKeys(rows as unknown as TrackRow[]);
   const board: SwapBoard = { received: [], sent: [], active: [], history: [] };
 
   for (const row of rows) {
@@ -81,7 +84,7 @@ export async function loadSwapBoard(userId: string): Promise<SwapBoard> {
       cancelledByYou: row.cancelled_by === userId,
       conversationId: chatWith.get(sent ? row.receiver_id : row.sender_id) ?? null,
       pausedByYou: row.status === "accepted" && row.paused_at ? row.paused_by === userId : null,
-      ...restartState(row as unknown as TrackRow, userId),
+      ...restartState(row as unknown as TrackRow, userId, now, openKeys),
     };
 
     if (status === "accepted") board.active.push(item);

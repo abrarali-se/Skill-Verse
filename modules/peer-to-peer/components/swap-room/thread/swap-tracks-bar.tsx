@@ -17,26 +17,47 @@ interface Notice {
   actions: { label: string; action: SwapAction; primary?: boolean; icon?: typeof Pause }[];
 }
 
-/** What needs a tap right now, for each skill swap with this person. */
+/**
+ * What needs a tap right now, for each skill swap with this person. Each button only goes to
+ * the person allowed to use it: the one who paused resumes; the other can ask them to.
+ * The one who ended a swap gets Undo for a few seconds; the other person can ask to restart it.
+ */
 function noticesFor(tracks: SwapTrack[], first: string): Notice[] {
   return tracks.flatMap((track): Notice[] => {
+    const name = pair(track);
     if (track.state === "pending" && !track.byYou) {
       return [{ id: track.id, tone: "info", icon: ArrowLeftRight, text: `${first} wants to add another swap: you teach ${track.youTeach}, they teach ${track.youLearn}.`, actions: [{ label: "Accept", action: "accept", primary: true, icon: Check }, { label: "Decline", action: "reject", icon: X }] }];
     }
-    if (track.state === "pending") return [{ id: track.id, tone: "info", icon: ArrowLeftRight, text: `Waiting for ${first} to accept ${pair(track)}.`, actions: [{ label: "Withdraw", action: "cancel" }] }];
+    if (track.state === "pending") return [{ id: track.id, tone: "info", icon: ArrowLeftRight, text: `Waiting for ${first} to accept ${name}.`, actions: [{ label: "Withdraw", action: "cancel" }] }];
+
     if (track.state === "paused" && track.byYou) {
-      return [{ id: track.id, tone: "warning", icon: Pause, text: track.resumeAsked ? `${first} would like to carry on with ${pair(track)}.` : `You paused ${pair(track)}. New sessions wait until you resume.`, actions: [{ label: "Resume", action: "resume", primary: true, icon: Play }] }];
+      return [{
+        id: track.id,
+        tone: "warning",
+        icon: Pause,
+        text: track.resumeAsked ? `${first} would like to carry on with ${name}.` : `You paused ${name}. You can still chat; sessions are on hold until you resume.`,
+        actions: [{ label: "Resume", action: "resume", primary: true, icon: Play }],
+      }];
     }
     if (track.state === "paused") {
-      return [{ id: track.id, tone: "warning", icon: Pause, text: track.resumeAsked ? `You asked ${first} to resume ${pair(track)}.` : `${first} paused ${pair(track)}.`, actions: track.resumeAsked ? [] : [{ label: "Ask to resume", action: "ask-resume", primary: true, icon: Play }] }];
+      return [{
+        id: track.id,
+        tone: "warning",
+        icon: Pause,
+        text: track.resumeAsked ? `You asked ${first} to resume ${name}. Only they can resume it.` : `${first} paused ${name}. You can still chat; sessions are on hold.`,
+        actions: track.resumeAsked ? [] : [{ label: "Ask to resume", action: "ask-resume", primary: true, icon: Play }],
+      }];
     }
-    if (track.state === "ended" && track.canUndo) return [{ id: track.id, tone: "warning", icon: Undo2, text: `You ended ${pair(track)}.`, actions: [{ label: "Undo", action: "undo-cancel", primary: true, icon: Undo2 }] }];
-    if (track.state === "ended" && track.restart === "asked-by-them") {
-      return [{ id: track.id, tone: "info", icon: RotateCcw, text: `${first} wants to restart ${pair(track)}, with its plan and past sessions.`, actions: [{ label: "Restart", action: "accept-restart", primary: true, icon: RotateCcw }, { label: "No thanks", action: "decline-restart" }] }];
+
+    if (track.state !== "ended") return [];
+    if (track.canUndo) return [{ id: track.id, tone: "warning", icon: Undo2, text: `You ended ${name}. Undo if that was a mistake.`, actions: [{ label: "Undo", action: "undo-cancel", primary: true, icon: Undo2 }] }];
+    if (track.restart === "asked-by-them") {
+      return [{ id: track.id, tone: "info", icon: RotateCcw, text: `${first} wants to restart ${name}, with its plan and past sessions.`, actions: [{ label: "Restart", action: "accept-restart", primary: true, icon: RotateCcw }, { label: "No thanks", action: "decline-restart" }] }];
     }
-    if (track.state === "ended" && track.restart === "asked-by-you") return [{ id: track.id, tone: "info", icon: RotateCcw, text: `You asked ${first} to restart ${pair(track)}.`, actions: [] }];
-    if (track.state === "ended" && track.restart === "can-ask") {
-      return [{ id: track.id, tone: "info", icon: RotateCcw, text: `${pair(track)} ended. You can bring it back within 7 days.`, actions: [{ label: "Ask to restart", action: "restart", primary: true, icon: RotateCcw }] }];
+    if (track.restart === "asked-by-you") return [{ id: track.id, tone: "info", icon: RotateCcw, text: `You asked ${first} to restart ${name}.`, actions: [] }];
+    // The person who ended it can change their mind from Swap requests → History instead.
+    if (track.restart === "can-ask" && !track.endedByYou) {
+      return [{ id: track.id, tone: "info", icon: RotateCcw, text: `${first} ended ${name}. You can ask to bring it back within 7 days.`, actions: [{ label: "Ask to restart", action: "restart", primary: true, icon: RotateCcw }] }];
     }
     return [];
   });

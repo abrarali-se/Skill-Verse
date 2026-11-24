@@ -158,6 +158,8 @@ export interface SwapTrack {
   state: "active" | "paused" | "pending" | "ended";
   /** For a pending one: whether you sent it. For a paused one: whether you paused it. */
   byYou: boolean;
+  /** For an ended one: whether you ended it. */
+  endedByYou: boolean;
   /** The person who didn't pause asked to carry on. */
   resumeAsked: boolean;
   restart: RestartState;

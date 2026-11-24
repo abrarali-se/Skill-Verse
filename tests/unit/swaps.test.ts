@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { applySwapAction, RESTART_WINDOW_MS, UNDO_CANCEL_MS, type SwapBoard, type SwapItem } from "@/modules/peer-to-peer/lib/swaps";
-import { restartState, type TrackRow } from "@/modules/peer-to-peer/server/swap-tracks";
+import { restartState, skillKey, type TrackRow } from "@/modules/peer-to-peer/server/swap-tracks";
 
 const NOW = Date.parse("2026-11-25T12:00:00Z");
 
@@ -95,6 +95,13 @@ describe("who can undo or restart an ended swap", () => {
     expect(restartState(ended({ restart_requested_by: "them" }), "me", NOW).restart).toBe("asked-by-them");
     expect(restartState(ended({ restart_requested_by: "me" }), "me", NOW).restart).toBe("asked-by-you");
     expect(restartState(ended({ cancelled_at: new Date(NOW - RESTART_WINDOW_MS - 1000).toISOString() }), "me", NOW).restart).toBe("none");
+  });
+
+  it("an ended swap can't come back while the same skills are open again", () => {
+    const row = ended({});
+    expect(restartState(row, "me", NOW, new Set([skillKey(row)]))).toEqual({ canUndo: false, restart: "none" });
+    // The same people and skills, sent the other way round, count as the same swap.
+    expect(skillKey({ ...row, sender_id: "them", receiver_id: "me", sender_teach_skill_id: "b", sender_learn_skill_id: "a" })).toBe(skillKey(row));
   });
 
   it("a swap an admin ended, or a request that was never accepted, can't come back", () => {
