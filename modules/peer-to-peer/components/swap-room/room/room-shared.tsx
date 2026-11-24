@@ -16,6 +16,8 @@ export interface RoomInfo {
   youTeach: string | null;
   youLearn: string | null;
   open: boolean;
+  /** The chosen swap is paused: goals still work, new sessions wait. */
+  paused?: boolean;
 }
 
 export const first = (name: string) => name.split(" ")[0];

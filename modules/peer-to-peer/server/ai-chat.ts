@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { loadTracks } from "./swap-tracks";
 import { conversationFor, MESSAGE_COLUMNS, summarizeConversations, type ConversationRow } from "@/modules/peer-to-peer/server/conversations";
 import type { SwapContext } from "@/shared/ai/ai-server";
 import type { AiExchange, AiNote } from "@/shared/ai/ai";
@@ -30,6 +31,10 @@ export async function aiChatContext(conversationId: string, userId: string): Pro
   ]);
   if (!summary) return NextResponse.json({ error: "This conversation wasn't found." }, { status: 404 });
 
+  // With several skill swaps in one chat, the AI may help with every running one.
+  const running = (await loadTracks(service, userId, summary.person.id).catch(() => [])).filter((track) => track.state === "active" || track.state === "paused");
+  const list = (pick: (track: (typeof running)[number]) => string, fallback: string | null) => (running.length ? [...new Set(running.map(pick))].join(", ") : fallback);
+
   return {
     service,
     conversation,
@@ -38,8 +43,8 @@ export async function aiChatContext(conversationId: string, userId: string): Pro
     swap: {
       me: firstName(me?.display_name || me?.full_name || me?.username || "Member"),
       partner: firstName(summary.person.name),
-      youTeach: summary.youTeach,
-      youLearn: summary.youLearn,
+      youTeach: list((track) => track.youTeach, summary.youTeach),
+      youLearn: list((track) => track.youLearn, summary.youLearn),
     },
   };
 }

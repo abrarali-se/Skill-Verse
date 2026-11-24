@@ -15,6 +15,7 @@ import { LengthChips, timeFor, WhenPicker, type WhenChoice } from "./when-picker
 
 export interface ScheduleValues {
   conversationId: string;
+  swapRequestId: string;
   teacher: "me" | "them";
   topic: string;
   startsAt: string;
@@ -64,19 +65,22 @@ function TeacherChoice({ value, partner, youTeach, youLearn, onChange }: { value
 export function ScheduleForm({ partners, initial, onClose, onSubmit }: { partners: SessionPartner[]; initial: SessionItem | null; onClose: () => void; onSubmit: (values: ScheduleValues) => Promise<void> }) {
   // A new session starts in 10 minutes; a new time for an old one starts from its time.
   const [when, setWhen] = useState<{ value: number; choice: WhenChoice }>(() => (initial && startOf(initial) > Date.now() ? { value: startOf(initial), choice: "custom" } : { value: timeFor("soon"), choice: "soon" }));
-  const [conversationId, setConversationId] = useState(initial?.conversationId ?? partners[0]?.conversationId ?? "");
+  // Picked per skill swap: two people can run several, each with its own plan.
+  const [swapId, setSwapId] = useState(initial?.swapRequestId ?? partners.find((item) => !item.paused)?.swapRequestId ?? partners[0]?.swapRequestId ?? "");
   const [teacher, setTeacher] = useState<"me" | "them">(initial ? (initial.youTeach ? "me" : "them") : "me");
   const [topic, setTopic] = useState(initial?.topic ?? "");
   const [minutes, setMinutes] = useState<number>(initial?.minutes ?? 60);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const partner = partners.find((item) => item.conversationId === conversationId);
+  const partner = partners.find((item) => item.swapRequestId === swapId);
+  const conversationId = initial?.conversationId ?? partner?.conversationId ?? "";
   const partnerFirst = partner ? first(partner.person.name) : initial ? first(initial.partner.name) : "them";
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!conversationId) return setError("Choose who the session is with.");
+    if (!conversationId || !swapId) return setError("Choose who the session is with.");
+    if (partner?.paused) return setError("That swap is paused. Resume it from the chat to book sessions.");
     if (!topic.trim()) return setError("Add a topic, so your partner knows what to prepare.");
     // A quick choice made a while ago may have passed: move it forward again.
     const startsAt = when.choice === "custom" ? when.value : Math.max(when.value, timeFor(when.choice));
@@ -84,7 +88,7 @@ export function ScheduleForm({ partners, initial, onClose, onSubmit }: { partner
     setSaving(true);
     setError("");
     try {
-      await onSubmit({ conversationId, teacher, topic: topic.trim(), startsAt: new Date(startsAt).toISOString(), minutes, note: note.trim() });
+      await onSubmit({ conversationId, swapRequestId: swapId, teacher, topic: topic.trim(), startsAt: new Date(startsAt).toISOString(), minutes, note: note.trim() });
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "The session couldn't be proposed.");
     } finally {
@@ -113,20 +117,20 @@ export function ScheduleForm({ partners, initial, onClose, onSubmit }: { partner
         <Part step={++step} title="Who with">
           <div className="grid max-h-48 gap-1.5 overflow-y-auto" role="radiogroup">
             {partners.map((item) => {
-              const active = item.conversationId === conversationId;
+              const active = item.swapRequestId === swapId;
               return (
                 <button
                   aria-checked={active}
                   className={cn("flex items-center gap-3 rounded-xl border-2 p-2.5 text-left transition-colors duration-150", active ? "border-(--primary-solid) bg-(--primary-soft)" : "border-(--line) hover:border-(--primary-soft-line)")}
-                  key={item.conversationId}
-                  onClick={() => setConversationId(item.conversationId)}
+                  key={item.swapRequestId}
+                  onClick={() => setSwapId(item.swapRequestId)}
                   role="radio"
                   type="button"
                 >
                   <Avatar initials={item.person.initials} size="sm" url={item.person.avatarUrl} />
                   <span className="grid min-w-0 flex-1">
                     <strong className="truncate text-[14px]">{item.person.name}</strong>
-                    {item.youTeach && item.youLearn && <small className="truncate text-[12.5px] text-(--text-muted)">{item.youTeach} ⇄ {item.youLearn}</small>}
+                    {item.youTeach && item.youLearn && <small className="truncate text-[12.5px] text-(--text-muted)">{item.youTeach} ⇄ {item.youLearn}{item.paused ? " · paused" : ""}</small>}
                   </span>
                   {active && <Check className="shrink-0 text-(--primary-text)" size={17} />}
                 </button>

@@ -12,7 +12,7 @@ import { AccountMenu } from "./account-menu";
 import { BottomNav } from "./bottom-nav";
 import { ChatInboxProvider, useChatInbox } from "@/shared/chat/chat-inbox";
 import { useReduceMotion } from "@/shared/platform/display-prefs";
-import { ShellChromeContext } from "@/shared/platform/shell-chrome";
+import { ShellChromeContext, ShellTitleContext } from "@/shared/platform/shell-chrome";
 import { GlobalSearch } from "./global-search";
 import { LiveUpdates } from "./live-updates";
 import { ReturnToCall } from "./return-to-call";
@@ -131,6 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <ChatInboxProvider>
       <ShellChromeContext value={setImmersive}>
       <MotionConfig reducedMotion={reduceMotion ? "always" : "user"}>
+      <ShellTitleContext value={title}>
       <div className="relative isolate min-h-svh bg-(--page-cool) text-(--text)">
         <LiveUpdates />
         <ReturnToCall pathname={pathname} />
@@ -194,7 +195,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </header>
 
-          <main className={cn("animate-in duration-300 fade-in", fullBleed ? "overflow-hidden" : "mx-auto max-w-7xl px-4 pt-5 pb-28 slide-in-from-bottom-1 sm:px-6 lg:px-8 lg:py-8")} key={pathname}>
+          <main className={cn("animate-in duration-300 fade-in", fullBleed ? "overflow-hidden" : "mx-auto max-w-7xl px-3.5 pt-3 pb-28 slide-in-from-bottom-1 sm:px-6 sm:pt-5 lg:px-8 lg:py-8")} key={pathname}>
             {children}
           </main>
           {/* Chats use the whole screen on phones, like a messaging app, so the tab bar steps aside there. */}
@@ -202,6 +203,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {(!fullBleed || !immersive) && <BottomNav className={fullBleed ? "md:hidden" : undefined} onMore={() => setMenuOpen(true)} pathname={pathname} />}
         </div>
       </div>
+      </ShellTitleContext>
       </MotionConfig>
       </ShellChromeContext>
     </ChatInboxProvider>

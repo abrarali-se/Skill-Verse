@@ -1,3 +1,4 @@
+import type { SwapTrack } from "@/modules/peer-to-peer/lib/swaps";
 /** The learning side of a chat: a shared plan, sessions and reviews. */
 
 export type Side = "me" | "them";
@@ -36,6 +37,8 @@ export interface SwapRoomData {
   /** Shown once you have left your own review. */
   theirReview: RoomReview | null;
   completedSessions: number;
+  /** Every skill swap with this person; each has its own plan. */
+  tracks: SwapTrack[];
 }
 
 export interface RoomMedia {

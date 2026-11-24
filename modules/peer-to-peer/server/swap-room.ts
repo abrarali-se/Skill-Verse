@@ -1,6 +1,7 @@
 import { chatStates, conversationFor, otherParty } from "@/modules/peer-to-peer/server/conversations";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshTrust } from "@/shared/trust/trust-score";
+import { loadTracks } from "./swap-tracks";
 import type { MeetingStatus, RoomGoal, RoomMeeting, RoomReview, SwapRoomData } from "@/modules/peer-to-peer/lib/swap-room";
 
 type Service = ReturnType<typeof createAdminClient>;
@@ -11,24 +12,35 @@ export interface RoomAccess {
   swapRequestId: string;
   userId: string;
   otherId: string;
-  /** False when the swap ended, the chat is paused, or someone blocked the other. */
+  /** False when this swap ended, the chat is paused, or someone blocked the other. */
   open: boolean;
+  /** This swap is paused: no new sessions until it's resumed. */
+  paused: boolean;
 }
 
-/** Checks that this person is in the chat, and that the chat belongs to a swap. */
-export async function roomAccess(conversationId: string, userId: string): Promise<RoomAccess | null> {
+/**
+ * Checks that this person is in the chat, and picks which of the pair's swaps to work on.
+ * Without a choice it's the chat's running swap.
+ */
+export async function roomAccess(conversationId: string, userId: string, swapId?: string | null): Promise<RoomAccess | null> {
   const service = createAdminClient();
   const conversation = await conversationFor(service, conversationId, userId);
   if (!conversation?.swap_request_id) return null;
+  const otherId = otherParty(conversation, userId);
+
+  const chosen = swapId || conversation.swap_request_id;
+  const { data: swap } = await service.from("swap_requests").select("id, sender_id, receiver_id, status, paused_at").eq("id", chosen).maybeSingle();
+  if (!swap || ![swap.sender_id, swap.receiver_id].includes(userId) || ![swap.sender_id, swap.receiver_id].includes(otherId)) return null;
 
   const state = (await chatStates(service, [conversation], userId)).get(conversation.id);
   return {
     service,
     conversationId: conversation.id,
-    swapRequestId: conversation.swap_request_id,
+    swapRequestId: swap.id,
     userId,
-    otherId: otherParty(conversation, userId),
-    open: state === "open",
+    otherId,
+    open: state === "open" && swap.status === "accepted",
+    paused: Boolean(swap.paused_at),
   };
 }
 
@@ -69,6 +81,7 @@ export async function loadRoom(access: RoomAccess): Promise<SwapRoomData> {
     myReview,
     theirReview: myReview ? toReview(reviewRows.find((row) => row.reviewer_id !== userId)) : null,
     completedSessions: meetingRows.filter((row) => row.status === "completed").length,
+    tracks: await loadTracks(service, access.userId, access.otherId),
   };
 }
 

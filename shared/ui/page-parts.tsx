@@ -1,18 +1,31 @@
+"use client";
+
 import type { LucideIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
+import { useShellTitle } from "@/shared/platform/shell-chrome";
 
-/** The big page title, with an optional line above it and actions on the right. */
-export function PageTitle({ eyebrow, title, description, actions }: { eyebrow?: ReactNode; title: string; description: string; actions?: ReactNode }) {
+/**
+ * The page title, with an optional line above it and actions on the right.
+ * On phones it behaves like an app: the title isn't repeated when the top bar already shows it,
+ * the supporting line is hidden, and buttons get smaller and sit beside or under it.
+ */
+export function PageTitle({ eyebrow, title, description, actions, phoneActions = true }: { eyebrow?: ReactNode; title: string; description: string; actions?: ReactNode; /** False hides the buttons on phones, when the page offers them elsewhere. */ phoneActions?: boolean }) {
+  const repeatsTopBar = useShellTitle() === title;
+  const showActionsOnPhone = Boolean(actions) && phoneActions;
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className={cn("mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 sm:mb-6 sm:items-end sm:gap-4", repeatsTopBar && !eyebrow && !showActionsOnPhone && "max-sm:hidden")}>
       <div className="min-w-0">
-        {eyebrow && <p className="mb-1 text-[13px] font-semibold text-(--text-muted)">{eyebrow}</p>}
-        <h1 className="font-heading text-[1.75rem] leading-tight font-extrabold tracking-[-0.02em] sm:text-[2.1rem]">{title}</h1>
-        <p className="mt-1 text-[15px] text-(--text-muted)">{description}</p>
+        {eyebrow && <p className="mb-0.5 text-[12px] font-semibold text-(--text-muted) sm:mb-1 sm:text-[13px]">{eyebrow}</p>}
+        <h1 className={cn("font-heading text-[1.35rem] leading-tight font-extrabold tracking-[-0.02em] sm:text-[2.1rem]", repeatsTopBar && "max-sm:sr-only")}>{title}</h1>
+        <p className="mt-1 text-[15px] text-(--text-muted) max-sm:hidden">{description}</p>
       </div>
-      {actions && <div className="flex w-full gap-2 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">{actions}</div>}
+      {actions && (
+        <div className={cn("flex gap-2 max-sm:has-[>*+*]:w-full max-sm:has-[>*+*]:[&>*]:flex-1 max-sm:[&_[data-slot=button]]:h-10 max-sm:[&_[data-slot=button]]:px-3 max-sm:[&_[data-slot=button]]:text-[13.5px]", repeatsTopBar ? "max-sm:w-full max-sm:[&>*]:flex-1" : "max-sm:ml-auto", !phoneActions && "max-sm:hidden")}>
+          {actions}
+        </div>
+      )}
     </header>
   );
 }
@@ -20,12 +33,12 @@ export function PageTitle({ eyebrow, title, description, actions }: { eyebrow?: 
 /** A white card with an optional title row. */
 export function Panel({ title, description, action, className, children, ...props }: { title?: string; description?: string; action?: ReactNode } & ComponentProps<"section">) {
   return (
-    <section className={cn("rounded-2xl border border-(--line) bg-(--surface) p-5 shadow-(--shadow-sm) sm:p-6", className)} {...props}>
+    <section className={cn("rounded-2xl border border-(--line) bg-(--surface) p-4 shadow-(--shadow-sm) sm:p-6", className)} {...props}>
       {title && (
-        <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="mb-3 flex items-start justify-between gap-3 sm:mb-4">
           <div>
-            <h2 className="font-heading text-lg font-extrabold">{title}</h2>
-            {description && <p className="text-[13.5px] text-(--text-muted)">{description}</p>}
+            <h2 className="font-heading text-base font-extrabold sm:text-lg">{title}</h2>
+            {description && <p className="text-[13.5px] text-(--text-muted) max-sm:hidden">{description}</p>}
           </div>
           {action}
         </div>
@@ -38,13 +51,13 @@ export function Panel({ title, description, action, className, children, ...prop
 /** One number with what it means, and an icon in a soft tile. */
 export function StatTile({ label, value, note, icon: Icon }: { label: string; value: ReactNode; note: string; icon: LucideIcon }) {
   return (
-    <div className="rounded-2xl border border-(--line) bg-(--surface) p-4 shadow-(--shadow-sm) sm:p-5">
+    <div className="rounded-2xl border border-(--line) bg-(--surface) p-3.5 shadow-(--shadow-sm) sm:p-5">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[13.5px] font-semibold text-(--text-muted)">{label}</p>
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-(--primary-soft) text-(--on-primary-soft)"><Icon size={17} /></span>
+        <p className="text-[12.5px] font-semibold text-(--text-muted) sm:text-[13.5px]">{label}</p>
+        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-(--primary-soft) text-(--on-primary-soft) sm:size-9 sm:rounded-xl"><Icon className="size-3.5 sm:size-[17px]" /></span>
       </div>
-      <p className="mt-1 font-heading text-3xl font-extrabold tabular-nums">{value}</p>
-      <p className="mt-1 text-[13px] text-(--text-muted)">{note}</p>
+      <p className="mt-1 font-heading text-2xl font-extrabold tabular-nums sm:text-3xl">{value}</p>
+      <p className="mt-0.5 line-clamp-1 text-[12px] text-(--text-muted) sm:mt-1 sm:line-clamp-none sm:text-[13px]">{note}</p>
     </div>
   );
 }
@@ -103,10 +116,10 @@ export function Card({ className, ...props }: ComponentProps<"section">) {
 /** A card's title row, with a line under it. */
 export function CardHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--line) px-5 py-4 sm:px-6">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--line) px-4 py-3 sm:px-6 sm:py-4">
       <div className="min-w-0">
-        <h2 className="font-heading text-lg font-extrabold">{title}</h2>
-        {description && <p className="mt-0.5 text-[13.5px] text-(--text-muted)">{description}</p>}
+        <h2 className="font-heading text-base font-extrabold sm:text-lg">{title}</h2>
+        {description && <p className="mt-0.5 text-[13.5px] text-(--text-muted) max-sm:text-[12.5px]">{description}</p>}
       </div>
       {actions}
     </div>

@@ -15,20 +15,24 @@ const MAX_GOALS = 40;
 const EARLIEST_MS = 5 * 60 * 1000;
 const LATEST_MS = 180 * 24 * 60 * 60 * 1000;
 
-async function access(context: Context) {
+/** The chat's room, for the swap chosen with ?swap= (several skill swaps can share one chat). */
+async function access(request: Request, context: Context) {
   const user = await requireUser();
   if (user instanceof NextResponse) return user;
 
   const id = z.uuid().safeParse((await context.params).id);
-  const room = id.success ? await roomAccess(id.data, user.id) : null;
+  const swap = z.uuid().safeParse(new URL(request.url).searchParams.get("swap"));
+  const room = id.success ? await roomAccess(id.data, user.id, swap.success ? swap.data : null) : null;
   return room ?? NextResponse.json(NOT_FOUND, { status: 404 });
 }
+
+const PAUSED = { error: "This swap is paused. Resume it to book sessions." };
 
 const side = z.enum(["me", "them"]);
 const teacherId = (room: RoomAccess, teacher: "me" | "them") => (teacher === "me" ? room.userId : room.otherId);
 
-export async function GET(_request: Request, context: Context) {
-  const room = await access(context);
+export async function GET(request: Request, context: Context) {
+  const room = await access(request, context);
   if (room instanceof NextResponse) return room;
 
   try {
@@ -54,7 +58,7 @@ const createSchema = z.discriminatedUnion("kind", [
 
 /** Adds a goal, proposes a session, or saves your review. */
 export async function POST(request: Request, context: Context) {
-  const room = await access(context);
+  const room = await access(request, context);
   if (room instanceof NextResponse) return room;
 
   const body = createSchema.safeParse(await request.json().catch(() => null));
@@ -102,6 +106,7 @@ export async function POST(request: Request, context: Context) {
     return NextResponse.json({ success: true }, { status: 201 });
   }
 
+  if (room.paused) return NextResponse.json(PAUSED, { status: 409 });
   const startsAt = new Date(input.startsAt).getTime();
   if (startsAt < Date.now() + EARLIEST_MS - 10 * 60 * 1000 || startsAt > Date.now() + LATEST_MS) {
     return NextResponse.json({ error: "Choose a time in the future, within the next six months." }, { status: 400 });
@@ -149,7 +154,7 @@ const MEETING_TEXT = { accept: "confirmed", decline: "declined", cancel: "cancel
 
 /** Ticks off or removes a goal, or answers, cancels or completes a session. */
 export async function PATCH(request: Request, context: Context) {
-  const room = await access(context);
+  const room = await access(request, context);
   if (room instanceof NextResponse) return room;
 
   const body = updateSchema.safeParse(await request.json().catch(() => null));
@@ -181,6 +186,7 @@ export async function PATCH(request: Request, context: Context) {
 
   const rule = MEETING_RULES[input.action];
   if (rule.who === "other" && meeting.proposed_by === room.userId) return NextResponse.json({ error: "Your partner needs to answer this one." }, { status: 403 });
+  if (input.action === "accept" && room.paused) return NextResponse.json(PAUSED, { status: 409 });
   if (!rule.from.includes(meeting.status as MeetingStatus)) return NextResponse.json({ error: "This session has already changed. Refresh to see where it stands." }, { status: 409 });
   if (input.action === "complete" && new Date(meeting.starts_at).getTime() > Date.now()) {
     return NextResponse.json({ error: "You can mark it complete once it has started." }, { status: 409 });

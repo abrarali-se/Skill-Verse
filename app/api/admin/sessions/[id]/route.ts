@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+
+import { chatForPair } from "@/modules/peer-to-peer/server/swap-tracks";
 import * as z from "zod";
 
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -32,10 +34,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   }
   if (!data) return NextResponse.json({ error: "This session is already finished or cancelled." }, { status: 409 });
 
-  const [{ data: swap }, { data: conversation }] = await Promise.all([
-    service.from("swap_requests").select("sender_id, receiver_id").eq("id", data.swap_request_id).maybeSingle(),
-    service.from("chat_conversations").select("id").eq("swap_request_id", data.swap_request_id).maybeSingle(),
-  ]);
+  const { data: swap } = await service.from("swap_requests").select("sender_id, receiver_id").eq("id", data.swap_request_id).maybeSingle();
+  // The two people's one chat, which every swap between them shares.
+  const conversation = swap ? await chatForPair(service, swap.sender_id, swap.receiver_id) : null;
 
   // A line in their chat, so the plan shows why the session went.
   if (conversation && swap) {
