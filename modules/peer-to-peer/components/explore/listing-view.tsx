@@ -15,7 +15,7 @@ import { Chip, PageTitle, Panel, RatingText, SkillTile } from "@/shared/ui/page-
 import { requestTargetFor } from "./explore-view";
 import { FactGrid, inReturnText, TradeBox } from "./listing-parts";
 
-const PAIR_TEXT = { sent: "You've sent a request", received: "They've asked you. Answer in Swap requests.", active: "You're swapping already" } as const;
+const PAIR_TEXT = { sent: "You've sent a request", received: "They've asked you. Answer in Swap requests.", active: "You're already swapping. You can add this skill as another swap, with its own plan." } as const;
 
 /** What you can do with this post: request it, see where you stand, or edit your own. */
 function NextStep({ detail, onRequest }: { detail: ListingDetail; onRequest: () => void }) {
@@ -26,6 +26,7 @@ function NextStep({ detail, onRequest }: { detail: ListingDetail; onRequest: () 
       <>
         <p className="text-[13.5px] text-(--text-muted)">{PAIR_TEXT.active}</p>
         <Button asChild className="w-full"><Link href={detail.conversationId ? `/messages?room=${detail.conversationId}` : "/messages"}><MessagesSquare size={15} /> Open chat with {first}</Link></Button>
+        <Button className="w-full" onClick={onRequest} type="button" variant="outline"><ArrowLeftRight size={15} /> Swap this skill too</Button>
       </>
     );
   }

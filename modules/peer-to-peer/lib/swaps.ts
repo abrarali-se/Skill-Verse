@@ -131,9 +131,41 @@ export interface SwapItem {
   respondedAt: string | null;
   cancelReason: string | null;
   cancelledByYou: boolean;
-  /** Set once the swap is accepted. */
+  /** The chat with this person, once any swap with them was accepted. */
   conversationId: string | null;
+  /** Set while an active swap is paused. */
+  pausedByYou: boolean | null;
+  /** A cancelled swap that can still be restarted, and who asked. */
+  restart: RestartState;
+  /** You cancelled it a moment ago, so it can still be undone. */
+  canUndo: boolean;
 }
+
+/** How long after cancelling a swap the person who cancelled can undo it. */
+export const UNDO_CANCEL_MS = 30_000;
+/** How long after a swap ended either person can ask to restart it. */
+export const RESTART_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+/** How many skill swaps two people can have open at once. */
+export const MAX_SWAPS_PER_PAIR = 3;
+
+export type RestartState = "none" | "can-ask" | "asked-by-you" | "asked-by-them";
+
+/** One skill exchange between two people. Several can share one chat, each with its own plan. */
+export interface SwapTrack {
+  id: string;
+  youTeach: string;
+  youLearn: string;
+  state: "active" | "paused" | "pending" | "ended";
+  /** For a pending one: whether you sent it. For a paused one: whether you paused it. */
+  byYou: boolean;
+  /** The person who didn't pause asked to carry on. */
+  resumeAsked: boolean;
+  restart: RestartState;
+  canUndo: boolean;
+  endedAt: string | null;
+}
+
+export type SwapAction = "accept" | "reject" | "ignore" | "cancel" | "pause" | "resume" | "ask-resume" | "undo-cancel" | "restart" | "accept-restart" | "decline-restart";
 
 export interface SwapBoard {
   received: SwapItem[];
@@ -160,16 +192,31 @@ export const SWAP_STATUS_LABELS: Record<SwapStatus, string> = {
   cancelled: "Cancelled",
 };
 
-export type SwapAction = "accept" | "reject" | "ignore" | "cancel";
-
-const ACTION_STATUS: Record<SwapAction, SwapStatus> = { accept: "accepted", reject: "rejected", ignore: "ignored", cancel: "cancelled" };
-
 /** The board as it will look after an action, so the screen can change before the server replies. */
 export function applySwapAction(board: SwapBoard, item: SwapItem, action: SwapAction): SwapBoard {
-  const moved: SwapItem = { ...item, status: ACTION_STATUS[action], respondedAt: new Date().toISOString(), cancelledByYou: action === "cancel" };
+  const now = new Date().toISOString();
   const without = (list: SwapItem[]) => list.filter((row) => row.id !== item.id);
   const next = { received: without(board.received), sent: without(board.sent), active: without(board.active), history: without(board.history) };
-  if (action === "accept") next.active = [moved, ...next.active];
-  else next.history = [moved, ...next.history];
-  return next;
+  const back = (changes: Partial<SwapItem>, list: keyof SwapBoard) => ({ ...next, [list]: [{ ...item, ...changes }, ...next[list]] });
+
+  switch (action) {
+    case "accept":
+    case "undo-cancel":
+    case "accept-restart":
+      return back({ status: "accepted", respondedAt: now, pausedByYou: null, restart: "none", canUndo: false, cancelledByYou: false, cancelReason: null }, "active");
+    case "pause":
+      return back({ pausedByYou: true }, "active");
+    case "resume":
+      return back({ pausedByYou: null }, "active");
+    case "ask-resume":
+      return back({}, "active");
+    case "cancel":
+      return back({ status: "cancelled", respondedAt: now, cancelledByYou: true, pausedByYou: null, canUndo: item.status === "accepted", restart: item.status === "accepted" ? "can-ask" : "none" }, "history");
+    case "restart":
+      return back({ restart: "asked-by-you" }, "history");
+    case "decline-restart":
+      return back({ restart: "can-ask" }, "history");
+    default:
+      return back({ status: action === "reject" ? "rejected" : "ignored", respondedAt: now }, "history");
+  }
 }

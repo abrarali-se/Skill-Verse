@@ -27,6 +27,7 @@ interface SwapRow {
   status: string;
   sender_teach_skill_id: string;
   sender_learn_skill_id: string;
+  paused_at?: string | null;
 }
 
 const MEETING_COLUMNS = "id, swap_request_id, proposed_by, teacher_id, topic, starts_at, minutes, note, status";
@@ -47,7 +48,7 @@ export async function loadSessions(userId: string): Promise<SessionsPayload> {
   const service = createAdminClient();
   const { data: swapRows, error } = await service
     .from("swap_requests")
-    .select("id, sender_id, receiver_id, status, sender_teach_skill_id, sender_learn_skill_id")
+    .select("id, sender_id, receiver_id, status, sender_teach_skill_id, sender_learn_skill_id, paused_at")
     .or(`sender_id.eq.${userId},receiver_id.eq.${userId}`)
     .in("status", ["accepted", "cancelled"]);
   if (error) throw error;
@@ -59,7 +60,8 @@ export async function loadSessions(userId: string): Promise<SessionsPayload> {
   const [{ data: meetingRows }, { data: goalRows }, { data: conversationRows }] = await Promise.all([
     service.from("swap_meetings").select(MEETING_COLUMNS).in("swap_request_id", swapIds).order("starts_at", { ascending: false }).limit(SESSIONS_SHOWN),
     service.from("swap_goals").select("id, swap_request_id, teacher_id, title, done_at").in("swap_request_id", swapIds).order("created_at"),
-    service.from("chat_conversations").select(CONVERSATION_COLUMNS).in("swap_request_id", swapIds),
+    // One chat per person, shared by every swap with them.
+    service.from("chat_conversations").select(CONVERSATION_COLUMNS).or(`user_a_id.eq.${userId},user_b_id.eq.${userId}`),
   ]);
 
   const conversations = (conversationRows ?? []) as ConversationRow[];
@@ -71,7 +73,8 @@ export async function loadSessions(userId: string): Promise<SessionsPayload> {
   ]);
 
   const swapById = new Map(swaps.map((swap) => [swap.id, swap]));
-  const conversationBySwap = new Map(conversations.map((conversation) => [conversation.swap_request_id, conversation]));
+  const chatWith = new Map(conversations.map((conversation) => [otherParty(conversation, userId), conversation]));
+  const conversationBySwap = new Map(swaps.map((swap) => [swap.id, chatWith.get(swap.sender_id === userId ? swap.receiver_id : swap.sender_id)]));
   const goals = (goalRows ?? []) as { id: string; swap_request_id: string; teacher_id: string; title: string; done_at: string | null }[];
 
   const sessions = ((meetingRows ?? []) as MeetingRow[]).flatMap((meeting): SessionItem[] => {
@@ -83,6 +86,7 @@ export async function loadSessions(userId: string): Promise<SessionsPayload> {
     return [{
       id: meeting.id,
       conversationId: conversation.id,
+      swapRequestId: swap.id,
       topic: meeting.topic,
       partner: toPerson(partner),
       startsAt: meeting.starts_at,
@@ -93,17 +97,20 @@ export async function loadSessions(userId: string): Promise<SessionsPayload> {
       // The goals of whoever is teaching in this session.
       goals: goals.filter((goal) => goal.swap_request_id === swap.id && goal.teacher_id === meeting.teacher_id).map((goal) => ({ id: goal.id, title: goal.title, done: Boolean(goal.done_at) })),
       note: meeting.note ?? "",
-      open: states.get(conversation.id) === "open",
+      open: states.get(conversation.id) === "open" && swap.status === "accepted",
     }];
   });
 
-  const partners = conversations.flatMap((conversation): SessionPartner[] => {
-    const swap = conversation.swap_request_id ? swapById.get(conversation.swap_request_id) : undefined;
-    const partner = people.get(otherParty(conversation, userId));
-    if (!swap || !partner || states.get(conversation.id) !== "open") return [];
+  // Every running skill swap you can schedule in, newest first.
+  const partners = swaps.flatMap((swap): SessionPartner[] => {
+    const conversation = conversationBySwap.get(swap.id);
+    const partner = people.get(swap.sender_id === userId ? swap.receiver_id : swap.sender_id);
+    if (swap.status !== "accepted" || !conversation || !partner || states.get(conversation.id) !== "open") return [];
     const sent = swap.sender_id === userId;
     return [{
       conversationId: conversation.id,
+      swapRequestId: swap.id,
+      paused: Boolean(swap.paused_at),
       person: toPerson(partner),
       youTeach: names.get(sent ? swap.sender_teach_skill_id : swap.sender_learn_skill_id) ?? null,
       youLearn: names.get(sent ? swap.sender_learn_skill_id : swap.sender_teach_skill_id) ?? null,
@@ -136,7 +143,10 @@ export async function callContext(key: string, userId: string): Promise<{ sessio
     const { data } = await service.from("swap_meetings").select(MEETING_COLUMNS).eq("id", key).maybeSingle();
     meeting = (data as MeetingRow | null) ?? null;
     if (!meeting) return notFound;
-    const { data: found } = await service.from("chat_conversations").select(CONVERSATION_COLUMNS).eq("swap_request_id", meeting.swap_request_id).maybeSingle();
+    const { data: swap } = await service.from("swap_requests").select("sender_id, receiver_id").eq("id", meeting.swap_request_id).maybeSingle();
+    const { data: found } = swap
+      ? await service.from("chat_conversations").select(CONVERSATION_COLUMNS).or(`and(user_a_id.eq.${swap.sender_id},user_b_id.eq.${swap.receiver_id}),and(user_a_id.eq.${swap.receiver_id},user_b_id.eq.${swap.sender_id})`).limit(1).maybeSingle()
+      : { data: null };
     const row = (found as ConversationRow | null) ?? null;
     // Only the two people in this swap can open its call.
     conversation = row && (row.user_a_id === userId || row.user_b_id === userId) ? row : null;
@@ -156,7 +166,8 @@ export async function callContext(key: string, userId: string): Promise<{ sessio
   }
 
   const otherId = otherParty(conversation, userId);
-  const swapId = conversation.swap_request_id;
+  // A session's goals come from its own swap; a chat call shows the chat's running swap.
+  const swapId = meeting?.swap_request_id ?? conversation.swap_request_id;
   const [people, { data: goalRows }] = await Promise.all([
     loadPeople(service, [otherId]),
     service.from("swap_goals").select("id, teacher_id, title, done_at").eq("swap_request_id", swapId).order("created_at"),
@@ -169,7 +180,8 @@ export async function callContext(key: string, userId: string): Promise<{ sessio
     .map((goal) => ({ id: goal.id, title: goal.title, done: Boolean(goal.done_at) }));
 
   return {
-    roomKey: `swap:${swapId}`,
+    // One call room per pair of people, whichever of their swaps the call is for.
+    roomKey: `chat:${conversation.id}`,
     session: {
       kind: meeting ? "meeting" : "chat",
       meetingId: meeting?.id ?? null,

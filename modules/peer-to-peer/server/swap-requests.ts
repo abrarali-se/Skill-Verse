@@ -1,6 +1,7 @@
 import { loadPeople } from "@/modules/peer-to-peer/server/matching";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SwapBoard, SwapItem, SwapStatus } from "@/modules/peer-to-peer/lib/swaps";
+import { restartState, type TrackRow } from "./swap-tracks";
 
 type Service = ReturnType<typeof createAdminClient>;
 
@@ -17,10 +18,14 @@ export interface SwapRow {
   cancel_reason: string | null;
   cancelled_by: string | null;
   cancelled_at: string | null;
+  paused_at?: string | null;
+  paused_by?: string | null;
+  restart_requested_by?: string | null;
 }
 
 export const SWAP_COLUMNS =
   "id, sender_id, receiver_id, sender_teach_skill_id, sender_learn_skill_id, intro_message, status, created_at, responded_at, cancel_reason, cancelled_by, cancelled_at";
+const BOARD_COLUMNS = `${SWAP_COLUMNS}, paused_at, paused_by, resume_requested_at, restart_requested_by, restart_requested_at`;
 
 export async function skillNames(service: Service, ids: string[]) {
   const names = new Map<string, string>();
@@ -36,7 +41,7 @@ export async function loadSwapBoard(userId: string): Promise<SwapBoard> {
   const service = createAdminClient();
   const { data, error } = await service
     .from("swap_requests")
-    .select(SWAP_COLUMNS)
+    .select(BOARD_COLUMNS)
     .or(`sender_id.eq.${userId},receiver_id.eq.${userId}`)
     .order("created_at", { ascending: false })
     .limit(300);
@@ -44,14 +49,13 @@ export async function loadSwapBoard(userId: string): Promise<SwapBoard> {
 
   const rows = (data ?? []) as SwapRow[];
   const otherIds = rows.map((row) => (row.sender_id === userId ? row.receiver_id : row.sender_id));
-  const acceptedIds = rows.filter((row) => row.status === "accepted").map((row) => row.id);
   const [people, names, { data: chats }] = await Promise.all([
     loadPeople(service, [...new Set(otherIds)]),
     skillNames(service, rows.flatMap((row) => [row.sender_teach_skill_id, row.sender_learn_skill_id])),
-    acceptedIds.length
-      ? service.from("chat_conversations").select("id, swap_request_id").in("swap_request_id", acceptedIds)
-      : Promise.resolve({ data: [] as { id: string; swap_request_id: string }[] }),
+    // One chat per person, shared by every swap with them.
+    service.from("chat_conversations").select("id, user_a_id, user_b_id").or(`user_a_id.eq.${userId},user_b_id.eq.${userId}`),
   ]);
+  const chatWith = new Map((chats ?? []).map((chat) => [chat.user_a_id === userId ? chat.user_b_id : chat.user_a_id, chat.id as string]));
 
   const board: SwapBoard = { received: [], sent: [], active: [], history: [] };
 
@@ -75,7 +79,9 @@ export async function loadSwapBoard(userId: string): Promise<SwapBoard> {
       respondedAt: row.responded_at,
       cancelReason: row.cancel_reason,
       cancelledByYou: row.cancelled_by === userId,
-      conversationId: (chats ?? []).find((chat) => chat.swap_request_id === row.id)?.id ?? null,
+      conversationId: chatWith.get(sent ? row.receiver_id : row.sender_id) ?? null,
+      pausedByYou: row.status === "accepted" && row.paused_at ? row.paused_by === userId : null,
+      ...restartState(row as unknown as TrackRow, userId),
     };
 
     if (status === "accepted") board.active.push(item);

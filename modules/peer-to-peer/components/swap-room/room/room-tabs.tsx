@@ -7,14 +7,16 @@ import type { SwapRoomApi } from "../use-swap-room";
 import { PANEL_TABS, PanelTab, RoomInfo } from "./room-shared";
 import { PlanTab } from "./plan-tab";
 import { SessionsTab } from "./sessions-tab";
+import { SwapTrackTabs } from "../thread/swap-tracks-bar";
 import { MediaTab } from "./media-tab";
 import { ReviewTab } from "./review-tab";
 import { SavedTab } from "./saved-tab";
 
-export function RoomPanel({ id, info, api, tab, onTab, onSchedule, onShowInChat, mediaKey, pinned, savedKey }: { id: string; info: RoomInfo; api: SwapRoomApi; tab: PanelTab; onTab: (tab: PanelTab) => void; onSchedule: () => void; onShowInChat: (messageId: string) => void; mediaKey: number; pinned: ChatMessage[]; savedKey: number }) {
+export function RoomPanel({ id, info, api, tab, onTab, onSchedule, onShowInChat, mediaKey, pinned, savedKey, currentSwap, onPickSwap }: { id: string; info: RoomInfo; api: SwapRoomApi; tab: PanelTab; onTab: (tab: PanelTab) => void; onSchedule: () => void; onShowInChat: (messageId: string) => void; mediaKey: number; pinned: ChatMessage[]; savedKey: number; currentSwap: string | null; onPickSwap: (id: string) => void }) {
   return (
     <div className="flex h-full min-h-0 flex-col bg-(--page-cool)">
       <div className={cn("shrink-0 border-b border-(--line) bg-(--surface) p-3", id === "room-drawer" && "pr-12")}>
+        {currentSwap && <SwapTrackTabs current={currentSwap} onPick={onPickSwap} tracks={api.room?.tracks ?? []} />}
         <SegmentedTabs id={id} label="Swap details" onChange={onTab} tabs={PANEL_TABS} value={tab} />
       </div>
       <div className="min-h-0 flex-1 animate-in overflow-y-auto p-3 duration-200 fade-in" key={tab}>

@@ -200,7 +200,7 @@ export function MessagesView() {
       >
         <aside className={cn("min-h-0 min-w-0 flex-col border-(--line) bg-(--surface) md:border-r", selected ? "hidden md:flex" : "flex")}>
           <header className="shrink-0 border-b border-(--line) p-3">
-            <h1 className="mb-3 px-1 font-heading text-lg font-extrabold">Your chats</h1>
+            <h1 className="mb-3 px-1 font-heading text-lg font-extrabold max-md:sr-only">Your chats</h1>
             <span className="relative block">
               <Search className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--text-subtle)" size={15} />
               <Input aria-label="Search conversations" className="h-9 pl-9" onChange={(event) => setQuery(event.target.value)} placeholder="Search people or skills" type="search" value={query} />

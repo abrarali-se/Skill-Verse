@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, Globe2, GraduationCap, MapPin, MessagesSquare, Monitor, ShieldCheck, Sparkles, Star, Users } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, Globe2, GraduationCap, MapPin, MessagesSquare, Monitor, ShieldCheck, Sparkles, Star, Users, Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -105,7 +105,10 @@ export function ProfileView({ personId }: { personId: string }) {
   const action = data.blocked ? (
     <Badge tone="danger">Blocked</Badge>
   ) : data.conversationId ? (
-    <Button asChild><Link href={`/messages?room=${data.conversationId}`}><MessagesSquare size={16} /> Open chat</Link></Button>
+    <span className="flex flex-wrap gap-2">
+      <Button onClick={() => setTarget({ personId: person.id, personName: person.name })} type="button" variant="outline"><Plus size={16} /> Add a skill swap</Button>
+      <Button asChild><Link href={`/messages?room=${data.conversationId}`}><MessagesSquare size={16} /> Open chat</Link></Button>
+    </span>
   ) : data.pairStatus === "none" ? (
     <Button onClick={() => setTarget({ personId: person.id, personName: person.name })} type="button"><ArrowLeftRight size={16} /> Request a swap</Button>
   ) : (

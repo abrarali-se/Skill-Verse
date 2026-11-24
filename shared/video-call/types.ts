@@ -22,6 +22,8 @@ export interface SessionGoal {
 export interface SessionItem {
   id: string;
   conversationId: string;
+  /** The skill swap this session belongs to (two people can run several in one chat). */
+  swapRequestId: string;
   topic: string;
   partner: SessionPerson;
   startsAt: string;
@@ -39,6 +41,9 @@ export interface SessionItem {
 /** Someone you can schedule a session with: an open swap chat. */
 export interface SessionPartner {
   conversationId: string;
+  /** One entry per running skill swap, so a session lands in the right plan. */
+  swapRequestId: string;
+  paused: boolean;
   person: SessionPerson;
   youTeach: string | null;
   youLearn: string | null;

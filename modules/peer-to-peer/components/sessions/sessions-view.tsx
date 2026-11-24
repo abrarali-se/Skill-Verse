@@ -91,7 +91,7 @@ export function SessionsView() {
 
   async function schedule(values: ScheduleValues) {
     const existing = scheduling?.session;
-    await appFetch(`/api/chat/${values.conversationId}/room`, {
+    await appFetch(`/api/chat/${values.conversationId}/room?swap=${values.swapRequestId}`, {
       method: "POST",
       body: { kind: "meeting", teacher: values.teacher, topic: values.topic, startsAt: values.startsAt, minutes: values.minutes, ...(values.note && { note: values.note }) },
     });

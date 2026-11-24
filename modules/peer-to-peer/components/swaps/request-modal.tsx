@@ -81,8 +81,9 @@ function RequestForm({ target, onClose, onSent }: { target: RequestTarget; onClo
   const first = target.personName.split(" ")[0];
 
   if (profile.blocked) return <p className="text-sm text-(--text-muted)">You can&apos;t send a request to this person.</p>;
-  if (profile.pairStatus !== "none") {
-    return <p className="text-sm text-(--text-muted)">You already have an open request or swap with {first}. Check your swap requests.</p>;
+  // Waiting on a request either way: answer or wait for that first.
+  if (profile.pairStatus === "sent" || profile.pairStatus === "received") {
+    return <p className="text-sm text-(--text-muted)">You already have a request waiting with {first}. Check your swap requests.</p>;
   }
 
   if (mine.length === 0) {
@@ -102,6 +103,7 @@ function RequestForm({ target, onClose, onSent }: { target: RequestTarget; onClo
 
   return (
     <form className="grid gap-4" onSubmit={handleSubmit}>
+      {profile.pairStatus === "active" && <p className="rounded-lg bg-(--primary-soft) px-3 py-2 text-[13px] text-(--on-primary-soft)">You&apos;re already swapping with {first}. This adds another skill swap with its own goals and sessions, in the same chat.</p>}
       {error && <ErrorNote message={error} />}
 
       <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto_1fr]">

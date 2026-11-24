@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, EyeOff, MessagesSquare, Quote, X } from "lucide-react";
+import { Check, EyeOff, MessagesSquare, Pause, Play, Quote, RotateCcw, Undo2, X } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 
@@ -23,7 +23,8 @@ function statusOf(item: SwapItem, tab: SwapTab) {
   const first = item.person.name.split(" ")[0];
   if (tab === "received") return { text: `${first} asked you`, tone: "warning" as const };
   if (tab === "sent") return { text: `Waiting for ${first}`, tone: "neutral" as const };
-  if (tab === "active") return { text: "Swap in progress", tone: "success" as const };
+  if (tab === "active") return item.pausedByYou === null ? { text: "Swap in progress", tone: "success" as const } : { text: item.pausedByYou ? "Paused by you" : `Paused by ${first}`, tone: "warning" as const };
+  if (item.restart === "asked-by-them") return { text: `${first} wants to restart`, tone: "warning" as const };
   return { text: SWAP_STATUS_LABELS[item.status], tone: HISTORY_TONES[item.status] };
 }
 
@@ -81,8 +82,22 @@ export function SwapRow({ item, tab, onAction, onOpenPerson }: { item: SwapItem;
         {tab === "active" && (
           <>
             <Button asChild><Link href={item.conversationId ? `/messages?room=${item.conversationId}` : "/messages"}><MessagesSquare size={15} /> Open chat</Link></Button>
-            <button className="text-[12.5px] font-medium text-(--text-muted) hover:text-(--danger)" onClick={() => onAction(item, "cancel")} type="button">Cancel swap</button>
+            <div className="grid grid-cols-2 gap-1.5">
+              {item.pausedByYou === null && <Button onClick={() => onAction(item, "pause")} size="sm" title="Take a break: the chat stays, new sessions wait" type="button" variant="outline"><Pause size={14} /> Pause</Button>}
+              {item.pausedByYou === true && <Button onClick={() => onAction(item, "resume")} size="sm" type="button" variant="outline"><Play size={14} /> Resume</Button>}
+              {item.pausedByYou === false && <Button onClick={() => onAction(item, "ask-resume")} size="sm" type="button" variant="outline"><Play size={14} /> Ask to resume</Button>}
+              <Button className="hover:text-(--danger)" onClick={() => onAction(item, "cancel")} size="sm" type="button" variant="ghost">End swap</Button>
+            </div>
           </>
+        )}
+        {tab === "history" && item.canUndo && <Button onClick={() => onAction(item, "undo-cancel")} size="sm" type="button" variant="outline"><Undo2 size={14} /> Undo</Button>}
+        {tab === "history" && item.restart === "can-ask" && <Button onClick={() => onAction(item, "restart")} size="sm" title="Bring it back with its plan and sessions" type="button" variant="outline"><RotateCcw size={14} /> Ask to restart</Button>}
+        {tab === "history" && item.restart === "asked-by-you" && <p className="text-[12.5px] text-(--text-muted)">Waiting for {first} to restart it</p>}
+        {tab === "history" && item.restart === "asked-by-them" && (
+          <div className="grid grid-cols-2 gap-1.5">
+            <Button onClick={() => onAction(item, "accept-restart")} size="sm" type="button"><RotateCcw size={14} /> Restart</Button>
+            <Button onClick={() => onAction(item, "decline-restart")} size="sm" type="button" variant="ghost">No thanks</Button>
+          </div>
         )}
       </div>
     </motion.li>

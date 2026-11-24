@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Bell, BellOff, CalendarPlus, Flag, MoreHorizontal, Palette, Search, Sparkles, Star, UserRound } from "lucide-react";
+import { Ban, Bell, BellOff, CalendarPlus, CircleStop, Flag, MoreHorizontal, Palette, Pause, Play, Plus, Search, Sparkles, Star, UserRound, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
@@ -18,6 +18,11 @@ export interface HeaderMenuActions {
   onMute: () => void;
   onWallpaper: () => void;
   onAiSettings: () => void;
+  /** Swap controls. Each is left out when it doesn't apply right now. */
+  onAddSwap?: () => void;
+  onPause?: () => void;
+  onResume?: () => void;
+  onEndSwap?: () => void;
 }
 
 /** The chat's ⋯ menu. On phones it also holds the buttons that don't fit in the header. */
@@ -37,16 +42,20 @@ export function HeaderMenu({ blocked, muted, actions }: { blocked: boolean; mute
     };
   }, [open]);
 
-  const items = [
+  const items: { label: string; icon: LucideIcon; action: () => void; danger?: boolean; className?: string }[] = [
     { label: "Schedule a session", icon: CalendarPlus, action: actions.onSchedule, className: "sm:hidden" },
     { label: "Leave a review", icon: Star, action: actions.onReview, className: "sm:hidden" },
     { label: "Search in chat", icon: Search, action: actions.onSearch, className: "sm:hidden" },
+    ...(actions.onAddSwap ? [{ label: "Add another skill swap", icon: Plus, action: actions.onAddSwap }] : []),
+    ...(actions.onPause ? [{ label: "Pause this swap", icon: Pause, action: actions.onPause }] : []),
+    ...(actions.onResume ? [{ label: "Resume this swap", icon: Play, action: actions.onResume }] : []),
     { label: "Pinned and starred", icon: Star, action: actions.onSaved },
     { label: muted ? "Unmute notifications" : "Mute notifications", icon: muted ? Bell : BellOff, action: actions.onMute },
     { label: "Chat wallpaper", icon: Palette, action: actions.onWallpaper },
     { label: "AI answers: who sees them", icon: Sparkles, action: actions.onAiSettings },
     { label: "View profile", icon: UserRound, action: actions.onProfile },
     { label: "Report", icon: Flag, action: actions.onReport, danger: true },
+    ...(actions.onEndSwap ? [{ label: "End this swap", icon: CircleStop, action: actions.onEndSwap, danger: true }] : []),
     { label: blocked ? "Unblock" : "Block", icon: Ban, action: actions.onBlock, danger: !blocked },
   ];
 

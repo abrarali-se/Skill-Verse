@@ -156,6 +156,8 @@ export async function loadPeople(service: Service, ids: string[]) {
   return people;
 }
 
+const PAIR_RANK: Record<PairStatus, number> = { none: 0, sent: 1, received: 2, active: 3 };
+
 /** How this user stands with each other person: a request either way, or an active swap. */
 export async function pairStatuses(service: Service, userId: string) {
   const { data } = await service
@@ -169,7 +171,9 @@ export async function pairStatuses(service: Service, userId: string) {
     const other = row.sender_id === userId ? row.receiver_id : row.sender_id;
     // A received request that was ignored no longer needs attention, so it doesn't block a new one.
     if (row.status === "ignored" && row.receiver_id === userId) continue;
-    statuses.set(other, row.status === "accepted" ? "active" : row.sender_id === userId ? "sent" : "received");
+    const status: PairStatus = row.status === "accepted" ? "active" : row.sender_id === userId ? "sent" : "received";
+    // With several swaps between two people, the strongest wins: swapping, then asked you, then sent.
+    if (PAIR_RANK[status] > PAIR_RANK[statuses.get(other) ?? "none"]) statuses.set(other, status);
   }
 
   return statuses;

@@ -201,7 +201,7 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
         )}
         <textarea
           aria-label={editing ? "Edit your message" : `Message ${name}`}
-          className={cn("relative col-start-1 row-start-1 max-h-40 min-h-8 resize-none bg-transparent px-2 py-1.5 text-sm [field-sizing:content] outline-none placeholder:text-(--text-subtle)", isCode && "font-mono text-[13px]")}
+          className={cn("relative col-start-1 row-start-1 max-h-40 min-h-8 resize-none bg-transparent px-2 py-1.5 text-sm [field-sizing:content] outline-none placeholder:truncate placeholder:text-(--text-subtle)", isCode && "font-mono text-[13px]")}
           onScroll={(event) => {
             if (mirrorRef.current) mirrorRef.current.scrollTop = event.currentTarget.scrollTop;
           }}
@@ -214,7 +214,7 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
             }
           }}
           onKeyDown={handleKeyDown}
-          placeholder={file ? "Add a caption" : isCode ? "Paste or write code. Ctrl + Enter sends." : ai?.enabled ? `Message ${name}, or start with @ai` : `Message ${name}`}
+          placeholder={file ? "Add a caption" : isCode ? "Paste or write code. Ctrl + Enter sends." : ai?.enabled ? "Type a message, or @ai" : `Message ${name}`}
           ref={textRef}
           rows={1}
           value={text}

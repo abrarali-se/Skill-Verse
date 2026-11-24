@@ -29,7 +29,8 @@ export const dayKey = (time: number) => new Date(time).toDateString();
 
 export const lengthText = (minutes: number) => (minutes < 60 ? `${minutes} min` : minutes % 60 ? `${Math.floor(minutes / 60)} hr ${minutes % 60} min` : `${minutes / 60} hr`);
 
-export const roomUrl = (session: Pick<SessionItem, "conversationId">) => `/api/chat/${session.conversationId}/room`;
+/** The plan of the swap this session belongs to (two people can run several in one chat). */
+export const roomUrl = (session: Pick<SessionItem, "conversationId" | "swapRequestId">) => `/api/chat/${session.conversationId}/room?swap=${session.swapRequestId}`;
 
 /** A past session that was confirmed but never marked complete. */
 export const statusOf = (session: SessionItem, now: number) => (session.status === "confirmed" && now >= endOf(session) ? "missed" : session.status);

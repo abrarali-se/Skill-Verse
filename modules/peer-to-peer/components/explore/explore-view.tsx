@@ -106,15 +106,16 @@ export function ExploreView({ initialPersonId }: { initialPersonId?: string }) {
 
   return (
     <>
-      <PageTitle actions={<Button asChild variant="outline"><Link href="/skills/new"><Plus size={16} /> Add a skill</Link></Button>} description="Browse what other members can teach and want to learn." title="Explore" />
+      <PageTitle actions={<Button asChild variant="outline"><Link href="/skills/new"><Plus size={16} /> Add a skill</Link></Button>} description="Browse what other members can teach and want to learn." phoneActions={false} title="Explore" />
 
-      <ExploreFilters categories={(catalog?.categories ?? []).map((item) => item.name)} onChange={setFilters} values={filters} />
+      <ExploreFilters categories={(catalog?.categories ?? []).map((item) => item.name)} onChange={setFilters} onTab={setTab} tab={tab} values={filters} />
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-heading text-lg font-extrabold">Skills from the community</h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 max-sm:[&>div]:w-full max-sm:[&>div]:justify-between sm:mb-4">
+        <h2 className="font-heading text-lg font-extrabold max-sm:hidden">Skills from the community</h2>
         <div className="flex items-center gap-3">
-          <span className="text-[13px] text-(--text-muted)">{data ? `${items.length}${cursor ? "+" : ""} listings` : ""}</span>
-          <SegmentedTabs id="explore-tabs" label="Which posts" onChange={setTab} tabs={EXPLORE_TABS} value={tab} />
+          <span className="text-[12.5px] text-(--text-muted) sm:text-[13px]">{data ? `${items.length}${cursor ? "+" : ""} listings` : ""}</span>
+          <Link className="inline-flex items-center gap-1 text-[13px] font-semibold text-(--primary-text) sm:hidden" href="/skills/new"><Plus size={14} /> Add a skill</Link>
+          <span className="max-sm:hidden"><SegmentedTabs id="explore-tabs" label="Which posts" onChange={setTab} tabs={EXPLORE_TABS} value={tab} /></span>
         </div>
       </div>
 
@@ -122,7 +123,7 @@ export function ExploreView({ initialPersonId }: { initialPersonId?: string }) {
       {!data && !error && <RowsSkeleton label="Loading listings" rows={6} />}
       {data && items.length === 0 && <EmptyState icon={Compass} text="Try another search, or clear a filter." title="No listings match" />}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-3">
         {items.map((item) => (
           <ExploreCard item={item} key={item.listingId} onOpen={() => openPreview(item)} onRequest={() => setTarget(requestTargetFor(item))} />
         ))}

@@ -69,7 +69,7 @@
 - Colour themes
 - Thick styled page scrollbar
 - Reduce motion option
-- Phone layouts for every page
+- App-style phone layouts (compact titles, no repeated headings, two-column Explore cards, filter sheet)
 - Loading skeletons
 
 ## Dashboard
@@ -370,6 +370,7 @@
 - Delete account
 - End all sessions
 - Email a member (ready-made texts)
+- Email setup check (/api/admin/email-status)
 - Trust Score adjust and recalculate
 - Activity logs
 - Help requests

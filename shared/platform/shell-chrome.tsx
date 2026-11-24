@@ -15,3 +15,10 @@ export function useImmersiveOnPhones(immersive: boolean) {
     return () => setImmersive(false);
   }, [immersive, setImmersive]);
 }
+
+/** The title the app's top bar shows, so a page can skip repeating it on phones. */
+export const ShellTitleContext = createContext("");
+
+export function useShellTitle() {
+  return useContext(ShellTitleContext);
+}

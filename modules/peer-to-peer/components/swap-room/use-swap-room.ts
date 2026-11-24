@@ -24,7 +24,8 @@ export interface NewMeeting {
  * straight away, then is put back if the server refuses it.
  */
 export function useSwapRoom(conversationId: string, swapRequestId: string | null) {
-  const url = `/api/chat/${conversationId}/room`;
+  // Several skill swaps can share one chat; each has its own plan.
+  const url = `/api/chat/${conversationId}/room${swapRequestId ? `?swap=${swapRequestId}` : ""}`;
   const load = useCallback(() => (swapRequestId ? appFetch<SwapRoomData>(url) : Promise.resolve(null)), [swapRequestId, url]);
   const { data: room, error, mutate, reload } = useApiData<SwapRoomData | null>(load, url);
   const timer = useRef<number | undefined>(undefined);
@@ -63,6 +64,7 @@ export function useSwapRoom(conversationId: string, swapRequestId: string | null
   return {
     room,
     error,
+    reload,
     addGoal: (teacher: Side, title: string) =>
       change("POST", { kind: "goal", teacher, title }, (current) => ({
         ...current,
