@@ -13,6 +13,7 @@ import { appFetch } from "@/lib/app-api";
 import { cn } from "@/lib/utils";
 import { PersonDrawer } from "@/modules/peer-to-peer/components/people/person-drawer";
 import { applySwapAction, type SwapAction, type SwapBoard, type SwapItem } from "@/modules/peer-to-peer/lib/swaps";
+import { doneText, offerUndo, sendSwapAction } from "./swap-actions";
 import { PageTitle, Panel } from "@/shared/ui/page-parts";
 import { SWAP_COLUMNS, SwapRow, type SwapTab } from "./swap-row";
 
@@ -34,10 +35,12 @@ export function SwapsView({ initialTab }: { initialTab?: string }) {
 
   async function run(item: SwapItem, action: SwapAction, reason?: string) {
     const first = item.person.name.split(" ")[0];
-    const done = { accept: `You and ${first} are now swapping.`, reject: "Request declined.", ignore: "Request ignored.", cancel: item.status === "accepted" ? "Swap cancelled." : "Request withdrawn." };
-    if (action === "accept") setTab("active");
+    const endingRunning = action === "cancel" && item.status === "accepted";
+    if (action === "accept" || action === "accept-restart" || action === "undo-cancel") setTab("active");
     // The card moves at once. The server's reply (with the new chat) arrives a moment later.
-    await mutate((board) => applySwapAction(board, item, action), () => appFetch(`/api/swaps/${item.id}`, { method: "PATCH", body: { action, reason } }), { success: done[action], reloadAfter: true });
+    const done = await mutate((board) => applySwapAction(board, item, action), () => sendSwapAction(item.id, action, reason).then(() => true), { success: endingRunning ? undefined : doneText(action, first, false), reloadAfter: true });
+    // Ending a running swap by mistake can be undone for a few seconds.
+    if (done && endingRunning) offerUndo(item.id, first);
   }
 
   function handleAction(item: SwapItem, action: SwapAction) {
@@ -46,9 +49,9 @@ export function SwapsView({ initialTab }: { initialTab?: string }) {
     if (action === "cancel") {
       const active = item.status === "accepted";
       setConfirm({
-        title: active ? `Cancel your swap with ${first}?` : `Withdraw your request to ${first}?`,
-        description: active ? `${first} will be told, and the swap moves to your history.` : "They won't be able to accept it anymore.",
-        confirmLabel: active ? "Cancel swap" : "Withdraw request",
+        title: active ? `End your ${item.youTeach} ⇄ ${item.youLearn} swap with ${first}?` : `Withdraw your request to ${first}?`,
+        description: active ? `${first} will be told and upcoming sessions in it are cancelled. You can undo for a few seconds, or ask to restart it within 7 days. To take a break instead, pause it.` : "They won't be able to accept it anymore.",
+        confirmLabel: active ? "End swap" : "Withdraw request",
         danger: true,
         reason: active ? "optional" : undefined,
         onConfirm: (reason) => run(item, "cancel", reason || undefined),
@@ -82,6 +85,7 @@ export function SwapsView({ initialTab }: { initialTab?: string }) {
           </Button>
         }
         description="Requests you've sent and received, and the swaps you're in."
+        phoneActions={false}
         title="Swap requests"
       />
 

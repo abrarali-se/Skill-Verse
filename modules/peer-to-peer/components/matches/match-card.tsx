@@ -19,7 +19,7 @@ const POPOVER_HEIGHT = 190;
 const POPOVER_WIDTH = 256;
 
 /** The score, with what it is made of on tap. It opens above or below, and never off the screen. */
-function Score({ match, size }: { match: SwapMatch; size: "lg" | "md" }) {
+function Score({ match, size }: { match: SwapMatch; size: "lg" | "md" | "sm" }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const [place, setPlace] = useState({ above: false, right: false });
 
@@ -46,8 +46,8 @@ function Score({ match, size }: { match: SwapMatch; size: "lg" | "md" }) {
   return (
     <details className="group relative" onToggle={handleToggle} ref={ref}>
       <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-        <span className={cn("font-heading font-extrabold text-(--success) tabular-nums", size === "lg" ? "text-4xl" : "text-2xl")}>{match.score}%</span>
-        <span className="grid text-[12px] leading-tight text-(--text-muted)">Match score<span className="inline-flex items-center gap-0.5 font-semibold text-(--primary-text)"><Info size={11} /> why?</span></span>
+        <span className={cn("font-heading font-extrabold text-(--success) tabular-nums", size === "lg" ? "text-4xl" : size === "md" ? "text-2xl" : "text-xl")}>{match.score}%</span>
+        <span className={cn("grid text-[12px] leading-tight text-(--text-muted)", size === "sm" && "text-[11px]")}>{size === "sm" ? "match" : "Match score"}<span className="inline-flex items-center gap-0.5 font-semibold text-(--primary-text)"><Info size={11} /> why?</span></span>
       </summary>
       <ul className={cn("absolute z-30 grid w-64 animate-in gap-2 rounded-xl border border-(--line) bg-(--surface) p-3 shadow-(--shadow-lg) duration-150 fade-in zoom-in-95", place.above ? "bottom-full mb-2" : "top-full mt-2", place.right ? "right-0" : "left-0")}>
         <li className="text-[12px] font-semibold text-(--text-muted)">What the score is made of</li>
@@ -68,11 +68,43 @@ function NextStep({ match, onRequest }: { match: SwapMatch; onRequest: () => voi
   return <Button onClick={onRequest} size="sm" type="button"><ArrowLeftRight size={14} /> Request swap</Button>;
 }
 
+/** The two sides of the swap in one short line each, for phones. */
+function SidesLine({ match }: { match: SwapMatch }) {
+  const first = match.person.name.split(" ")[0];
+  return (
+    <p className="grid min-w-0 gap-0.5 text-[12.5px] leading-snug">
+      <span className="truncate"><span className="text-(--text-muted)">You teach </span><strong className="font-semibold">{names(match.youTeach)}</strong></span>
+      <span className="truncate"><span className="text-(--text-muted)">{first} teaches </span><strong className="font-semibold text-(--primary-text)">{names(match.youLearn)}</strong></span>
+    </p>
+  );
+}
+
+/** Phones: one short card. The person and score on top, the swap and the button underneath. */
+function CompactMatch({ match, onRequest, full }: { match: SwapMatch; onRequest: () => void; full?: boolean }) {
+  return (
+    <div className="grid gap-2.5 sm:hidden">
+      <div className="flex items-center gap-2.5">
+        <PersonAvatar person={match.person} size="sm" />
+        <span className="grid min-w-0 flex-1">
+          <Link className="truncate text-[14.5px] font-bold" href={`/people/${match.person.username}`}>{match.person.name}</Link>
+          <span className="text-[12px] text-(--text-muted)">{full ? "Full match · " : ""}Trust {Math.round(match.person.trust)}</span>
+        </span>
+        <Score match={match} size="sm" />
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="min-w-0 flex-1"><SidesLine match={match} /></span>
+        {match.pairStatus !== "none" ? <Chip tone="success">{PAIR_LABELS[match.pairStatus]}</Chip> : <Button className="h-8 shrink-0 px-3 text-[12.5px]" onClick={onRequest} size="sm" type="button"><ArrowLeftRight size={13} /> Request</Button>}
+      </div>
+    </div>
+  );
+}
+
 /** A full match: you each teach what the other wants. */
 export function FullMatchCard({ match, onRequest }: { match: SwapMatch; onRequest: () => void }) {
   return (
-    <article className="rounded-2xl border border-(--line) border-t-4 border-t-(--primary-solid) bg-(--surface) p-5 shadow-(--shadow-sm)">
-      <div className="flex items-center gap-3">
+    <article className="rounded-2xl border border-(--line) border-t-4 border-t-(--primary-solid) bg-(--surface) p-3.5 shadow-(--shadow-sm) sm:p-5">
+      <CompactMatch full match={match} onRequest={onRequest} />
+      <div className="flex items-center gap-3 max-sm:hidden">
         <PersonAvatar person={match.person} />
         <span className="grid min-w-0 flex-1">
           <Link className="truncate font-heading text-[17px] font-extrabold hover:text-(--primary-text)" href={`/people/${match.person.username}`}>{match.person.name}</Link>
@@ -80,11 +112,11 @@ export function FullMatchCard({ match, onRequest }: { match: SwapMatch; onReques
         </span>
         <Chip tone="success">Full match</Chip>
       </div>
-      <div className="mt-4 grid grid-cols-2 divide-x divide-(--primary-soft-line) rounded-xl bg-(--primary-soft) p-3">
+      <div className="mt-4 grid grid-cols-2 divide-x divide-(--primary-soft-line) rounded-xl bg-(--primary-soft) p-3 max-sm:hidden">
         <p className="pr-3"><span className="block text-[12px] text-(--text-muted)">You teach</span><strong className="text-[14px]">{names(match.youTeach)}</strong></p>
         <p className="pl-3"><span className="block text-[12px] text-(--text-muted)">You learn</span><strong className="text-[14px] text-(--primary-text)">{names(match.youLearn)}</strong></p>
       </div>
-      <div className="mt-4 flex items-center justify-between gap-3">
+      <div className="mt-4 flex items-center justify-between gap-3 max-sm:hidden">
         <Score match={match} size="lg" />
         <NextStep match={match} onRequest={onRequest} />
       </div>
@@ -96,17 +128,18 @@ export function FullMatchCard({ match, onRequest }: { match: SwapMatch; onReques
 export function PartialMatchRow({ match, onRequest }: { match: SwapMatch; onRequest: () => void }) {
   const first = match.person.name.split(" ")[0];
   return (
-    <li className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-4">
-      <span className="flex min-w-0 items-center gap-3">
+    <li className="p-3.5 sm:grid sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:p-4">
+      <CompactMatch match={match} onRequest={onRequest} />
+      <span className="flex min-w-0 items-center gap-3 max-sm:hidden">
         <PersonAvatar person={match.person} size="sm" />
         <span className="grid min-w-0">
           <Link className="truncate font-semibold hover:text-(--primary-text)" href={`/people/${match.person.username}`}>{match.person.name}</Link>
           <span className="text-[12.5px] text-(--text-muted)">Trust {Math.round(match.person.trust)}</span>
         </span>
       </span>
-      <p><span className="block text-[12px] text-(--text-muted)">You teach {first}</span><strong className="text-[14px]">{names(match.youTeach)}</strong></p>
-      <p><span className="block text-[12px] text-(--text-muted)">{first} teaches you</span><strong className="text-[14px]">{names(match.youLearn)}</strong></p>
-      <span className="flex items-center justify-between gap-3 sm:justify-end">
+      <p className="max-sm:hidden"><span className="block text-[12px] text-(--text-muted)">You teach {first}</span><strong className="text-[14px]">{names(match.youTeach)}</strong></p>
+      <p className="max-sm:hidden"><span className="block text-[12px] text-(--text-muted)">{first} teaches you</span><strong className="text-[14px]">{names(match.youLearn)}</strong></p>
+      <span className="flex items-center justify-between gap-3 max-sm:hidden sm:justify-end">
         <Score match={match} size="md" />
         <NextStep match={match} onRequest={onRequest} />
       </span>

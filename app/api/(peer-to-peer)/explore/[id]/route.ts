@@ -7,6 +7,7 @@ import { skillNameMap } from "@/modules/peer-to-peer/server/skills";
 import type { SkillName } from "@/modules/peer-to-peer/lib/skills";
 import type { ListingDetail, ProfilePost } from "@/modules/peer-to-peer/lib/swaps";
 import { requireUser } from "@/shared/auth/user-auth";
+import { chatForPair } from "@/modules/peer-to-peer/server/swap-tracks";
 
 const NOT_FOUND = { error: "This post isn't available any more." };
 const MORE_POSTS = 4;
@@ -66,10 +67,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
         .or(`and(sender_id.eq.${user.id},receiver_id.eq.${row.user_id}),and(sender_id.eq.${row.user_id},receiver_id.eq.${user.id})`)
         .limit(1)
         .maybeSingle();
-      if (swap) {
-        const { data: chat } = await service.from("chat_conversations").select("id").eq("swap_request_id", swap.id).maybeSingle();
-        conversationId = chat?.id ?? null;
-      }
+      if (swap) conversationId = (await chatForPair(service, user.id, row.user_id))?.id ?? null;
     }
 
     const detail: ListingDetail = {

@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatForRecipient, mailMembers, type MemberMail } from "@/shared/email/member-mail";
 import { appUrl } from "@/shared/email/send-email";
+import { chatForPair } from "./swap-tracks";
 
 /**
  * Email for the swap and session moments that matter: a new request, an accepted swap,
@@ -36,17 +37,16 @@ export async function loadMeetings(service: Service, ids: string[]): Promise<Mee
   const { data: meetings } = await service.from("swap_meetings").select("id, swap_request_id, proposed_by, teacher_id, topic, starts_at, minutes, note").in("id", ids);
   const swapIds = [...new Set((meetings ?? []).map((row) => row.swap_request_id as string))];
   if (!swapIds.length) return [];
-  const [{ data: swaps }, { data: chats }] = await Promise.all([
-    service.from("swap_requests").select("id, sender_id, receiver_id").in("id", swapIds),
-    service.from("chat_conversations").select("id, swap_request_id").in("swap_request_id", swapIds),
-  ]);
+  const { data: swaps } = await service.from("swap_requests").select("id, sender_id, receiver_id").in("id", swapIds);
+  // Every swap between two people shares their one chat.
+  const chats = new Map(await Promise.all((swaps ?? []).map(async (row) => [row.id as string, (await chatForPair(service, row.sender_id, row.receiver_id))?.id ?? null] as const)));
   const people = new Set((swaps ?? []).flatMap((row) => [row.sender_id as string, row.receiver_id as string]));
   const names = await namesFor(service, [...people]);
 
   return (meetings ?? []).flatMap((row) => {
     const swap = (swaps ?? []).find((item) => item.id === row.swap_request_id);
     if (!swap) return [];
-    const chat = (chats ?? []).find((item) => item.swap_request_id === row.swap_request_id);
+    const chat = chats.get(row.swap_request_id as string);
     return [{
       id: row.id as string,
       topic: row.topic as string,
@@ -57,7 +57,7 @@ export async function loadMeetings(service: Service, ids: string[]): Promise<Mee
       teacherId: row.teacher_id as string,
       people: [swap.sender_id as string, swap.receiver_id as string],
       names,
-      chatUrl: appUrl(chat ? `/messages?room=${chat.id}` : "/sessions"),
+      chatUrl: appUrl(chat ? `/messages?room=${chat}` : "/sessions"),
     }];
   });
 }

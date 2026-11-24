@@ -38,7 +38,7 @@ export interface OutgoingEmail {
 export async function sendEmail({ to, subject, html, text, from = "updates", replyTo }: OutgoingEmail) {
   const key = process.env.RESEND_API_KEY;
   if (!key) {
-    console.warn("RESEND_API_KEY is not set, so this email was not sent:", subject);
+    console.error("Email not sent: RESEND_API_KEY is not set in this environment (on Vercel: Settings → Environment Variables, then redeploy).", subject);
     return false;
   }
 
@@ -58,4 +58,14 @@ export async function sendEmail({ to, subject, html, text, from = "updates", rep
     console.error("Failed to send an email.", error);
     return false;
   }
+}
+
+/** What's set up for sending, without revealing any secret. For the admin email status check. */
+export function emailSetup() {
+  return {
+    resendKey: Boolean(process.env.RESEND_API_KEY),
+    cronSecret: Boolean(process.env.CRON_SECRET),
+    siteUrl: appUrl("/"),
+    senders: SENDERS,
+  };
 }

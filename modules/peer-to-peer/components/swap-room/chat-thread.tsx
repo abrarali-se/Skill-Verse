@@ -6,6 +6,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
+import { refreshData } from "@/lib/api-client";
+import type { SwapAction, SwapTrack } from "@/modules/peer-to-peer/lib/swaps";
+import { RequestModal } from "@/modules/peer-to-peer/components/swaps/request-modal";
+import { doneText, offerUndo, sendSwapAction } from "@/modules/peer-to-peer/components/swaps/swap-actions";
+import { SwapTracksBar } from "./thread/swap-tracks-bar";
 import { Modal } from "@/components/app-ui/modal";
 import { ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { errorMessage } from "@/lib/api-client";
@@ -63,7 +68,9 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   const muted = prefs.muted.includes(id);
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const room = useSwapRoom(id, summary.swapRequestId);
+  // Two people can run several skill swaps in one chat; the plan shows the one picked above it.
+  const [chosenSwap, setChosenSwap] = useState<string | null>(null);
+  const room = useSwapRoom(id, chosenSwap ?? summary.swapRequestId);
   const ai = useChatAi(id);
   const panel = useSidePanel(rootRef);
   const live = useChatLive({ conversationId: id, userId: user.id, onRead, onChanged });
@@ -71,6 +78,19 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   const actions = useMessageActions({ conversationId: id, userId: user.id, partnerId: person.id, live, onChanged });
   const aiChat = useAiInChat({ conversationId: id, userId: user.id, partnerFirstName: firstName, chatOpen: open, visibilityPref: prefs.aiVisibility, ai, live, actions });
   const search = useChatSearch(live.messages, (messageId) => void jumpTo(messageId));
+  // A swap change (paused, resumed, ended, restarted, another swap added) arrives as a chat notice.
+  // When one comes in, the plan, its swap tabs and the chat's open state catch up on both screens.
+  const lastNotice = [...(live.messages ?? [])].reverse().find((message) => message.type === "system")?.id;
+  const seenNotice = useRef(lastNotice);
+  useEffect(() => {
+    if (!lastNotice || lastNotice === seenNotice.current) return;
+    seenNotice.current = lastNotice;
+    void room.reload();
+    void refreshData();
+    // Only when a new notice arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastNotice]);
+
   // Private @ai questions and answers aren't chat messages, so they bring the chat down themselves.
   const privateAiCount = ai.inline.length;
   useEffect(() => {
@@ -91,6 +111,8 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   const [report, setReport] = useState<{ message: LocalMessage | null } | null>(null);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [scheduling, setScheduling] = useState(false);
+  const [addingSwap, setAddingSwap] = useState(false);
+  const [swapBusy, setSwapBusy] = useState<string | null>(null);
   const [wallpaperOpen, setWallpaperOpen] = useState(false);
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
 
@@ -103,7 +125,40 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   const needsReply = meetings.find((meeting) => meeting.status === "proposed" && !meeting.proposedByMe) ?? null;
   const panelView = hasSwap && panel.isOpen ? panel.view : null;
   const avatar = <PersonAvatar person={person} size="sm" />;
-  const info: RoomInfo = { conversationId: id, partnerName: person.name, youTeach: summary.youTeach, youLearn: summary.youLearn, open };
+  const tracks = room.room?.tracks ?? [];
+  const currentSwapId = chosenSwap ?? summary.swapRequestId;
+  const track = tracks.find((item) => item.id === currentSwapId) ?? null;
+  const trackRunning = !track || track.state === "active" || track.state === "paused";
+  const info: RoomInfo = { conversationId: id, partnerName: person.name, youTeach: track?.youTeach ?? summary.youTeach, youLearn: track?.youLearn ?? summary.youLearn, open: open && trackRunning, paused: track?.state === "paused" };
+
+  /** Pauses, resumes, ends, undoes or restarts a swap with this person, then refreshes the chat. */
+  async function swapAction(target: SwapTrack, action: SwapAction, reason?: string) {
+    setSwapBusy(target.id);
+    try {
+      await sendSwapAction(target.id, action, reason);
+      if (action === "cancel" && target.state !== "pending") offerUndo(target.id, firstName, () => void room.reload());
+      else toast.success(doneText(action, firstName, false));
+      await room.reload();
+      void refreshData();
+      onChanged?.();
+    } catch (actionError) {
+      toast.error(actionError instanceof Error ? actionError.message : "That didn't work. Please try again.");
+    } finally {
+      setSwapBusy(null);
+    }
+  }
+
+  function askEndSwap() {
+    if (!track) return;
+    setConfirm({
+      title: `End your ${track.youTeach} ⇄ ${track.youLearn} swap?`,
+      description: `${firstName} will be told and upcoming sessions in it are cancelled. You can undo for a few seconds, or ask to restart within 7 days. To take a break instead, pause it.`,
+      confirmLabel: "End swap",
+      danger: true,
+      reason: "optional",
+      onConfirm: (reason) => void swapAction(track, "cancel", reason || undefined),
+    });
+  }
   const wallpaperClass = (CHAT_WALLPAPERS.find((item) => item.id === prefs.wallpaper) ?? CHAT_WALLPAPERS[0]).className;
   const viewerImages: ViewerImage[] = (messages ?? []).filter((item) => item.type === "image" && item.mediaUrl && !item.deleted && !item.pending).map((item) => ({ id: item.id, url: item.mediaUrl!, caption: item.content, createdAt: item.createdAt, by: item.mine ? "You" : person.name }));
 
@@ -235,6 +290,10 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
             onMute: toggleMute,
             onWallpaper: () => setWallpaperOpen(true),
             onAiSettings: () => setAiSettingsOpen(true),
+            onAddSwap: open ? () => setAddingSwap(true) : undefined,
+            onPause: open && track?.state === "active" ? () => void swapAction(track, "pause") : undefined,
+            onResume: open && track?.state === "paused" && track.byYou ? () => void swapAction(track, "resume") : undefined,
+            onEndSwap: open && trackRunning && track ? askEndSwap : undefined,
           }}
           muted={muted}
           onBack={onBack}
@@ -259,6 +318,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
           />
         )}
         {hasSwap && <FocusGoalsBar canEdit={open} goals={goals} onDone={(goalId) => void room.toggleGoal(goalId, true)} partnerFirstName={firstName} />}
+        <SwapTracksBar busy={swapBusy} onAction={(target, action) => void swapAction(target, action)} partnerFirstName={firstName} tracks={tracks} />
         <SessionNotice needsReply={needsReply} next={nextMeeting} onOpen={() => panel.openTab("Sessions")} partnerFirstName={firstName} />
 
         <div className="relative min-h-0 flex-1">
@@ -335,7 +395,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
           panel.view === "ai" ? (
             <AiPanel ai={ai} inDrawer={inDrawer} onClose={() => panel.toggle(false)} onShared={aiChat.postShared} open={open} partnerName={person.name} />
           ) : (
-            <RoomPanel api={room} id={inDrawer ? "room-drawer" : "room-panel"} info={info} mediaKey={live.mediaKey} onSchedule={() => setScheduling(true)} onShowInChat={(messageId) => void jumpTo(messageId)} onTab={panel.setTab} pinned={live.pinned} savedKey={savedKey} tab={panel.tab} />
+            <RoomPanel api={room} currentSwap={currentSwapId} id={inDrawer ? "room-drawer" : "room-panel"} info={info} onPickSwap={setChosenSwap} mediaKey={live.mediaKey} onSchedule={() => setScheduling(true)} onShowInChat={(messageId) => void jumpTo(messageId)} onTab={panel.setTab} pinned={live.pinned} savedKey={savedKey} tab={panel.tab} />
           )
         }
       </SidePanelFrame>
@@ -365,6 +425,14 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
       <MessageInfoModal message={infoFor} onClose={() => setInfoFor(null)} />
       <DeleteMessagesModal forEveryone={Boolean(deleting && canDeleteForEveryone(deleting))} items={deleting} onClose={() => setDeleting(null)} onDelete={deleteMessages} partnerFirstName={firstName} />
       <ConfirmDialog onClose={() => setConfirm(null)} request={confirm} />
+      <RequestModal
+        onClose={() => setAddingSwap(false)}
+        onSent={() => {
+          setAddingSwap(false);
+          void room.reload();
+        }}
+        target={addingSwap ? { personId: person.id, personName: person.name } : null}
+      />
       <ImageViewer images={viewerImages} onClose={() => setViewerId(null)} onShowInChat={(messageId) => void jumpTo(messageId)} startId={viewerId} />
 
       <AiVisibilityDialog

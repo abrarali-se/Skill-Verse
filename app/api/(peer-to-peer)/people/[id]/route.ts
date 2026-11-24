@@ -6,6 +6,7 @@ import { excludedPeople, isBlockedBetween, loadPeople, pairStatuses, personSkill
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PersonProfile, ProfilePost, ProfileReview } from "@/modules/peer-to-peer/lib/swaps";
 import { requireUser } from "@/shared/auth/user-auth";
+import { chatForPair } from "@/modules/peer-to-peer/server/swap-tracks";
 import { looksLikeId, normalizeUsername, USERNAME_PATTERN } from "@/shared/account/username";
 import { readLinks, readPortfolio } from "@/shared/account/portfolio";
 
@@ -54,7 +55,8 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       : { data: [] as { id: string; display_name: string | null; full_name: string | null; avatar_url: string | null }[] };
 
     const shared = (swaps ?? []).find((swap) => [swap.sender_id, swap.receiver_id].includes(user.id));
-    const { data: chat } = shared ? await service.from("chat_conversations").select("id").eq("swap_request_id", shared.id).maybeSingle() : { data: null };
+    // Every swap between two people shares their one chat.
+    const chat = shared ? await chatForPair(service, user.id, id) : null;
 
     const sorted = [...listings].sort((a, b) => b.created_at.localeCompare(a.created_at));
     const posts: ProfilePost[] = sorted.map((row) => ({
