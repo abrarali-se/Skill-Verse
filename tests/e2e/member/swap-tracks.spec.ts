@@ -102,9 +102,16 @@ test.describe("two skill swaps with the same person, pause, undo and restart", (
       expect((await callApi<ConversationSummary[]>(request, "GET", "/api/chat")).find((row) => row.id === chat.id)?.state).toBe("open");
       expect((await callApi<SwapRoomData>(request, "GET", `${room}?swap=${two.id}`)).goals.some((goal) => goal.title.includes(tag))).toBe(true);
 
-      // 6. The chat shows the restarted swap's plan, and the ended one can be asked back.
+      // 6. The member ended swap one, so only the partner is offered to ask for it back.
+      await openAndSettle(partner.page, `/messages?room=${chat.id}`);
+      await expect(partner.page.getByText(/You can ask to bring it back/).first()).toBeVisible({ timeout: 15_000 });
       await openAndSettle(page, `/messages?room=${chat.id}`);
-      await expect(page.getByText(/You can bring it back within 7 days/).first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText(/You can ask to bring it back/)).toHaveCount(0);
+
+      // 7. While a swap with the same skills is open again, the old ended one can't come back.
+      const again = await callApi<{ id: string }>(request, "POST", "/api/swaps", { receiverId: partnerId, teachSkillId: teach, learnSkillId: learnOne });
+      cleanUps.push(() => callApi(request, "PATCH", `/api/swaps/${again.id}`, { action: "cancel" }).catch(() => undefined));
+      expect((await partner.api.patch(`/api/swaps/${one.id}`, { data: { action: "restart" } })).status()).toBe(409);
 
       await watch.assertHealthy();
     } finally {

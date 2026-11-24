@@ -177,10 +177,32 @@
 - Decline
 - Ignore
 - Withdraw
-- Cancel swap with a reason
+- End swap with a reason
 - Received, sent, active and history tabs
 - Table view (cards on phones)
 - Notifications for every change
+
+## Multi-skill swaps, pause and restart
+
+- Up to 3 skill swaps with the same person
+- Each swap has its own goals, sessions and review
+- One shared chat for all swaps with a person
+- Swap tabs in the plan panel
+- All running swaps shown in the chat header
+- Add another skill swap (profile, post page, chat menu)
+- Accept or decline a new skill swap from the chat
+- Same skill pair can't be open twice
+- Pause a swap (sessions on hold, chat stays open)
+- Resume (only the person who paused)
+- Ask to resume (the other person)
+- Undo after ending a swap (a few seconds, only the person who ended it)
+- Ask to restart within 7 days (in the chat for the other person, in History for both)
+- Restart brings back the plan and past sessions
+- Decline a restart
+- No restart while the same skills are running again
+- No restart after an admin ended the swap
+- Blocking stops all swap actions except ending
+- Chat notices and notifications for every change
 
 ## Chat
 
@@ -410,8 +432,8 @@
 - Resized photos (AVIF/WebP)
 - Small, clearly named files
 - Lint rules keeping modules apart
-- 130 unit tests (Vitest)
-- 119 browser tests (Playwright)
+- 137 unit tests (Vitest)
+- 120 browser tests (Playwright)
 
 ---
 

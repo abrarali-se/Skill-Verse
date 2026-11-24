@@ -2,10 +2,11 @@ import { after, NextResponse } from "next/server";
 import * as z from "zod";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { UNDO_CANCEL_MS, type SwapStatus } from "@/modules/peer-to-peer/lib/swaps";
+import type { SwapStatus } from "@/modules/peer-to-peer/lib/swaps";
 import { mailSwapAccepted } from "@/modules/peer-to-peer/server/swap-mail";
 import { skillNames } from "@/modules/peer-to-peer/server/swap-requests";
-import { chatForPair, pairSwaps, postPairNotice, reanchorChat, restartState, TRACK_COLUMNS, type TrackRow } from "@/modules/peer-to-peer/server/swap-tracks";
+import { chatForPair, openSkillKeys, pairSwaps, postPairNotice, reanchorChat, restartState, TRACK_COLUMNS, type TrackRow } from "@/modules/peer-to-peer/server/swap-tracks";
+import { isBlockedBetween } from "@/modules/peer-to-peer/server/matching";
 import { requireUser } from "@/shared/auth/user-auth";
 import { notify, type NotificationType } from "@/shared/notifications/notify";
 
@@ -66,7 +67,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const isReceiver = swap.receiver_id === user.id;
   const otherId = isReceiver ? swap.sender_id : swap.receiver_id;
   const now = new Date().toISOString();
-  const restart = restartState(swap, user.id);
+  const pairRows = await pairSwaps(service, swap.sender_id, swap.receiver_id);
+  const restart = restartState(swap, user.id, Date.now(), openSkillKeys(pairRows.filter((row) => row.id !== swap.id)));
+
+  // Blocking shuts the swap down: either person can still end or decline it, nothing else.
+  if (!["cancel", "reject", "ignore"].includes(action) && (await isBlockedBetween(service, user.id, otherId))) {
+    return NextResponse.json({ error: "One of you blocked the other, so this swap can't continue." }, { status: 403 });
+  }
 
   const [{ data: actor }, names] = await Promise.all([
     service.from("profiles").select("display_name, full_name").eq("id", user.id).maybeSingle(),
@@ -129,7 +136,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       break;
 
     case "undo-cancel":
-      if (swap.status !== "cancelled" || swap.cancelled_by !== user.id || !swap.cancelled_at || !swap.responded_at || Date.now() - Date.parse(swap.cancelled_at) > UNDO_CANCEL_MS) {
+      if (!restart.canUndo) {
         return NextResponse.json({ error: "It's too late to undo. Ask to restart the swap instead." }, { status: 409 });
       }
       result = await update(service, swap, { status: "accepted", cancel_reason: null, cancelled_by: null, cancelled_at: null });
@@ -139,7 +146,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
     case "restart":
       if (restart.restart === "asked-by-you") return NextResponse.json({ success: true });
-      if (restart.restart !== "can-ask") return NextResponse.json({ error: "This swap can't be restarted any more. Send a new request instead." }, { status: 409 });
+      if (restart.restart !== "can-ask") return NextResponse.json({ error: "This swap can't be restarted: it's too late, or the same skills are already running again." }, { status: 409 });
       result = await update(service, swap, { restart_requested_by: user.id, restart_requested_at: now });
       notice = `${first} asked to restart the ${label} swap.`;
       message = { type: "swap_restart", title: "Restart request", body: `${name} wants to restart your ${label} swap, with its plan and sessions.`, link: "/messages" };

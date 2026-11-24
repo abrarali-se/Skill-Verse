@@ -78,11 +78,27 @@ export async function postPairNotice(service: Service, a: string, b: string, sen
   if (data) await service.from("chat_conversations").update({ last_message_at: data.created_at }).eq("id", chat.id);
 }
 
-/** Whether this cancelled swap can be undone, or restarted, and who asked. */
-export function restartState(row: TrackRow, userId: string, now = Date.now()): { canUndo: boolean; restart: RestartState } {
-  // Only swaps that were running, and ended by one of the two people (not by an admin), come back.
+/** The same two people and the same skills, whichever of them sent the request. */
+export function skillKey(row: Pick<TrackRow, "sender_id" | "receiver_id" | "sender_teach_skill_id" | "sender_learn_skill_id">) {
+  const senderFirst = row.sender_id < row.receiver_id;
+  const [first, second] = senderFirst ? [row.sender_id, row.receiver_id] : [row.receiver_id, row.sender_id];
+  const firstTeaches = senderFirst ? row.sender_teach_skill_id : row.sender_learn_skill_id;
+  const firstLearns = senderFirst ? row.sender_learn_skill_id : row.sender_teach_skill_id;
+  return `${first}|${second}|${firstTeaches}|${firstLearns}`;
+}
+
+/** Skill pairs that already have a request or swap open, so an ended copy of them can't come back. */
+export function openSkillKeys(rows: TrackRow[]) {
+  return new Set(rows.filter((row) => row.status === "pending" || row.status === "accepted" || row.status === "ignored").map(skillKey));
+}
+
+/**
+ * Whether this ended swap can be undone, or restarted, and who asked.
+ * Not when an admin ended it, when it never started, or when the same skills are running again.
+ */
+export function restartState(row: TrackRow, userId: string, now = Date.now(), openKeys?: Set<string>): { canUndo: boolean; restart: RestartState } {
   const endedByThem = row.cancelled_by === row.sender_id || row.cancelled_by === row.receiver_id;
-  if (row.status !== "cancelled" || !row.cancelled_at || !row.responded_at || !endedByThem) return { canUndo: false, restart: "none" };
+  if (row.status !== "cancelled" || !row.cancelled_at || !row.responded_at || !endedByThem || openKeys?.has(skillKey(row))) return { canUndo: false, restart: "none" };
   const since = now - Date.parse(row.cancelled_at);
   const canUndo = row.cancelled_by === userId && since <= UNDO_CANCEL_MS;
   if (since > RESTART_WINDOW_MS) return { canUndo, restart: "none" };
@@ -94,12 +110,20 @@ export function restartState(row: TrackRow, userId: string, now = Date.now()): {
 export async function loadTracks(service: Service, userId: string, otherId: string, rows?: TrackRow[]): Promise<SwapTrack[]> {
   const swaps = rows ?? (await pairSwaps(service, userId, otherId));
   const now = Date.now();
-  const shown = swaps.filter((row) => row.status === "accepted" || row.status === "pending" || (row.status === "ignored" && row.sender_id === userId) || restartState(row, userId, now).restart !== "none");
+  const openKeys = openSkillKeys(swaps);
+  // Only the newest ended swap for each skill pair is offered back.
+  const seenEnded = new Set<string>();
+  const shown = swaps.filter((row) => {
+    if (row.status === "accepted" || row.status === "pending" || (row.status === "ignored" && row.sender_id === userId)) return true;
+    if (restartState(row, userId, now, openKeys).restart === "none" || seenEnded.has(skillKey(row))) return false;
+    seenEnded.add(skillKey(row));
+    return true;
+  });
   const names = await skillNames(service, shown.flatMap((row) => [row.sender_teach_skill_id, row.sender_learn_skill_id]));
 
   return shown.map((row) => {
     const sent = row.sender_id === userId;
-    const { canUndo, restart } = restartState(row, userId, now);
+    const { canUndo, restart } = restartState(row, userId, now, openKeys);
     const state: SwapTrack["state"] = row.status === "accepted" ? (row.paused_at ? "paused" : "active") : row.status === "cancelled" ? "ended" : "pending";
     return {
       id: row.id,
@@ -107,6 +131,7 @@ export async function loadTracks(service: Service, userId: string, otherId: stri
       youLearn: names.get(sent ? row.sender_learn_skill_id : row.sender_teach_skill_id) ?? "Unknown skill",
       state,
       byYou: state === "paused" ? row.paused_by === userId : sent,
+      endedByYou: row.cancelled_by === userId,
       resumeAsked: Boolean(row.resume_requested_at),
       restart,
       canUndo,

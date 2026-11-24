@@ -129,6 +129,8 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   const currentSwapId = chosenSwap ?? summary.swapRequestId;
   const track = tracks.find((item) => item.id === currentSwapId) ?? null;
   const trackRunning = !track || track.state === "active" || track.state === "paused";
+  const runningTracks = tracks.filter((item) => item.state === "active" || item.state === "paused");
+  const swapsLine = runningTracks.length > 1 ? `${runningTracks.length} swaps: ${runningTracks.map((item) => `${item.youTeach} ⇄ ${item.youLearn}${item.state === "paused" ? " (paused)" : ""}`).join(" · ")}` : null;
   const info: RoomInfo = { conversationId: id, partnerName: person.name, youTeach: track?.youTeach ?? summary.youTeach, youLearn: track?.youLearn ?? summary.youLearn, open: open && trackRunning, paused: track?.state === "paused" };
 
   /** Pauses, resumes, ends, undoes or restarts a swap with this person, then refreshes the chat. */
@@ -302,6 +304,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
           planPercent={planProgress(goals).percent}
           sessionNeedsReply={Boolean(needsReply)}
           summary={summary}
+          swapsLine={swapsLine}
           typing={live.typing}
         />
 
@@ -318,7 +321,8 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
           />
         )}
         {hasSwap && <FocusGoalsBar canEdit={open} goals={goals} onDone={(goalId) => void room.toggleGoal(goalId, true)} partnerFirstName={firstName} />}
-        <SwapTracksBar busy={swapBusy} onAction={(target, action) => void swapAction(target, action)} partnerFirstName={firstName} tracks={tracks} />
+        {/* Blocked or paused by an admin: no swap actions. */}
+        {(open || summary.state === "ended") && <SwapTracksBar busy={swapBusy} onAction={(target, action) => void swapAction(target, action)} partnerFirstName={firstName} tracks={tracks} />}
         <SessionNotice needsReply={needsReply} next={nextMeeting} onOpen={() => panel.openTab("Sessions")} partnerFirstName={firstName} />
 
         <div className="relative min-h-0 flex-1">

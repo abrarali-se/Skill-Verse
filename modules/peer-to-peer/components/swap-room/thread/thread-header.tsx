@@ -23,15 +23,19 @@ interface ThreadHeaderProps {
   onBack: () => void;
   onTogglePanel: (view: "room" | "ai") => void;
   menu: HeaderMenuActions;
+  /** Set when there's more than one skill swap with this person, like "2 swaps: Python ⇄ Android · React ⇄ Figma". */
+  swapsLine?: string | null;
 }
 
 /** The chat's top bar: who you're talking to, and the call, AI, plan and menu buttons. */
-export function ThreadHeader({ summary, avatar, typing, muted, hidden, panelView, planPercent, sessionNeedsReply, onBack, onTogglePanel, menu }: ThreadHeaderProps) {
+export function ThreadHeader({ summary, avatar, typing, muted, hidden, panelView, planPercent, sessionNeedsReply, onBack, onTogglePanel, menu, swapsLine }: ThreadHeaderProps) {
   const { id, person } = summary;
   const open = summary.state === "open";
   const hasSwap = Boolean(summary.swapRequestId);
   const status = typing ? (
     <span className="font-medium text-(--primary-text)">typing…</span>
+  ) : swapsLine ? (
+    `${person.online ? "Online · " : ""}${swapsLine}`
   ) : summary.youTeach && summary.youLearn ? (
     `${person.online ? "Online · " : ""}${summary.youTeach} ⇄ ${summary.youLearn}`
   ) : person.online ? (
