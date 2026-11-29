@@ -53,15 +53,15 @@ function ProfileForm({ onDone, onCancel }: FormProps) {
       {error && <AuthAlert message={error} tone="error" />}
 
       <div className="grid gap-1.5">
-        <Label className="text-[13.5px] font-semibold" htmlFor="account-name">Display name</Label>
+        <Label className="text-sm font-semibold" htmlFor="account-name">Display name</Label>
         <Input id="account-name" maxLength={60} minLength={2} onChange={(event) => setName(event.target.value)} required value={name} />
       </div>
       <div className="grid gap-1.5">
-        <Label className="text-[13.5px] font-semibold" htmlFor="account-username">Username</Label>
+        <Label className="text-sm font-semibold" htmlFor="account-username">Username</Label>
         <Input id="account-username" maxLength={30} minLength={3} onChange={(event) => setUsername(event.target.value)} pattern="[A-Za-z0-9._]+" required value={username} />
       </div>
       <div className="grid gap-1.5">
-        <Label className="text-[13.5px] font-semibold" htmlFor="account-bio">Bio</Label>
+        <Label className="text-sm font-semibold" htmlFor="account-bio">Bio</Label>
         <textarea
           className="w-full resize-y rounded-lg border border-(--line-strong) bg-(--surface) px-3 py-2.5 text-sm transition duration-150 outline-none focus-visible:border-(--primary-solid) focus-visible:ring-4 focus-visible:ring-(--glow)"
           id="account-bio"
@@ -124,7 +124,7 @@ function OptionRow({ icon: Icon, title, text, onClick, disabled }: { icon: Lucid
           <Icon size={17} />
         </span>
         <span className="grid min-w-0 flex-1">
-          <strong className="text-sm font-bold">{title}</strong>
+          <strong className="text-sm font-semibold">{title}</strong>
           <small className="text-[13px] text-(--text-muted)">{text}</small>
         </span>
         <ChevronRight className="shrink-0 text-(--text-subtle) transition-transform duration-200 group-hover:translate-x-0.5" size={16} />
@@ -178,7 +178,7 @@ export function AccountView() {
                 <Camera size={14} />
               </button>
             </div>
-            <h2 className="mt-4 font-heading text-lg font-extrabold wrap-anywhere">{admin.name}</h2>
+            <h2 className="mt-4 font-heading text-lg font-semibold wrap-anywhere">{admin.name}</h2>
             <p className="mt-0.5 text-sm wrap-anywhere text-(--text-muted)">{admin.email}</p>
             {admin.username && <p className="mt-0.5 text-[13px] text-(--text-subtle)">@{admin.username}</p>}
             <div className="mt-3">
@@ -210,8 +210,8 @@ export function AccountView() {
                 <ShieldCheck size={17} />
               </span>
               <div className="min-w-0">
-                <h2 className="text-sm font-bold">Your access: {ACCESS_LABELS[admin.access]}</h2>
-                <p className="mt-0.5 text-[13.5px] text-(--text-muted)">
+                <h2 className="text-sm font-semibold">Your access: {ACCESS_LABELS[admin.access]}</h2>
+                <p className="mt-0.5 text-sm text-(--text-muted)">
                   {admin.access === "root" ? "Can do everything, including managing other administrators." : ACCESS_DESCRIPTIONS[admin.access]}
                 </p>
               </div>

@@ -19,7 +19,7 @@ function SignupsChart({ days }: { days: Overview["signups"] }) {
 
   return (
     <div className="p-5">
-      <p className="h-5 text-[13.5px] text-(--text-muted)" aria-live="polite">
+      <p className="h-5 text-sm text-(--text-muted)" aria-live="polite">
         {shown ? (
           <>
             <strong className="font-semibold text-(--text)">{shown.count}</strong> on {shown.label}
@@ -106,14 +106,14 @@ export function OverviewView() {
       {totals && data && (
         <div className="grid gap-4">
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
-            <StatCard icon={Users} label="Total users" note={`${totals.newThisWeek} new this week · ${totals.users - totals.verified} unverified`} value={totals.users} />
-            <StatCard icon={Activity} label="Active this week" note="Signed in during the last 7 days" value={totals.activeThisWeek} />
-            <StatCard icon={UserX} label="Suspended" note="Can't sign in right now" tone={totals.suspended > 0 ? "danger" : undefined} value={totals.suspended} />
-            <StatCard icon={BookOpenCheck} label="Skill listings" note="Live offers and requests" value={totals.offers} />
-            <StatCard icon={ArrowLeftRight} label="Active swaps" note="Accepted, in progress" value={totals.sessions} />
-            <StatCard icon={CalendarClock} label="Sessions coming up" note="Confirmed, not yet held" value={totals.upcomingSessions} />
-            <StatCard icon={Flag} label="Open reports" note="Waiting for review" tone={totals.reports > 0 ? "danger" : undefined} value={totals.reports} />
-            <StatCard icon={Inbox} label="Open help requests" note="Waiting for an answer" tone={totals.requests > 0 ? "danger" : undefined} value={totals.requests} />
+            <StatCard icon={Users} href="/admin/users" label="Total users" note={`${totals.newThisWeek} new this week · ${totals.users - totals.verified} unverified`} value={totals.users} />
+            <StatCard icon={Activity} href="/admin/users/activity" label="Active this week" note="Signed in during the last 7 days" value={totals.activeThisWeek} />
+            <StatCard icon={UserX} href="/admin/users" label="Suspended" note="Can't sign in right now" tone={totals.suspended > 0 ? "danger" : undefined} value={totals.suspended} />
+            <StatCard icon={BookOpenCheck} href="/admin/peer/listings" label="Skill listings" note="Live offers and requests" value={totals.offers} />
+            <StatCard icon={ArrowLeftRight} href="/admin/peer/swaps" label="Active swaps" note="Accepted, in progress" value={totals.sessions} />
+            <StatCard icon={CalendarClock} href="/admin/peer/sessions" label="Sessions coming up" note="Confirmed, not yet held" value={totals.upcomingSessions} />
+            <StatCard icon={Flag} href="/admin/safety/reports" label="Open reports" note="Waiting for review" tone={totals.reports > 0 ? "danger" : undefined} value={totals.reports} />
+            <StatCard icon={Inbox} href="/admin/users/requests" label="Open help requests" note="Waiting for an answer" tone={totals.requests > 0 ? "danger" : undefined} value={totals.requests} />
           </div>
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -142,7 +142,7 @@ export function OverviewView() {
                 key={link.href}
               >
                 <span className="min-w-0">
-                  <strong className="block text-sm font-bold">{link.label}</strong>
+                  <strong className="block text-sm font-semibold">{link.label}</strong>
                   <span className="mt-0.5 block text-[13px] text-(--text-muted)">{link.text}</span>
                 </span>
                 <ArrowRight className="shrink-0 text-(--text-subtle) transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-(--primary-text)" size={16} />

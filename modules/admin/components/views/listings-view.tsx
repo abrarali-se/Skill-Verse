@@ -92,22 +92,22 @@ export function ListingsView() {
                 <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--primary-soft) text-(--on-primary-soft)">{teaching ? <Sparkles size={16} /> : <GraduationCap size={16} />}</span>
                 <span className="grid min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
-                    <strong className="text-sm font-bold">{row.skillName}</strong>
+                    <strong className="text-sm font-semibold">{row.skillName}</strong>
                     <Badge tone={teaching ? "primary" : "info"}>{teaching ? "Offer" : "Request"}</Badge>
                     {row.moderationStatus === "removed" && <Badge tone="danger"><ShieldAlert size={12} /> Taken down</Badge>}
                     {row.archivedAt && <Badge>Archived by owner</Badge>}
                     {row.visibility === "hidden" && !row.archivedAt && <Badge><EyeOff size={12} /> Paused</Badge>}
                   </span>
-                  <small className="text-[12.5px] text-(--text-muted)">
+                  <small className="text-[13px] text-(--text-muted)">
                     <Link className="font-semibold hover:underline" href={`/admin/users/${row.owner.id}`}>{row.owner.name}</Link>
                     {" · "}{row.category} · {labelFor(SKILL_LEVELS, row.level)} · {formatDate(row.createdAt)}
                   </small>
                   {(row.exchange.length > 0 || row.openToAny) && (
-                    <small className="text-[12.5px] text-(--text-muted)">
+                    <small className="text-[13px] text-(--text-muted)">
                       {teaching ? "Wants to learn" : "Can teach back"}: <span className="font-semibold text-(--text)">{[...row.exchange, ...(row.openToAny ? ["open to anything"] : [])].join(", ")}</span>
                     </small>
                   )}
-                  {row.moderationReason && <small className="text-[12.5px] text-(--danger)">Reason: {row.moderationReason}</small>}
+                  {row.moderationReason && <small className="text-[13px] text-(--danger)">Reason: {row.moderationReason}</small>}
                 </span>
                 {canEdit && row.moderationStatus === "active" && !row.archivedAt && (
                   <Button onClick={() => ask(row, "remove")} size="sm" type="button" variant="outline"><ShieldAlert size={14} /> Take down</Button>

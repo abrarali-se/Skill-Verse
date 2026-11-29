@@ -97,21 +97,21 @@ export function ChatsAdminView() {
               <li className="flex flex-wrap items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-(--surface-2)" key={row.id}>
                 <span className="grid min-w-0 flex-1 gap-0.5">
                   <span className="flex flex-wrap items-center gap-2 text-sm">
-                    <Link className="font-bold hover:underline" href={`/admin/users/${row.people[0].id}`}>{row.people[0].name}</Link>
+                    <Link className="font-semibold hover:underline" href={`/admin/users/${row.people[0].id}`}>{row.people[0].name}</Link>
                     <ArrowLeftRight className="text-(--text-subtle)" size={13} />
-                    <Link className="font-bold hover:underline" href={`/admin/users/${row.people[1].id}`}>{row.people[1].name}</Link>
+                    <Link className="font-semibold hover:underline" href={`/admin/users/${row.people[1].id}`}>{row.people[1].name}</Link>
                     <Badge tone={badge.tone}>{row.state === "paused" ? <Lock size={11} /> : null}{badge.label}</Badge>
                     {row.openReports > 0 && (
                       <Link href="/admin/safety/reports"><Badge tone="danger"><Flag size={11} /> {row.openReports} open report{row.openReports === 1 ? "" : "s"}</Badge></Link>
                     )}
                   </span>
                   {row.teaches[0] && row.teaches[1] && (
-                    <small className="text-[12.5px] text-(--text-muted)">{row.people[0].name.split(" ")[0]} teaches {row.teaches[0]} · {row.people[1].name.split(" ")[0]} teaches {row.teaches[1]}</small>
+                    <small className="text-[13px] text-(--text-muted)">{row.people[0].name.split(" ")[0]} teaches {row.teaches[0]} · {row.people[1].name.split(" ")[0]} teaches {row.teaches[1]}</small>
                   )}
-                  <small className="text-[12.5px] text-(--text-subtle)">
+                  <small className="text-[13px] text-(--text-subtle)">
                     {row.messageCount} message{row.messageCount === 1 ? "" : "s"} · {row.lastMessageAt ? `last ${formatDateTime(row.lastMessageAt)}` : "no messages yet"} · opened {formatDateTime(row.createdAt)}
                   </small>
-                  {row.lockReason && <small className="text-[12.5px] text-(--danger)">Paused: {row.lockReason}</small>}
+                  {row.lockReason && <small className="text-[13px] text-(--danger)">Paused: {row.lockReason}</small>}
                 </span>
                 {canEdit && (
                   <Button onClick={() => ask(row)} size="sm" type="button" variant="outline">

@@ -53,12 +53,12 @@ export async function GET(request: Request) {
     skills: { name: string; category: string } | null;
   }[];
 
-  const { data: owners } = await service
-    .from("profiles")
-    .select("id, display_name, full_name, username")
-    .in("id", [...new Set(rows.map((row) => row.user_id))]);
+  // The owners and the skill names only need the rows, so they load together.
+  const [{ data: owners }, exchangeNames] = await Promise.all([
+    service.from("profiles").select("id, display_name, full_name, username").in("id", [...new Set(rows.map((row) => row.user_id))]),
+    skillNames(service, rows.flatMap((row) => row.exchange_skill_ids ?? [])),
+  ]);
   const ownerById = new Map((owners ?? []).map((owner) => [owner.id, owner]));
-  const exchangeNames = await skillNames(service, rows.flatMap((row) => row.exchange_skill_ids ?? []));
 
   return NextResponse.json(
     rows.map((row): AdminListing => {

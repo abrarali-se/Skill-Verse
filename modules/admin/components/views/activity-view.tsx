@@ -33,7 +33,7 @@ export function ActivityLogsView() {
       <PageHeader actions={<ExportMenu allRows={data} columns={ACTIVITY_COLUMNS} dataset="activity-logs" rows={rows} title="Activity logs" />} description="What users are doing across Skill-Verse." title="Activity logs" />
       <Card>
         <div className="grid gap-3 border-b border-(--line) p-4 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-end">
-          <label className="grid gap-1 text-[12.5px] font-semibold text-(--text-muted)">
+          <label className="grid gap-1 text-[13px] font-semibold text-(--text-muted)">
             Search
             <span className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--text-subtle)" size={15} />
