@@ -6,6 +6,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { Brand } from "@/components/shared/brand";
+
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./account-menu";
@@ -28,14 +30,13 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
   return (
     <div className="flex h-full flex-col bg-(--sidebar-bg) text-(--sidebar-text)">
       <Link aria-label="Dashboard" className="flex h-16 shrink-0 items-center gap-2.5 border-b border-(--sidebar-line) px-5" href="/dashboard" onClick={onNavigate}>
-        <span className="grid size-9 place-items-center rounded-xl bg-(--sidebar-active) text-(--sidebar-strong)"><BookOpen size={19} strokeWidth={2.25} /></span>
-        <span className="font-heading text-[18px] font-extrabold tracking-tight text-(--sidebar-strong)">SkillVerse</span>
+        <Brand light />
       </Link>
 
       <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 py-4">
         {NAV_SECTIONS.map((section) => (
           <div className="mb-5" key={section.title ?? "main"}>
-            {section.title && <p className="mb-1.5 px-3 text-[11.5px] font-bold tracking-wider text-(--sidebar-heading) uppercase">{section.title}</p>}
+            {section.title && <p className="mb-1.5 px-3 text-xs font-semibold tracking-wider text-(--sidebar-heading) uppercase">{section.title}</p>}
             <ul className="grid gap-0.5">
               {section.items.map(({ href, label, icon: Icon, soon }) => {
                 if (soon) {
@@ -63,7 +64,7 @@ function SidebarContent({ pathname, onNavigate }: { pathname: string; onNavigate
                       <Icon className="relative shrink-0" size={17} />
                       <span className="relative truncate">{label}</span>
                       {href === "/messages" && unreadTotal > 0 && (
-                        <span className="relative ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-(--sidebar-strong) px-1.5 text-[11px] font-bold text-(--sidebar-bg)">
+                        <span className="relative ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-(--sidebar-strong) px-1.5 text-[11px] font-semibold text-(--sidebar-bg)">
                           {unreadTotal > 99 ? "99+" : unreadTotal}<span className="sr-only"> unread messages</span>
                         </span>
                       )}
@@ -87,8 +88,8 @@ function SidebarRail({ pathname }: { pathname: string }) {
 
   return (
     <nav aria-label="Main" className="flex h-full flex-col items-center gap-1 bg-(--sidebar-bg) py-3 text-(--sidebar-text)">
-      <Link aria-label="Dashboard" className="mb-3 grid size-10 place-items-center rounded-xl bg-(--sidebar-active) text-(--sidebar-strong)" href="/dashboard">
-        <BookOpen size={19} strokeWidth={2.25} />
+      <Link aria-label="Dashboard" className="mb-3 grid size-10 place-items-center rounded-lg text-white" href="/dashboard">
+        <BookOpen className="h-7 w-7" strokeWidth={2.5} />
       </Link>
       {items.map(({ href, label, icon: Icon }) => (
         <Link
@@ -187,7 +188,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
               {!menuOpen && <MenuUnreadDot />}
             </Button>
-            <strong className="truncate pl-1 font-heading text-[17px] font-bold">{title}</strong>
+            <strong className="truncate pl-1 font-heading text-lg font-semibold">{title}</strong>
             <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
               <GlobalSearch />
               <NotificationBell />

@@ -65,7 +65,7 @@ export function VerifyLinkForm() {
       )}
 
       <div>
-        <p className="mb-2 text-[13.5px] font-semibold">Open your inbox</p>
+        <p className="mb-2 text-sm font-semibold">Open your inbox</p>
         <div className="grid grid-cols-3 gap-2">
           {INBOXES.map(({ label, href }) => (
             <Button asChild key={label} variant="outline">

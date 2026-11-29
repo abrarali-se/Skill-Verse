@@ -49,7 +49,7 @@ function TagInput({ tags, onChange }: { tags: string[]; onChange: (tags: string[
   return (
     <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border border-(--line-strong) bg-(--surface) px-2 py-1.5 focus-within:border-(--primary-solid) focus-within:ring-4 focus-within:ring-(--glow)">
       {tags.map((tag) => (
-        <span className="inline-flex items-center gap-1 rounded-md bg-(--primary-soft) py-0.5 pr-1 pl-2 text-[12.5px] font-semibold text-(--on-primary-soft)" key={tag}>
+        <span className="inline-flex items-center gap-1 rounded-md bg-(--primary-soft) py-0.5 pr-1 pl-2 text-[13px] font-semibold text-(--on-primary-soft)" key={tag}>
           {tag}
           <button aria-label={`Remove ${tag}`} className="rounded p-0.5 hover:bg-(--surface)" onClick={() => onChange(tags.filter((item) => item !== tag))} type="button"><X size={11} /></button>
         </span>
@@ -87,11 +87,11 @@ function EntryForm({ initial, onSave, onCancel }: { initial: PortfolioItem; onSa
         <Input aria-label="Title" autoFocus className="h-11 font-semibold" maxLength={80} onChange={(event) => { set({ title: event.target.value }); setError(""); }} placeholder={TITLE_HINTS[item.kind]} value={item.title} />
         <Input aria-label="When" className="h-11" maxLength={20} onChange={(event) => set({ year: event.target.value })} placeholder="2025 or 2024 – now" value={item.year} />
       </div>
-      {error && <p className="-mt-2 text-[12.5px] text-(--danger)">{error}</p>}
+      {error && <p className="-mt-2 text-[13px] text-(--danger)">{error}</p>}
       <Input aria-label="Link" onChange={(event) => set({ url: event.target.value })} placeholder="Link (optional): live demo, repo, certificate" value={item.url} />
       <label className="grid gap-1">
         <textarea aria-label="Description" className="w-full resize-y rounded-lg border border-(--line-strong) bg-(--surface) px-3 py-2 text-sm outline-none transition duration-150 placeholder:text-(--text-subtle) focus-visible:border-(--primary-solid) focus-visible:ring-4 focus-visible:ring-(--glow)" maxLength={400} onChange={(event) => set({ description: event.target.value })} placeholder="What it is, what you did, and what you learned." rows={3} value={item.description} />
-        <span className="text-right text-[11.5px] text-(--text-subtle)">{item.description.length}/400</span>
+        <span className="text-right text-xs text-(--text-subtle)">{item.description.length}/400</span>
       </label>
       <div className="grid gap-1.5">
         <span className="text-[13px] font-semibold text-(--text-muted)">Skills used (up to {MAX_TAGS})</span>
@@ -119,10 +119,10 @@ export function PortfolioEntries({ items, onChange }: { items: PortfolioItem[]; 
   return (
     <section className="grid gap-2.5">
       <div className="flex items-center justify-between">
-        <h3 className="text-[14px] font-bold">Projects, experience and certificates</h3>
+        <h3 className="text-sm font-semibold">Projects, experience and certificates</h3>
         <span className="text-xs text-(--text-subtle)">{items.length}/{MAX_PROJECTS}</span>
       </div>
-      {items.length === 0 && <p className="rounded-xl border border-dashed border-(--line-strong) p-4 text-center text-[13.5px] text-(--text-muted)">Nothing yet. Add a project you built, an internship, or a certificate.</p>}
+      {items.length === 0 && <p className="rounded-xl border border-dashed border-(--line-strong) p-4 text-center text-sm text-(--text-muted)">Nothing yet. Add a project you built, an internship, or a certificate.</p>}
       <ul className="grid gap-2.5">
         {items.map((item, index) => {
           const Icon = KIND_ICONS[item.kind];
@@ -131,13 +131,13 @@ export function PortfolioEntries({ items, onChange }: { items: PortfolioItem[]; 
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-(--primary-soft) text-(--on-primary-soft)"><Icon size={18} /></span>
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-baseline gap-x-2">
-                  <strong className="text-[15px]">{item.title}</strong>
-                  <span className="text-[12.5px] text-(--text-muted)">{PORTFOLIO_KINDS.find((kind) => kind.value === item.kind)?.label}{item.year && ` · ${item.year}`}</span>
+                  <strong className="text-base">{item.title}</strong>
+                  <span className="text-[13px] text-(--text-muted)">{PORTFOLIO_KINDS.find((kind) => kind.value === item.kind)?.label}{item.year && ` · ${item.year}`}</span>
                 </p>
-                {item.description && <p className="mt-1 line-clamp-2 text-[13.5px] text-(--text-muted)">{item.description}</p>}
+                {item.description && <p className="mt-1 line-clamp-2 text-sm text-(--text-muted)">{item.description}</p>}
                 {(item.tags.length > 0 || item.url) && (
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    {item.tags.map((tag) => <span className="rounded-md bg-(--surface-2) px-2 py-0.5 text-[12px] font-semibold text-(--text-muted)" key={tag}>{tag}</span>)}
+                    {item.tags.map((tag) => <span className="rounded-md bg-(--surface-2) px-2 py-0.5 text-xs font-semibold text-(--text-muted)" key={tag}>{tag}</span>)}
                     {item.url && <a className="inline-flex items-center gap-1 text-[13px] font-semibold text-(--primary-text) hover:underline" href={item.url} rel="noopener noreferrer" target="_blank">{host(item.url)} <ArrowUpRight size={13} /></a>}
                   </div>
                 )}

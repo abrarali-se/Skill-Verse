@@ -70,7 +70,7 @@ export function AdminLogin() {
       <section className="relative w-full max-w-md animate-in rounded-xl border border-(--line) bg-(--surface) p-6 shadow-(--shadow-lg) duration-300 fade-in slide-in-from-bottom-1 sm:p-8">
         <div className="flex items-center justify-between gap-3">
           <Link aria-label="Skill-Verse home" className="rounded-lg" href="/">
-            <Brand tile />
+            <Brand />
           </Link>
           <span className="grid size-9 place-items-center rounded-lg bg-(--primary-soft) text-(--on-primary-soft)">
             <ShieldCheck size={18} />

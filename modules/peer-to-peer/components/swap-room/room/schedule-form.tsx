@@ -22,7 +22,7 @@ export function ScheduleForm({ info, goals, onClose, onSubmit }: { info: RoomInf
   const [minutes, setMinutes] = useState(60);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
-  const label = "grid gap-1 text-[12.5px] font-semibold text-(--text-muted)";
+  const label = "grid gap-1 text-[13px] font-semibold text-(--text-muted)";
 
   function handleTeacher(value: string) {
     const next = value as Side;

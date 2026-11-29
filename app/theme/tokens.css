@@ -103,10 +103,11 @@
 
   /* Depth */
   --overlay: oklch(0.2 calc(var(--tint) * 2) var(--brand-h) / 0.42);
-  --shadow-sm: 0 1px 2px oklch(0.25 var(--tint) var(--brand-h) / 0.08);
-  --shadow-md: 0 8px 24px -8px oklch(0.25 calc(var(--tint) * 2) var(--brand-h) / 0.16);
-  --shadow-lg: 0 24px 60px -18px oklch(0.25 calc(var(--tint) * 2) var(--brand-h) / 0.26);
-  --shadow-primary: 0 10px 26px -10px oklch(0.47 var(--brand-c) var(--brand-h) / 0.6);
+  /* One soft, neutral shadow family: light enough to lift a surface without a coloured glow. */
+  --shadow-sm: 0 1px 2px oklch(0.2 0 0 / 0.05);
+  --shadow-md: 0 1px 2px oklch(0.2 0 0 / 0.04), 0 8px 20px -10px oklch(0.2 0 0 / 0.12);
+  --shadow-lg: 0 2px 4px oklch(0.2 0 0 / 0.04), 0 20px 44px -20px oklch(0.2 0 0 / 0.2);
+  --shadow-primary: 0 4px 12px -6px oklch(0.2 0 0 / 0.2);
 
   /* shadcn/ui names, all mapped to the tokens above */
   --background: var(--bg);
@@ -231,8 +232,8 @@
   --on-status: oklch(0.22 0.02 27);
 
   --overlay: oklch(0.14 var(--slate-c) var(--slate-h) / 0.58);
-  --shadow-sm: 0 1px 2px oklch(0.1 0 0 / 0.3);
-  --shadow-md: 0 8px 24px -8px oklch(0.1 0 0 / 0.42);
-  --shadow-lg: 0 24px 60px -18px oklch(0.1 0 0 / 0.6);
-  --shadow-primary: 0 10px 26px -12px oklch(0.8 var(--brand-c) var(--brand-h) / 0.42);
+  --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.3);
+  --shadow-md: 0 1px 2px oklch(0 0 0 / 0.25), 0 8px 20px -10px oklch(0 0 0 / 0.45);
+  --shadow-lg: 0 2px 4px oklch(0 0 0 / 0.25), 0 20px 44px -20px oklch(0 0 0 / 0.55);
+  --shadow-primary: 0 4px 12px -6px oklch(0 0 0 / 0.45);
 }

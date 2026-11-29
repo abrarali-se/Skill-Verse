@@ -34,7 +34,7 @@ export function CallChatPanel({ lines, partnerFirst, canSend, onSend }: { lines:
         {lines.map((line) => (
           <div className={cn("flex flex-col", line.mine ? "items-end" : "items-start")} key={line.id}>
             <span className="mb-0.5 text-[11px] text-(--call-muted)">{line.mine ? "You" : line.name} · {clockTime(line.at)}</span>
-            <p className={cn("max-w-[85%] rounded-2xl px-3 py-1.5 text-sm wrap-anywhere", line.mine ? "rounded-br-sm bg-(--primary-solid) text-(--on-primary)" : "rounded-bl-sm bg-(--call-surface-2)")}>{line.text}</p>
+            <p className={cn("max-w-[85%] rounded-xl px-3 py-1.5 text-sm wrap-anywhere", line.mine ? "rounded-br-sm bg-(--primary-solid) text-(--on-primary)" : "rounded-bl-sm bg-(--call-surface-2)")}>{line.text}</p>
           </div>
         ))}
         <div ref={endRef} />
@@ -121,7 +121,7 @@ export function CallPeoplePanel({ people, speakingId, partnerFirst, alone }: { p
       <p className="mb-2 px-1 text-xs font-semibold text-(--call-muted)">In this call · {people.length}</p>
       {people.map((person) => (
         <div className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-(--call-surface-2)" key={person.id}>
-          <span className={cn("grid size-9 place-items-center rounded-full bg-(--primary-soft) text-xs font-bold text-(--on-primary-soft) ring-2", speakingId === person.id ? "ring-(--primary-solid)" : "ring-transparent")}>{person.name.slice(0, 2).toUpperCase()}</span>
+          <span className={cn("grid size-9 place-items-center rounded-full bg-(--primary-soft) text-xs font-semibold text-(--on-primary-soft) ring-2", speakingId === person.id ? "ring-(--primary-solid)" : "ring-transparent")}>{person.name.slice(0, 2).toUpperCase()}</span>
           <span className="grid min-w-0 flex-1"><strong className="truncate text-sm font-semibold">{person.name}</strong><small className="text-xs text-(--call-muted)">{person.role}</small></span>
           {person.handRaised && <Hand className="text-(--warning)" size={15} />}
           {person.muted !== null && (person.muted ? <MicOff className="text-(--call-danger)" size={15} /> : <Mic className="text-(--call-muted)" size={15} />)}

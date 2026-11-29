@@ -52,8 +52,8 @@ export function ThreadHeader({ summary, avatar, typing, muted, hidden, panelView
       <button className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-(--primary-solid)" onClick={menu.onProfile} type="button">
         {avatar}
         <span className="grid min-w-0">
-          <strong className="truncate text-sm font-bold">{person.name}</strong>
-          <small className="truncate text-[12.5px] text-(--text-muted)">{status}</small>
+          <strong className="truncate text-sm font-semibold">{person.name}</strong>
+          <small className="truncate text-[13px] text-(--text-muted)">{status}</small>
         </span>
       </button>
 

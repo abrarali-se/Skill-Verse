@@ -5,9 +5,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /** A panel that slides in from the right. */
-export function Drawer({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
+export function Drawer({ open, onClose, label, children, className }: { open: boolean; onClose: () => void; label: string; children: ReactNode; className?: string }) {
   useEffect(() => {
     if (!open) return;
 
@@ -37,7 +38,7 @@ export function Drawer({ open, onClose, label, children }: { open: boolean; onCl
             animate={{ x: 0 }}
             aria-label={label}
             aria-modal="true"
-            className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col overflow-y-auto rounded-l-2xl border-l border-(--line) bg-(--surface) shadow-(--shadow-lg)"
+            className={cn("absolute inset-y-0 right-0 flex w-full max-w-md flex-col overflow-y-auto rounded-l-2xl border-l border-(--line) bg-(--surface) shadow-(--shadow-lg)", className)}
             exit={{ x: "100%" }}
             initial={{ x: "100%" }}
             role="dialog"

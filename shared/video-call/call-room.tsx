@@ -231,7 +231,7 @@ export function CallRoom({ callId, setup, userName, avatarUrl, startAudioMuted, 
       {/* Top bar */}
       <header className="flex h-14 shrink-0 items-center gap-3 px-3 sm:px-5">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold">{session.topic}</p>
+          <p className="truncate text-sm font-semibold">{session.topic}</p>
           <p className="flex items-center gap-2 text-xs text-(--call-muted)">
             <span className="tabular-nums">{formatClock(elapsed)}</span>
             {remaining !== null && (
@@ -242,13 +242,13 @@ export function CallRoom({ callId, setup, userName, avatarUrl, startAudioMuted, 
             )}
           </p>
         </div>
-        {call.handRaised && <span className="flex items-center gap-1.5 rounded-full bg-(--warning) px-2.5 py-1 text-xs font-bold text-(--on-status)"><Hand size={13} /> Your hand is up</span>}
+        {call.handRaised && <span className="flex items-center gap-1.5 rounded-full bg-(--warning) px-2.5 py-1 text-xs font-semibold text-(--on-status)"><Hand size={13} /> Your hand is up</span>}
         <span className="hidden text-xs text-(--call-muted) md:inline">{clockTime(now)}</span>
       </header>
 
       <div className="flex min-h-0 flex-1 gap-3 px-3 pb-3 sm:px-5">
         {/* Stage: Jitsi draws the video here. It stays mounted for the whole call. */}
-        <div className="relative min-w-0 flex-1 overflow-hidden rounded-2xl bg-(--call-surface)">
+        <div className="relative min-w-0 flex-1 overflow-hidden rounded-xl bg-(--call-surface)">
           <div className="absolute inset-0 [&_iframe]:size-full [&_iframe]:border-0" ref={stageRef} />
 
           {(call.status === "loading" || call.status === "joining") && (
@@ -306,7 +306,7 @@ export function CallRoom({ callId, setup, userName, avatarUrl, startAudioMuted, 
             <motion.aside
               animate={{ opacity: 1, x: 0 }}
               aria-label={PANELS.find((item) => item.id === panel)?.label}
-              className="absolute inset-0 z-30 flex flex-col bg-(--call-surface) sm:relative sm:inset-auto sm:w-[22rem] sm:shrink-0 sm:rounded-2xl"
+              className="absolute inset-0 z-30 flex flex-col bg-(--call-surface) sm:relative sm:inset-auto sm:w-[22rem] sm:shrink-0 sm:rounded-xl"
               exit={{ opacity: 0, x: 24 }}
               initial={{ opacity: 0, x: 24 }}
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
@@ -370,7 +370,7 @@ export function CallRoom({ callId, setup, userName, avatarUrl, startAudioMuted, 
           {PANELS.map(({ id, label, icon, key }) => (
             <span className={cn("relative", id !== "chat" && "hidden lg:block")} key={id}>
               <CallButton active={panel === id} className={cn("size-10!", panel !== id && "bg-transparent hover:bg-(--call-surface-2)")} icon={icon} label={label} onClick={() => openPanel(id)} shortcut={key} />
-              {id === "chat" && unread > 0 && <span className="absolute -top-0.5 -right-0.5 grid size-4.5 place-items-center rounded-full bg-(--primary-solid) text-[10px] font-bold text-(--on-primary)">{unread}</span>}
+              {id === "chat" && unread > 0 && <span className="absolute -top-0.5 -right-0.5 grid size-4.5 place-items-center rounded-full bg-(--primary-solid) text-[10px] font-semibold text-(--on-primary)">{unread}</span>}
             </span>
           ))}
           <span className="lg:hidden"><CallButton active={panel === "people"} className={cn("size-10!", panel !== "people" && "bg-transparent")} icon={UserRound} label="People" onClick={() => openPanel("people")} /></span>

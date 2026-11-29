@@ -26,7 +26,7 @@ export function PasswordRules({ password = "" }: PasswordRulesProps) {
   // One indicator only: the checklist, with the strength word beside it.
   return (
     <div className="grid gap-1.5">
-      <p className="flex items-center justify-between text-[12.5px]" role="status" aria-live="polite">
+      <p className="flex items-center justify-between text-[13px]" role="status" aria-live="polite">
         <span className="text-(--text-muted)">Your password needs</span>
         {password && <span className={cn("font-semibold", score === 4 ? "text-(--success)" : score >= 2 ? "text-(--warning)" : "text-(--danger)")}>{STRENGTH[score]}</span>}
       </p>
@@ -34,7 +34,7 @@ export function PasswordRules({ password = "" }: PasswordRulesProps) {
         {rules.map((rule) => (
           <li
             className={cn(
-              "flex items-center gap-1.5 text-[12.5px] transition-colors duration-150",
+              "flex items-center gap-1.5 text-[13px] transition-colors duration-150",
               rule.valid ? "text-(--text)" : "text-(--text-muted)",
             )}
             key={rule.text}

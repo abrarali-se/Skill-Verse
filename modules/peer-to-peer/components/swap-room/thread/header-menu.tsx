@@ -44,7 +44,7 @@ export function HeaderMenu({ blocked, muted, actions }: { blocked: boolean; mute
 
   const items: { label: string; icon: LucideIcon; action: () => void; danger?: boolean; className?: string }[] = [
     { label: "Schedule a session", icon: CalendarPlus, action: actions.onSchedule, className: "sm:hidden" },
-    { label: "Leave a review", icon: Star, action: actions.onReview, className: "sm:hidden" },
+    { label: "Leave a review", icon: Star, action: actions.onReview },
     { label: "Search in chat", icon: Search, action: actions.onSearch, className: "sm:hidden" },
     ...(actions.onAddSwap ? [{ label: "Add another skill swap", icon: Plus, action: actions.onAddSwap }] : []),
     ...(actions.onPause ? [{ label: "Pause this swap", icon: Pause, action: actions.onPause }] : []),
@@ -69,7 +69,7 @@ export function HeaderMenu({ blocked, muted, actions }: { blocked: boolean; mute
           <motion.div animate={{ opacity: 1, y: 0 }} className="absolute top-[calc(100%+6px)] right-0 z-30 grid w-52 gap-0.5 rounded-lg border border-(--line) bg-(--surface) p-1 shadow-(--shadow-lg)" exit={{ opacity: 0, y: -4 }} initial={{ opacity: 0, y: -4 }} role="menu" transition={{ duration: 0.14 }}>
             {items.map(({ label, icon: Icon, action, danger, className }) => (
               <button
-                className={cn("flex h-9 items-center gap-2.5 rounded-md px-2.5 text-left text-[13.5px] font-medium transition-colors duration-150", danger ? "text-(--danger) hover:bg-(--danger-soft)" : "hover:bg-(--surface-2)", className)}
+                className={cn("flex h-9 items-center gap-2.5 rounded-md px-2.5 text-left text-sm font-medium transition-colors duration-150", danger ? "text-(--danger) hover:bg-(--danger-soft)" : "hover:bg-(--surface-2)", className)}
                 key={label}
                 onClick={() => {
                   setOpen(false);

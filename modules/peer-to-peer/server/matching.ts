@@ -269,16 +269,17 @@ export async function findMatches(userId: string): Promise<SwapMatch[]> {
   if (personIds.length === 0) return [];
 
   // Everything those people post, so "open to anything" and exchanges are counted fully.
-  const { data: theirs, error: theirsError } = await liveListings(service).in("user_id", personIds);
+  // Their profiles load at the same time, since both only need the list of people.
+  const [{ data: theirs, error: theirsError }, people] = await Promise.all([
+    liveListings(service).in("user_id", personIds),
+    loadPeople(service, personIds),
+  ]);
   if (theirsError) throw theirsError;
 
   const byPerson = new Map<string, LiveListing[]>();
   for (const listing of (theirs ?? []) as unknown as LiveListing[]) byPerson.set(listing.user_id, [...(byPerson.get(listing.user_id) ?? []), listing]);
 
-  const [names, people] = await Promise.all([
-    skillNameMap([...new Set(((theirs ?? []) as unknown as LiveListing[]).flatMap((item) => item.exchange_skill_ids))]),
-    loadPeople(service, personIds),
-  ]);
+  const names = await skillNameMap([...new Set(((theirs ?? []) as unknown as LiveListing[]).flatMap((item) => item.exchange_skill_ids))]);
 
   const matches: SwapMatch[] = [];
 

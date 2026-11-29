@@ -31,7 +31,7 @@ export function SecurityView() {
               <Mail size={17} />
             </span>
             <span className="grid min-w-0">
-              <strong className="text-sm font-bold wrap-anywhere">{user.email}</strong>
+              <strong className="text-sm font-semibold wrap-anywhere">{user.email}</strong>
               <small className="text-[13px] text-(--text-muted)">Your sign-in email</small>
             </span>
           </div>

@@ -19,7 +19,7 @@ export function CardFrame({ accent, className, children, ...props }: { accent?: 
   return (
     <article
       className={cn(
-        "group/card relative flex h-full flex-col overflow-hidden rounded-2xl border border-(--line) bg-(--surface) shadow-(--shadow-sm) transition duration-300 ease-smooth hover:-translate-y-0.5 hover:border-(--line-strong) hover:shadow-(--shadow-md)",
+        "group/card relative flex h-full flex-col overflow-hidden rounded-xl border border-(--line) bg-(--surface) shadow-(--shadow-sm) transition duration-300 ease-smooth hover:-translate-y-0.5 hover:border-(--line-strong) hover:shadow-(--shadow-md)",
         className,
       )}
       {...props}
@@ -43,7 +43,7 @@ export function CardItem({ children }: { children: ReactNode }) {
 export function TypeTag({ type, mine = false }: { type: SkillType; mine?: boolean }) {
   const teaching = type === "teach";
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold", teaching ? "bg-(--primary-soft) text-(--on-primary-soft)" : "bg-(--info-soft) text-(--info)")}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold", teaching ? "bg-(--primary-soft) text-(--on-primary-soft)" : "bg-(--info-soft) text-(--info)")}>
       {teaching ? <Sparkles size={12} /> : <GraduationCap size={12} />}
       {teaching ? (mine ? "I can teach" : "Teaches") : mine ? "I want to learn" : "Wants to learn"}
     </span>
@@ -68,7 +68,7 @@ export function LevelMeter({ level }: { level: SkillLevel }) {
 /** A row of small facts, each with an icon. */
 export function Facts({ items }: { items: { icon: LucideIcon; label: ReactNode; title?: string }[] }) {
   return (
-    <ul className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[12.5px] text-(--text-muted)">
+    <ul className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[13px] text-(--text-muted)">
       {items.map(({ icon: Icon, label, title }, index) => (
         <li className="inline-flex items-center gap-1.5" key={index} title={title}>
           <Icon className="shrink-0 text-(--text-subtle)" size={13} />
@@ -83,19 +83,19 @@ export function Facts({ items }: { items: { icon: LucideIcon; label: ReactNode; 
 export function ExchangeBox({ label, skills, openToAny, empty = "Not set yet" }: { label: string; skills: string[]; openToAny?: boolean; empty?: string }) {
   return (
     <div className="rounded-xl border border-(--line) bg-(--surface-2) p-2.5">
-      <p className="mb-1.5 flex items-center gap-1.5 text-[11.5px] font-semibold text-(--text-subtle)">
+      <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-(--text-subtle)">
         <ArrowLeftRight className="text-(--primary-text)" size={12} /> {label}
       </p>
       {skills.length || openToAny ? (
         <ul className="flex flex-wrap gap-1">
           {skills.slice(0, 5).map((skill) => (
-            <li className="rounded-md border border-(--line) bg-(--surface) px-2 py-0.5 text-[12.5px] font-semibold" key={skill}>{skill}</li>
+            <li className="rounded-md border border-(--line) bg-(--surface) px-2 py-0.5 text-[13px] font-semibold" key={skill}>{skill}</li>
           ))}
-          {skills.length > 5 && <li className="px-1 py-0.5 text-[12.5px] text-(--text-muted)">+{skills.length - 5} more</li>}
-          {openToAny && <li className="rounded-md border border-dashed border-(--line-strong) px-2 py-0.5 text-[12.5px] font-semibold text-(--text-muted)">{skills.length ? "or anything" : "Open to anything"}</li>}
+          {skills.length > 5 && <li className="px-1 py-0.5 text-[13px] text-(--text-muted)">+{skills.length - 5} more</li>}
+          {openToAny && <li className="rounded-md border border-dashed border-(--line-strong) px-2 py-0.5 text-[13px] font-semibold text-(--text-muted)">{skills.length ? "or anything" : "Open to anything"}</li>}
         </ul>
       ) : (
-        <p className="text-[12.5px] text-(--text-muted)">{empty}</p>
+        <p className="text-[13px] text-(--text-muted)">{empty}</p>
       )}
     </div>
   );
@@ -108,7 +108,7 @@ export function MiniStats({ items }: { items: { label: string; value: number | s
       {items.map((item) => (
         <div className="grid justify-items-center px-2 py-1.5" key={item.label}>
           <dt className="order-2 text-[11px] text-(--text-subtle)">{item.label}</dt>
-          <dd className="font-heading text-[15px] font-extrabold tabular-nums">{item.value}</dd>
+          <dd className="font-heading text-base font-semibold tabular-nums">{item.value}</dd>
         </div>
       ))}
     </dl>
@@ -126,7 +126,7 @@ export function ScoreRing({ value, size = 44 }: { value: number; size?: number }
         <circle cx={size / 2} cy={size / 2} fill="none" r={radius} stroke="var(--surface-3)" strokeWidth={stroke} />
         <circle className="transition-[stroke-dashoffset] duration-700 ease-smooth" cx={size / 2} cy={size / 2} fill="none" r={radius} stroke="var(--primary-solid)" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - Math.min(value, 100) / 100)} strokeLinecap="round" strokeWidth={stroke} />
       </svg>
-      <span className="absolute font-heading text-[12.5px] font-extrabold tabular-nums">{value}</span>
+      <span className="absolute font-heading text-[13px] font-semibold tabular-nums">{value}</span>
     </span>
   );
 }

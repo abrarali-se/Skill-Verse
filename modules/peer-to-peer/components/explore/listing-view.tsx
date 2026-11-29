@@ -24,7 +24,7 @@ function NextStep({ detail, onRequest }: { detail: ListingDetail; onRequest: () 
   if (detail.pairStatus === "active") {
     return (
       <>
-        <p className="text-[13.5px] text-(--text-muted)">{PAIR_TEXT.active}</p>
+        <p className="text-sm text-(--text-muted)">{PAIR_TEXT.active}</p>
         <Button asChild className="w-full"><Link href={detail.conversationId ? `/messages?room=${detail.conversationId}` : "/messages"}><MessagesSquare size={15} /> Open chat with {first}</Link></Button>
         <Button className="w-full" onClick={onRequest} type="button" variant="outline"><ArrowLeftRight size={15} /> Swap this skill too</Button>
       </>
@@ -33,14 +33,14 @@ function NextStep({ detail, onRequest }: { detail: ListingDetail; onRequest: () 
   if (detail.pairStatus !== "none") {
     return (
       <>
-        <p className="text-[13.5px] text-(--text-muted)">{PAIR_TEXT[detail.pairStatus]}</p>
+        <p className="text-sm text-(--text-muted)">{PAIR_TEXT[detail.pairStatus]}</p>
         <Button asChild className="w-full" variant="outline"><Link href="/swaps">Go to Swap requests</Link></Button>
       </>
     );
   }
   return (
     <>
-      <p className="text-[13.5px] text-(--text-muted)">Send {first} a request. You choose the skills on both sides and can add a short note.</p>
+      <p className="text-sm text-(--text-muted)">Send {first} a request. You choose the skills on both sides and can add a short note.</p>
       <Button className="w-full" onClick={onRequest} size="lg" type="button"><ArrowLeftRight size={16} /> Request swap</Button>
     </>
   );
@@ -51,8 +51,8 @@ function MorePost({ post }: { post: ProfilePost }) {
     <Link className="group flex items-center gap-3 rounded-xl border border-(--line) bg-(--surface) p-3.5 transition-[border-color,box-shadow] duration-150 hover:border-(--primary-soft-line) hover:shadow-(--shadow-sm)" href={`/explore/${post.listingId}`}>
       <SkillTile name={post.skill.name} size={40} />
       <span className="grid min-w-0 flex-1">
-        <strong className="truncate text-[14.5px]">{post.skill.name}</strong>
-        <small className="truncate text-[12.5px] text-(--text-muted)">{post.type === "teach" ? "Teaches" : "Wants to learn"} · back: {inReturnText(post)}</small>
+        <strong className="truncate text-sm">{post.skill.name}</strong>
+        <small className="truncate text-[13px] text-(--text-muted)">{post.type === "teach" ? "Teaches" : "Wants to learn"} · back: {inReturnText(post)}</small>
       </span>
       <ArrowRight className="shrink-0 text-(--text-subtle) transition-transform duration-150 group-hover:translate-x-0.5" size={16} />
     </Link>
@@ -91,13 +91,13 @@ export function ListingView({ id }: { id: string }) {
             </div>
           </div>
 
-          <h2 className="mt-6 text-[13px] font-bold tracking-wide text-(--text-muted) uppercase">{teaches ? "What they'll teach" : "What they want to learn"}</h2>
-          <p className={item.description ? "mt-2 text-[15.5px] leading-relaxed wrap-anywhere whitespace-pre-line" : "mt-2 text-(--text-subtle) italic"}>{item.description || "No description yet."}</p>
+          <h2 className="mt-6 text-sm font-semibold text-(--text)">{teaches ? "What they'll teach" : "What they want to learn"}</h2>
+          <p className={item.description ? "mt-2 text-base leading-relaxed wrap-anywhere whitespace-pre-line" : "mt-2 text-(--text-subtle) italic"}>{item.description || "No description yet."}</p>
 
-          <h2 className="mt-6 mb-2 text-[13px] font-bold tracking-wide text-(--text-muted) uppercase">Details</h2>
+          <h2 className="mt-6 mb-2 text-sm font-semibold text-(--text)">Details</h2>
           <FactGrid post={item} />
 
-          <h2 className="mt-6 mb-2 text-[13px] font-bold tracking-wide text-(--text-muted) uppercase">The swap</h2>
+          <h2 className="mt-6 mb-2 text-sm font-semibold text-(--text)">The swap</h2>
           <TradeBox post={item} />
         </Panel>
 
@@ -112,8 +112,8 @@ export function ListingView({ id }: { id: string }) {
             <div className="flex items-center gap-3">
               <PersonAvatar person={item.person} size="lg" />
               <div className="min-w-0">
-                <h2 className="truncate font-heading text-lg font-extrabold">{item.person.name}</h2>
-                {item.person.headline && <p className="truncate text-[13.5px] text-(--text-muted)">{item.person.headline}</p>}
+                <h2 className="truncate font-heading text-lg font-semibold">{item.person.name}</h2>
+                {item.person.headline && <p className="truncate text-sm text-(--text-muted)">{item.person.headline}</p>}
                 <RatingText rating={item.person.rating} sessions={item.person.sessions} />
               </div>
             </div>
@@ -121,7 +121,7 @@ export function ListingView({ id }: { id: string }) {
               <span className="inline-flex items-center gap-1 font-semibold"><ShieldCheck size={14} /> Trust {Math.round(item.person.trust)}</span>
               {item.person.location && <span className="inline-flex items-center gap-1"><MapPin size={13} /> {item.person.location}</span>}
             </p>
-            {data.bio && <p className="mt-3 line-clamp-4 text-[14px] leading-relaxed text-(--text-muted)">{data.bio}</p>}
+            {data.bio && <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-(--text-muted)">{data.bio}</p>}
             {!data.mine && <Button asChild className="mt-4 w-full" variant="outline"><Link href={`/people/${item.person.username}`}>View full profile</Link></Button>}
           </Panel>
         </div>
@@ -129,7 +129,7 @@ export function ListingView({ id }: { id: string }) {
 
       {data.morePosts.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-3 font-heading text-lg font-extrabold">More from {data.mine ? "you" : first}</h2>
+          <h2 className="mb-3 font-heading text-lg font-semibold">More from {data.mine ? "you" : first}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {data.morePosts.map((post) => <MorePost key={post.listingId} post={post} />)}
           </div>

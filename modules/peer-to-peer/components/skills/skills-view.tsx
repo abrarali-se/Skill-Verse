@@ -6,14 +6,14 @@ import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
-import { EmptyState, ErrorNote, formatDate, RowsSkeleton, SegmentedTabs } from "@/components/app-ui/primitives";
+import { EmptyState, ErrorNote, formatDate, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Select } from "@/components/app-ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { forgetCached, useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
 import type { SkillListing } from "@/modules/peer-to-peer/lib/skills";
-import { PageTitle, Panel, StatTile } from "@/shared/ui/page-parts";
+import { FilterTabs, PageTitle, Panel, StatTile } from "@/shared/ui/page-parts";
 import { SkillRow } from "./skill-row";
 
 const TABS = ["All", "Teaching", "Learning", "Paused", "Archived"] as const;
@@ -50,8 +50,8 @@ function ArchivedList({ query, onRestored }: { query: string; onRestored: () => 
           <li className="flex items-center gap-3 px-4 py-3" key={item.id}>
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--surface-3) text-(--text-muted)">{item.type === "teach" ? <Sparkles size={16} /> : <GraduationCap size={16} />}</span>
             <span className="grid min-w-0 flex-1">
-              <strong className="truncate text-sm font-bold">{item.skillName}</strong>
-              <small className="text-[12.5px] text-(--text-muted)">{item.type === "teach" ? "Teaching" : "Learning"} · archived {item.archivedAt ? formatDate(item.archivedAt) : ""}</small>
+              <strong className="truncate text-sm font-semibold">{item.skillName}</strong>
+              <small className="text-[13px] text-(--text-muted)">{item.type === "teach" ? "Teaching" : "Learning"} · archived {item.archivedAt ? formatDate(item.archivedAt) : ""}</small>
             </span>
             <Button onClick={() => void restore(item)} size="sm" type="button" variant="outline"><RotateCcw size={14} /> Restore</Button>
           </li>
@@ -156,7 +156,7 @@ export function SkillsView() {
           </div>
 
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <SegmentedTabs id="skills" label="Filter skills" onChange={setTab} tabs={TABS} value={tab} />
+            <FilterTabs id="skills" label="Filter skills" onChange={setTab} tabs={TABS} value={tab} />
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               <span className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
                 <Search className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--text-subtle)" size={15} />

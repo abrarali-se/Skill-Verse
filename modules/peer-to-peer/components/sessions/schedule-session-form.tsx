@@ -27,8 +27,8 @@ export interface ScheduleValues {
 function Part({ step, title, children }: { step: number; title: string; children: ReactNode }) {
   return (
     <section className="grid gap-2.5">
-      <h3 className="flex items-center gap-2 text-[14px] font-bold">
-        <span className="grid size-6 place-items-center rounded-full bg-(--primary-soft) text-[12px] font-extrabold text-(--on-primary-soft)">{step}</span>
+      <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <span className="grid size-6 place-items-center rounded-full bg-(--primary-soft) text-xs font-semibold text-(--on-primary-soft)">{step}</span>
         {title}
       </h3>
       {children}
@@ -53,8 +53,8 @@ function TeacherChoice({ value, partner, youTeach, youLearn, onChange }: { value
           role="radio"
           type="button"
         >
-          <strong className="text-[14px]">{option.title}</strong>
-          <small className="truncate text-[12.5px] text-(--text-muted)">{option.detail}</small>
+          <strong className="text-sm">{option.title}</strong>
+          <small className="truncate text-[13px] text-(--text-muted)">{option.detail}</small>
         </button>
       ))}
     </div>
@@ -129,8 +129,8 @@ export function ScheduleForm({ partners, initial, onClose, onSubmit }: { partner
                 >
                   <Avatar initials={item.person.initials} size="sm" url={item.person.avatarUrl} />
                   <span className="grid min-w-0 flex-1">
-                    <strong className="truncate text-[14px]">{item.person.name}</strong>
-                    {item.youTeach && item.youLearn && <small className="truncate text-[12.5px] text-(--text-muted)">{item.youTeach} ⇄ {item.youLearn}{item.paused ? " · paused" : ""}</small>}
+                    <strong className="truncate text-sm">{item.person.name}</strong>
+                    {item.youTeach && item.youLearn && <small className="truncate text-[13px] text-(--text-muted)">{item.youTeach} ⇄ {item.youLearn}{item.paused ? " · paused" : ""}</small>}
                   </span>
                   {active && <Check className="shrink-0 text-(--primary-text)" size={17} />}
                 </button>
@@ -155,7 +155,7 @@ export function ScheduleForm({ partners, initial, onClose, onSubmit }: { partner
 
       <label className="grid gap-1.5 text-[13px] font-semibold text-(--text-muted)">
         Note for {partnerFirst} (optional)
-        <textarea className="min-h-18 rounded-xl border border-(--line) bg-(--surface) px-3 py-2 text-[14px] font-normal text-(--text) outline-none focus:ring-2 focus:ring-(--primary-solid)" maxLength={500} onChange={(event) => setNote(event.target.value)} placeholder="What to prepare, or a link to share" value={note} />
+        <textarea className="min-h-18 rounded-xl border border-(--line) bg-(--surface) px-3 py-2 text-sm font-normal text-(--text) outline-none focus:ring-2 focus:ring-(--primary-solid)" maxLength={500} onChange={(event) => setNote(event.target.value)} placeholder="What to prepare, or a link to share" value={note} />
       </label>
 
       {initial && <p className="text-xs text-(--text-muted)">The current time is cancelled once the new one is sent.</p>}

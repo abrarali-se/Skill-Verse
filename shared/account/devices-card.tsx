@@ -68,8 +68,8 @@ export function DevicesCard() {
                 {device.mobile ? <Smartphone size={17} /> : <Monitor size={17} />}
               </span>
               <span className="grid min-w-0 flex-1">
-                <strong className="flex items-center gap-2 text-sm font-bold">{device.browser} on {device.os} {device.current && <Badge tone="success">This device</Badge>}</strong>
-                <small className="truncate text-[12.5px] text-(--text-muted)">
+                <strong className="flex items-center gap-2 text-sm font-semibold">{device.browser} on {device.os} {device.current && <Badge tone="success">This device</Badge>}</strong>
+                <small className="truncate text-[13px] text-(--text-muted)">
                   {device.current ? "Active now" : `Last active ${ago(device.lastActiveAt)}`}
                   {device.ip && ` · ${device.ip}`} · signed in {new Date(device.signedInAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                 </small>

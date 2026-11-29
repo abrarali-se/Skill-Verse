@@ -49,7 +49,7 @@ export function BottomSheet({ open, title, onClose, footer, children }: { open: 
           >
             <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-(--line-strong)" />
             <header className="flex shrink-0 items-center justify-between px-4 pt-2 pb-2">
-              <h2 className="font-heading text-lg font-extrabold">{title}</h2>
+              <h2 className="font-heading text-lg font-semibold">{title}</h2>
               <Button aria-label="Close" onClick={onClose} size="icon-sm" type="button" variant="ghost"><X size={18} /></Button>
             </header>
             <div className="grid min-h-0 gap-5 overflow-y-auto overscroll-contain px-4 pt-1 pb-4">{children}</div>
@@ -66,7 +66,7 @@ export function BottomSheet({ open, title, onClose, footer, children }: { open: 
 export function ChoiceRow({ title, options, value, onPick }: { title: string; options: readonly { value: string; label: string }[]; value: string; onPick: (value: string) => void }) {
   return (
     <section className="grid gap-2">
-      <h3 className="text-[13px] font-bold text-(--text-muted)">{title}</h3>
+      <h3 className="text-[13px] font-semibold text-(--text-muted)">{title}</h3>
       <div className="flex flex-wrap gap-1.5">
         {options.map((option) => (
           <button

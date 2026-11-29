@@ -39,7 +39,7 @@ export function SecurityCheckup() {
       <div className={cn("flex items-center gap-4 px-5 py-4", done === checks.length ? "bg-(--success-soft)" : "bg-(--warning-soft)")}>
         <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl bg-(--surface)", done === checks.length ? "text-(--success)" : "text-(--warning)")}><ShieldCheck size={22} /></span>
         <span className="grid">
-          <strong className="font-heading text-lg font-extrabold">{done === checks.length ? "Your account looks safe" : "A few things to check"}</strong>
+          <strong className="font-heading text-lg font-semibold">{done === checks.length ? "Your account looks safe" : "A few things to check"}</strong>
           <small className="text-[13px] text-(--text-muted)">{done} of {checks.length} checks done</small>
         </span>
       </div>
@@ -48,7 +48,7 @@ export function SecurityCheckup() {
           <li className="flex items-start gap-3 px-5 py-3.5" key={check.title}>
             {check.done ? <CheckCircle2 className="mt-0.5 shrink-0 text-(--success)" size={18} /> : <CircleAlert className="mt-0.5 shrink-0 text-(--warning)" size={18} />}
             <span className="grid">
-              <strong className="text-[14px]">{check.title}</strong>
+              <strong className="text-sm">{check.title}</strong>
               <small className="text-[13px] text-(--text-muted)">{check.text}</small>
             </span>
           </li>
@@ -89,7 +89,7 @@ export function SignInMethods() {
             <li className="flex items-center gap-3 px-5 py-3.5" key={id}>
               <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--surface-2) text-(--text-muted)"><Icon size={16} /></span>
               <span className="grid min-w-0 flex-1">
-                <strong className="text-[14px]">{label}</strong>
+                <strong className="text-sm">{label}</strong>
                 <small className="text-[13px] text-(--text-muted)">{id === "email" ? user.email : on ? "Connected" : "Not connected"}</small>
               </span>
               <Badge tone={on ? "success" : "neutral"}>{on ? "On" : "Off"}</Badge>
@@ -115,13 +115,13 @@ export function BlockedPeople() {
       <CardHeader description="They can't see your posts, send requests or message you. They aren't told." title="Blocked people" />
       {error && <div className="p-5"><ErrorNote message={error} /></div>}
       {loading && !data && <RowsSkeleton label="Loading" rows={2} />}
-      {data && data.length === 0 && <p className="flex items-center gap-2 px-5 py-4 text-[13.5px] text-(--text-muted)"><Ban size={15} /> You haven&apos;t blocked anyone.</p>}
+      {data && data.length === 0 && <p className="flex items-center gap-2 px-5 py-4 text-sm text-(--text-muted)"><Ban size={15} /> You haven&apos;t blocked anyone.</p>}
       {data && data.length > 0 && (
         <ul className="divide-y divide-(--line)">
           {data.map((person) => (
             <li className="flex items-center gap-3 px-5 py-3" key={person.id}>
               <Avatar initials={person.initials} size="sm" url={person.avatarUrl} />
-              <strong className="min-w-0 flex-1 truncate text-[14px]">{person.name}</strong>
+              <strong className="min-w-0 flex-1 truncate text-sm">{person.name}</strong>
               <Button onClick={() => unblock(person)} size="sm" type="button" variant="outline">Unblock</Button>
             </li>
           ))}
@@ -135,8 +135,8 @@ export function BlockedPeople() {
 export function SafetyTips() {
   return (
     <Card className="p-5">
-      <h3 className="flex items-center gap-2 font-heading text-[17px] font-extrabold"><LifeBuoy className="text-(--primary-text)" size={18} /> Staying safe</h3>
-      <ul className="mt-3 grid gap-2 text-[13.5px] text-(--text-muted)">
+      <h3 className="flex items-center gap-2 font-heading text-lg font-semibold"><LifeBuoy className="text-(--primary-text)" size={18} /> Staying safe</h3>
+      <ul className="mt-3 grid gap-2 text-sm text-(--text-muted)">
         <li>• Skill-Verse will never ask for your password in a chat, email or call.</li>
         <li>• Keep swaps in Skill-Verse chat and calls, so there&apos;s a record if you need help.</li>
         <li>• Don&apos;t share bank details or pay anyone for a skill swap. Swaps are always free.</li>

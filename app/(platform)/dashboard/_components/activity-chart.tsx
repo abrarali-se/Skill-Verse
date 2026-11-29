@@ -37,8 +37,8 @@ export function ActivityChart({ weeks }: { weeks: Overview["weeks"] }) {
     >
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <p>
-          <span className="font-heading text-3xl font-extrabold tabular-nums">{thisWeek}</span>
-          <span className="ml-2 text-[14px] text-(--text-muted)">{unit} this week · {total} in eight weeks</span>
+          <span className="font-heading text-3xl font-semibold tabular-nums">{thisWeek}</span>
+          <span className="ml-2 text-sm text-(--text-muted)">{unit} this week · {total} in eight weeks</span>
         </p>
         <p className="text-[13px] font-semibold text-(--primary-text)">
           {change === 0 ? "Same as last week" : `${Math.abs(change)} ${change > 0 ? "more" : "fewer"} than last week`}
@@ -54,14 +54,14 @@ export function ActivityChart({ weeks }: { weeks: Overview["weeks"] }) {
             <span className="h-px flex-1 bg-(--line)" />
           </div>
         ))}
-        {total === 0 && <p className="absolute inset-x-8 top-1/3 text-center text-[13.5px] text-(--text-muted)">No {unit} yet. Activity shows here week by week.</p>}
+        {total === 0 && <p className="absolute inset-x-8 top-1/3 text-center text-sm text-(--text-muted)">No {unit} yet. Activity shows here week by week.</p>}
         <ol className="absolute inset-0 left-8 flex items-end gap-2 pb-6 sm:gap-3">
           {weeks.map((week, index) => {
             const value = values[index];
             const current = index === weeks.length - 1;
             return (
               <li className="group relative flex h-full flex-1 flex-col justify-end" key={week.start} title={`${shortDate(week.start)}: ${value} ${unit}`}>
-                {current && value > 0 && <span className="mb-1 text-center text-[12px] font-bold text-(--primary-text) tabular-nums">{value}</span>}
+                {current && value > 0 && <span className="mb-1 text-center text-xs font-semibold text-(--primary-text) tabular-nums">{value}</span>}
                 <span className={cn("mx-auto w-full max-w-10 rounded-t-[4px] transition-[height,background-color] duration-500", current ? "bg-(--primary-solid)" : "bg-(--primary-soft-line) group-hover:bg-(--primary-solid)")} style={{ height: `${(value / max) * 86}%`, minHeight: value ? 4 : 0 }} />
                 <span className={cn("absolute -bottom-0.5 inset-x-0 translate-y-full text-center text-[11px] whitespace-nowrap", current ? "font-semibold text-(--primary-text)" : "text-(--text-subtle)")}>{current ? "This wk" : shortDate(week.start)}</span>
               </li>
