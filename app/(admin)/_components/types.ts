@@ -42,26 +42,18 @@ export interface UserDetails {
   history: AuditRow[];
 }
 
-export interface OverviewTotals {
-  users: number;
-  newThisWeek: number;
-  activeThisWeek: number;
-  verified: number;
-  suspended: number;
-  admins: number;
-  offers: number;
-  sessions: number;
-  reports: number;
-}
-
-export interface SignupDay {
-  date: string;
-  label: string;
-  count: number;
-}
-
 export interface Overview {
-  totals: OverviewTotals;
-  signups: SignupDay[];
+  totals: {
+    users: number;
+    newThisWeek: number;
+    activeThisWeek: number;
+    verified: number;
+    suspended: number;
+    admins: number;
+    offers: number;
+    sessions: number;
+    reports: number;
+  };
+  signups: { date: string; label: string; count: number }[];
   recent: AuditRow[];
 }

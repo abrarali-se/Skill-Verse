@@ -25,43 +25,25 @@ type Notice = { tone: "success" | "error"; message: string } | null;
 const STATUS_TONES: Record<ReportStatus, "warning" | "info" | "success" | "neutral"> = { pending: "warning", reviewing: "info", resolved: "success", dismissed: "neutral" };
 const reasonLabel = (value: string) => REPORT_REASONS.find((item) => item.value === value)?.label ?? value;
 
-function firstName(value: string) {
-  return value.trim().split(/\s+/)[0] || "Member";
-}
-
-function safeFormatDateTime(value: string) {
-  return Number.isNaN(Date.parse(value)) ? "Unknown date" : formatDateTime(value);
-}
-
 function WarnForm({ name, onClose, onSubmit }: { name: string; onClose: () => void; onSubmit: (message: string) => Promise<void> }) {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState("");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending) return;
-
     setSending(true);
-    setError("");
-    try {
-      await onSubmit(message.trim());
-    } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "The warning couldn't be sent. Please try again.");
-    } finally {
-      setSending(false);
-    }
+    await onSubmit(message.trim());
+    setSending(false);
   }
 
   return (
     <form className="grid gap-4" onSubmit={(event) => void handleSubmit(event)}>
-      {error && <AuthAlert message={error} tone="error" />}
       <label className="grid gap-1 text-[12.5px] font-semibold text-(--text-muted)">
         Message to {name}
         <textarea autoFocus className="w-full resize-y rounded-lg border border-(--line-strong) bg-(--surface) px-3 py-2.5 text-sm font-normal text-(--text) transition duration-150 outline-none focus-visible:border-(--primary-solid) focus-visible:ring-4 focus-visible:ring-(--glow)" maxLength={500} minLength={10} onChange={(event) => setMessage(event.target.value)} placeholder="Explain what was wrong and what happens if it continues." required rows={4} value={message} />
       </label>
       <div className="flex justify-end gap-2">
-        <Button disabled={sending} onClick={onClose} type="button" variant="outline">Cancel</Button>
+        <Button onClick={onClose} type="button" variant="outline">Cancel</Button>
         <Button disabled={sending || message.trim().length < 10} type="submit" variant="destructive">{sending ? "Sending" : "Send warning"}</Button>
       </div>
     </form>
@@ -71,20 +53,15 @@ function WarnForm({ name, onClose, onSubmit }: { name: string; onClose: () => vo
 function ReportDetail({ reportId, canEdit, onChanged }: { reportId: string; canEdit: boolean; onChanged: () => void }) {
   const [detail, setDetail] = useState<AdminReportDetail | null>(null);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<Notice>(null);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [warning, setWarning] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       setDetail(await adminFetch<AdminReportDetail>(`/api/admin/reports/${reportId}`));
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Unable to load this report.");
-    } finally {
-      setLoading(false);
     }
   }, [reportId]);
 
@@ -126,9 +103,8 @@ function ReportDetail({ reportId, canEdit, onChanged }: { reportId: string; canE
   }
 
   function toggleChat() {
-    const conversation = detail?.conversation;
-    if (!conversation) return;
-    const locking = !conversation.lockedAt;
+    if (!detail?.conversation) return;
+    const locking = !detail.conversation.lockedAt;
 
     setConfirm({
       title: locking ? "Pause this chat?" : "Resume this chat?",
@@ -136,21 +112,12 @@ function ReportDetail({ reportId, canEdit, onChanged }: { reportId: string; canE
       confirmLabel: locking ? "Pause chat" : "Resume chat",
       danger: locking,
       reason: locking ? "required" : "optional",
-      onConfirm: (reason) => run(locking ? "The chat was paused." : "The chat was resumed.", `/api/admin/chats/${conversation.id}`, { action: locking ? "lock" : "unlock", reason: reason || undefined }),
+      onConfirm: (reason) => run(locking ? "The chat was paused." : "The chat was resumed.", `/api/admin/chats/${detail.conversation!.id}`, { action: locking ? "lock" : "unlock", reason: reason || undefined }),
     });
   }
 
-  if (loading && !detail) return <RowsSkeleton label="Loading report" rows={5} />;
-  if (!detail) {
-    return (
-      <div className="grid gap-3 p-5">
-        <ErrorNote message={error || "Unable to load this report."} />
-        <Button className="justify-self-start" disabled={loading} onClick={() => void load()} type="button" variant="outline">
-          Try again
-        </Button>
-      </div>
-    );
-  }
+  if (error) return <ErrorNote message={error} />;
+  if (!detail) return <RowsSkeleton label="Loading report" rows={5} />;
 
   const open = detail.status === "pending" || detail.status === "reviewing";
   const nameOf = (id: string | null) => (id === detail.reported.id ? detail.reported.name : id === detail.reporter.id ? detail.reporter.name : "Removed account");
@@ -163,15 +130,14 @@ function ReportDetail({ reportId, canEdit, onChanged }: { reportId: string; canE
           <Badge tone="danger">{reasonLabel(detail.reason)}</Badge>
         </div>
         <h2 className="mt-2 font-heading text-lg font-extrabold">Report about {detail.reported.name}</h2>
-        <p className="text-[13px] text-(--text-muted)">Filed by {detail.reporter.name} on {safeFormatDateTime(detail.createdAt)}</p>
+        <p className="text-[13px] text-(--text-muted)">Filed by {detail.reporter.name} on {formatDateTime(detail.createdAt)}</p>
       </div>
 
-      {error && <ErrorNote message={error} />}
       {notice && <AuthAlert message={notice.message} tone={notice.tone} />}
 
       <dl className="grid gap-3 rounded-lg border border-(--line) p-3 text-sm">
         <div><dt className="text-xs font-semibold text-(--text-subtle)">What they said</dt><dd className="mt-0.5 whitespace-pre-wrap">{detail.description || "No details given."}</dd></div>
-        <div><dt className="text-xs font-semibold text-(--text-subtle)">Reports against {firstName(detail.reported.name)}</dt><dd className="mt-0.5">{detail.reportsAgainst} in total</dd></div>
+        <div><dt className="text-xs font-semibold text-(--text-subtle)">Reports against {detail.reported.name.split(" ")[0]}</dt><dd className="mt-0.5">{detail.reportsAgainst} in total</dd></div>
         {detail.resolutionNote && <div><dt className="text-xs font-semibold text-(--text-subtle)">Admin note</dt><dd className="mt-0.5">{detail.resolutionNote}</dd></div>}
       </dl>
 
@@ -215,7 +181,7 @@ function ReportDetail({ reportId, canEdit, onChanged }: { reportId: string; canE
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className={cn("font-bold", isReported && "text-(--danger)")}>{nameOf(message.senderId)}</span>
                     <span className="flex items-center gap-1.5 text-(--text-subtle)">
-                      {safeFormatDateTime(message.createdAt)}
+                      {formatDateTime(message.createdAt)}
                       {canEdit && !message.deleted && (
                         <Button aria-label="Remove this message" className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100" onClick={() => removeMessage(message.id)} size="icon-xs" title="Remove" type="button" variant="ghost">
                           <Trash2 size={12} />
@@ -239,7 +205,7 @@ function ReportDetail({ reportId, canEdit, onChanged }: { reportId: string; canE
 
       <Modal description="They get it as a notification from the Skill-Verse team." onClose={() => setWarning(false)} open={warning} title={`Warn ${detail.reported.name}`}>
         <WarnForm
-          name={firstName(detail.reported.name)}
+          name={detail.reported.name.split(" ")[0]}
           onClose={() => setWarning(false)}
           onSubmit={async (message) => {
             setWarning(false);
@@ -298,7 +264,7 @@ export function ReportsView() {
                     {row.reportsAgainst > 1 && <Badge tone="warning">{row.reportsAgainst} reports in total</Badge>}
                   </span>
                   <small className="truncate text-[12.5px] text-(--text-muted)">
-                    {row.conversationId ? (row.messageId ? "About a chat message" : "About a chat") : "About the member"} · by {row.reporter.name} · {safeFormatDateTime(row.createdAt)}
+                    {row.conversationId ? (row.messageId ? "About a chat message" : "About a chat") : "About the member"} · by {row.reporter.name} · {formatDateTime(row.createdAt)}
                     {row.description ? ` · “${row.description}”` : ""}
                   </small>
                 </span>

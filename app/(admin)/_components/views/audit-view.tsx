@@ -13,14 +13,6 @@ const TABS = ["All", "Accounts", "Access", "Admins", "Content", "Safety"] as con
 type Tab = (typeof TABS)[number];
 const TONES = { danger: "danger", good: "success", neutral: "neutral" } as const;
 
-function isAuditAction(action: string): action is AuditAction {
-  return Object.prototype.hasOwnProperty.call(AUDIT_ACTIONS, action);
-}
-
-function safeFormatDateTime(value: string) {
-  return Number.isNaN(Date.parse(value)) ? "Unknown date" : formatDateTime(value);
-}
-
 export function AuditView() {
   const load = useCallback(() => adminFetch<AuditRow[]>("/api/admin/audit"), []);
   const { data, error, loading } = useAdminData(load, "/api/admin/audit");
@@ -31,7 +23,7 @@ export function AuditView() {
     const search = query.trim().toLowerCase();
 
     return (data ?? []).filter((row) => {
-      const action = isAuditAction(row.action) ? AUDIT_ACTIONS[row.action] : null;
+      const action = AUDIT_ACTIONS[row.action as AuditAction];
       const inTab = tab === "All" || action?.category === tab;
 
       return inTab && (!search || `${action?.label ?? row.action} ${row.actor} ${row.target} ${row.reason ?? ""}`.toLowerCase().includes(search));
@@ -57,7 +49,7 @@ export function AuditView() {
 
         <ul className="divide-y divide-(--line)">
           {rows.map((row) => {
-            const action = isAuditAction(row.action) ? AUDIT_ACTIONS[row.action] : null;
+            const action = AUDIT_ACTIONS[row.action as AuditAction];
 
             return (
               <li className="grid gap-x-4 gap-y-1 px-5 py-3.5 transition-colors duration-150 hover:bg-(--surface-2) sm:grid-cols-[minmax(0,1fr)_auto]" key={row.id}>
@@ -70,7 +62,7 @@ export function AuditView() {
                   </p>
                   {row.reason && <p className="mt-0.5 text-[13px] wrap-anywhere text-(--text-muted)">Reason: {row.reason}</p>}
                 </div>
-                <small className="text-xs text-(--text-subtle)">{safeFormatDateTime(row.createdAt)}</small>
+                <small className="text-xs text-(--text-subtle)">{formatDateTime(row.createdAt)}</small>
               </li>
             );
           })}

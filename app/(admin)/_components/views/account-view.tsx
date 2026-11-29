@@ -36,24 +36,14 @@ function ProfileForm({ onDone, onCancel }: FormProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving) return;
-
-    const trimmedName = name.trim();
-    const trimmedUsername = username.trim();
-    if (trimmedName.length < 2) {
-      setError("Enter a display name with at least 2 characters.");
-      return;
-    }
-
     setSaving(true);
     setError("");
 
     try {
-      await adminFetch("/api/admin/profile", { method: "PATCH", body: { name: trimmedName, username: trimmedUsername, bio: bio.trim() } });
+      await adminFetch("/api/admin/profile", { method: "PATCH", body: { name, username, bio } });
       onDone("Your profile was saved.");
     } catch (saveError) {
       setError(errorText(saveError));
-    } finally {
       setSaving(false);
     }
   }

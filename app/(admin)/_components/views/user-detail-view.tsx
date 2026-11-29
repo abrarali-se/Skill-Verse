@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowLeft, Ban, CalendarClock, CheckCircle2, LogOut, Mail, ScrollText, Trash2, UserCheck } from "lucide-react";
+import { ArrowLeft, Ban, CalendarClock, CheckCircle2, LogOut, Mail, ScrollText, Trash2, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
@@ -46,19 +46,6 @@ function SkillList({ title, skills }: { title: string; skills: string[] }) {
   );
 }
 
-function isAuditAction(action: string): action is AuditAction {
-  return Object.prototype.hasOwnProperty.call(AUDIT_ACTIONS, action);
-}
-
-function auditActionLabel(action: string) {
-  return isAuditAction(action) ? AUDIT_ACTIONS[action].label : action;
-}
-
-function safeFormatDate(value: string, includeTime = false) {
-  if (Number.isNaN(Date.parse(value))) return "Unknown date";
-  return includeTime ? formatDateTime(value) : formatDate(value);
-}
-
 function ProfileTab({ user }: { user: UserDetails }) {
   return (
     <div className="grid gap-4 xl:grid-cols-2">
@@ -69,8 +56,8 @@ function ProfileTab({ user }: { user: UserDetails }) {
           <Fact label="Username">{user.username ?? "Not set"}</Fact>
           <Fact label="Email status">{user.verified ? "Verified" : "Not verified"}</Fact>
           <Fact label="Signs in with">{user.providers.length ? user.providers.join(", ") : "Unknown"}</Fact>
-          <Fact label="Joined">{safeFormatDate(user.joinedAt)}</Fact>
-          <Fact label="Last sign-in">{user.lastSignInAt ? safeFormatDate(user.lastSignInAt, true) : "Never"}</Fact>
+          <Fact label="Joined">{formatDate(user.joinedAt)}</Fact>
+          <Fact label="Last sign-in">{user.lastSignInAt ? formatDateTime(user.lastSignInAt) : "Never"}</Fact>
         </dl>
       </Card>
 
@@ -97,28 +84,28 @@ function ProfileTab({ user }: { user: UserDetails }) {
 
 function ActivityTab({ userId }: { userId: string }) {
   const load = useCallback(() => fetchUserActivity(userId), [userId]);
-  const { data, error, loading } = useAdminData<ActivityRow[]>(load);
+  const { data, loading } = useAdminData<ActivityRow[]>(load);
 
   return (
-    <Card>
-      <CardHeader description="What this user has done on Skill-Verse" title="Activity" />
-      {error && <ErrorNote message={error} />}
-      {loading && !data && <RowsSkeleton label="Loading activity" />}
-      {data?.length === 0 && <EmptyState icon={Activity} text="There are no recorded events for this user." title="No activity yet" />}
-      {data && data.length > 0 && (
-        <ul className="divide-y divide-(--line)">
-          {data.map((row) => (
-            <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3" key={row.id}>
-              <span className="min-w-0">
-                <strong className="block text-sm font-semibold">{row.event}</strong>
-                <small className="text-[13px] text-(--text-muted)">{row.detail}</small>
-              </span>
-              <small className="text-xs text-(--text-subtle)">{safeFormatDate(row.createdAt, true)}</small>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+    <>
+      <Card>
+        <CardHeader description="What this user has done on Skill-Verse" title="Activity" />
+        {loading && !data && <RowsSkeleton label="Loading activity" />}
+        {data && (
+          <ul className="divide-y divide-(--line)">
+            {data.map((row) => (
+              <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3" key={row.id}>
+                <span className="min-w-0">
+                  <strong className="block text-sm font-semibold">{row.event}</strong>
+                  <small className="text-[13px] text-(--text-muted)">{row.detail}</small>
+                </span>
+                <small className="text-xs text-(--text-subtle)">{formatDateTime(row.createdAt)}</small>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </>
   );
 }
 
@@ -133,8 +120,8 @@ function HistoryTab({ rows }: { rows: UserDetails["history"] }) {
           {rows.map((row) => (
             <li className="px-5 py-3" key={row.id}>
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                <strong className="text-sm font-semibold">{auditActionLabel(row.action)}</strong>
-                <small className="text-xs text-(--text-subtle)">{safeFormatDate(row.createdAt, true)}</small>
+                <strong className="text-sm font-semibold">{AUDIT_ACTIONS[row.action as AuditAction]?.label ?? row.action}</strong>
+                <small className="text-xs text-(--text-subtle)">{formatDateTime(row.createdAt)}</small>
               </div>
               <p className="mt-0.5 text-[13px] text-(--text-muted)">By {row.actor}</p>
               {row.reason && <p className="mt-1 text-[13px] text-(--text-muted)">Reason: {row.reason}</p>}

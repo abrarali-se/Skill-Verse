@@ -7,9 +7,7 @@
 
 import { adminFetch } from "@/lib/admin-api";
 
-// Keep the sample clock fixed so server and client render identical timestamps.
-const SAMPLE_TIME = Date.UTC(2026, 10, 4, 12);
-const hoursAgo = (hours: number): string => new Date(SAMPLE_TIME - hours * 3_600_000).toISOString();
+const hoursAgo = (hours: number) => new Date(Date.UTC(2026, 10, 4, 12) - hours * 3_600_000).toISOString();
 
 export interface ActivityRow {
   id: string;
@@ -38,12 +36,12 @@ export interface UserRequestRow {
   createdAt: string;
 }
 
-export const SAMPLE_REQUESTS = [
+export const SAMPLE_REQUESTS: UserRequestRow[] = [
   { id: "r1", user: "Example User Four", type: "Account recovery", summary: "Can't reach the email on the account", status: "Open", createdAt: hoursAgo(5) },
   { id: "r2", user: "Example User Two", type: "Report", summary: "Partner missed two sessions without notice", status: "Open", createdAt: hoursAgo(14) },
   { id: "r3", user: "Example User One", type: "Support", summary: "Profile photo won't upload", status: "In progress", createdAt: hoursAgo(28) },
   { id: "r4", user: "Example User Five", type: "Data removal", summary: "Asked for the account to be deleted", status: "Closed", createdAt: hoursAgo(80) },
-] satisfies UserRequestRow[];
+];
 
 export interface SwapSessionRow {
   id: string;
@@ -53,12 +51,12 @@ export interface SwapSessionRow {
   status: "Scheduled" | "Completed" | "Cancelled";
 }
 
-export const SAMPLE_SESSIONS = [
+export const SAMPLE_SESSIONS: SwapSessionRow[] = [
   { id: "s1", partners: "Example User Two and Example User Three", skills: "React basics for SQL", scheduledFor: hoursAgo(-20), status: "Scheduled" },
   { id: "s2", partners: "Example User One and Example User Four", skills: "Public speaking for Excel", scheduledFor: hoursAgo(-44), status: "Scheduled" },
   { id: "s3", partners: "Example User Two and Example User Five", skills: "UI design for Python", scheduledFor: hoursAgo(49), status: "Completed" },
   { id: "s4", partners: "Example User Three and Example User Four", skills: "Figma for data analysis", scheduledFor: hoursAgo(96), status: "Cancelled" },
-] satisfies SwapSessionRow[];
+];
 
 export type NotificationKind = "Report" | "Security" | "Signup" | "Admin";
 

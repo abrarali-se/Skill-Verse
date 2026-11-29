@@ -69,14 +69,8 @@ const ALL_ITEMS = NAV_SECTIONS.flatMap((section) => section.items);
 
 /** Finds the nav item for a page. The most specific matching path wins. */
 export function activeNavItem(pathname: string) {
-  const normalizedPathname = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-
   return (
-    ALL_ITEMS.filter(
-      (item) =>
-        normalizedPathname === item.href ||
-        (item.href !== "/admin" && normalizedPathname.startsWith(`${item.href}/`)),
-    ).sort(
+    ALL_ITEMS.filter((item) => pathname === item.href || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`))).sort(
       (a, b) => b.href.length - a.href.length,
     )[0] ?? null
   );

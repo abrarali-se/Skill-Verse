@@ -29,21 +29,9 @@ interface Administrator {
 
 type Notice = { tone: "success" | "error"; message: string } | null;
 
-const LEVELS: readonly AssignableAccess[] = ["viewer", "editor"];
+const LEVELS: AssignableAccess[] = ["viewer", "editor"];
 
-function isAssignableAccess(value: string): value is AssignableAccess {
-  return value === "viewer" || value === "editor";
-}
-
-function AccessPicker({
-  value,
-  onChange,
-  disabled,
-}: {
-  value: AssignableAccess;
-  onChange: (value: AssignableAccess) => void;
-  disabled?: boolean;
-}) {
+function AccessPicker({ value, onChange, disabled }: { value: AssignableAccess; onChange: (value: AssignableAccess) => void; disabled?: boolean }) {
   return (
     <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Access level">
       {LEVELS.map((level) => (
@@ -75,8 +63,6 @@ function AddAdminModal({ open, onClose, onAdded }: { open: boolean; onClose: () 
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving) return;
-
     setSaving(true);
     setError("");
 
@@ -204,9 +190,7 @@ export function AdministratorsView() {
                     ariaLabel={`Access level for ${item.name}`}
                     className="w-28"
                     disabled={busyId === item.id}
-                    onChange={(value) => {
-                      if (isAssignableAccess(value)) void changeAccess(item, value);
-                    }}
+                    onChange={(value) => void changeAccess(item, value as AssignableAccess)}
                     options={LEVELS.map((level) => ({ value: level, label: ACCESS_LABELS[level] }))}
                     size="sm"
                     value={item.access}

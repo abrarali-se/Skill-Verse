@@ -4,10 +4,9 @@ import { AlertTriangle, ArrowRight, Bell, Flag, ShieldCheck, UserPlus, type Luci
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { adminFetch, useAdminData } from "@/lib/admin-api";
+import { useAdminData } from "@/lib/admin-api";
 import { cn } from "@/lib/utils";
 import { fetchNotifications, type NotificationKind, type NotificationRow } from "../sample-data";
 import { formatDateTime } from "@/components/app-ui/primitives";
@@ -21,12 +20,10 @@ const KIND_ICONS: Record<NotificationKind, LucideIcon> = {
 
 interface NotificationsValue {
   items: NotificationRow[] | null;
-  error: string;
-  loading: boolean;
   isRead: (id: string) => boolean;
   unreadCount: number;
-  markRead: (id: string) => Promise<void>;
-  markAllRead: () => Promise<void>;
+  markRead: (id: string) => void;
+  markAllRead: () => void;
 }
 
 const NotificationsContext = createContext<NotificationsValue | null>(null);
@@ -38,47 +35,31 @@ export function useNotifications() {
 }
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
-  const { data, error, loading } = useAdminData(fetchNotifications);
+  const { data } = useAdminData(fetchNotifications);
   const [readIds, setReadIds] = useState<ReadonlySet<string>>(new Set());
 
   const isRead = useCallback((id: string) => readIds.has(id) || Boolean(data?.find((item) => item.id === id)?.read), [data, readIds]);
 
   const markRead = useCallback(async (id: string) => {
-    if (isRead(id)) return;
-
-    try {
-      await adminFetch<{ success: boolean }>("/api/admin/notifications", { method: "PATCH", body: { notificationId: id } });
-      setReadIds((current) => new Set(current).add(id));
-    } catch (readError) {
-      console.error("Failed to mark notification as read.", readError);
-      toast.error(readError instanceof Error ? readError.message : "Couldn't update this notification. Please try again.");
-    }
-  }, [isRead]);
-
+    setReadIds((current) => new Set(current).add(id));
+    const response = await fetch("/api/admin/notifications", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ notificationId: id }) });
+    if (!response.ok) console.error("Failed to mark notification as read.");
+  }, []);
   const markAllRead = useCallback(async () => {
-    const ids = (data ?? []).filter((item) => !isRead(item.id)).map((item) => item.id);
-    if (ids.length === 0) return;
-
-    try {
-      await adminFetch<{ success: boolean }>("/api/admin/notifications", { method: "PATCH", body: { all: true } });
-      setReadIds((current) => new Set([...current, ...ids]));
-    } catch (readError) {
-      console.error("Failed to mark all notifications as read.", readError);
-      toast.error(readError instanceof Error ? readError.message : "Couldn't update notifications. Please try again.");
-    }
-  }, [data, isRead]);
+    setReadIds(new Set((data ?? []).map((item) => item.id)));
+    const response = await fetch("/api/admin/notifications", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ all: true }) });
+    if (!response.ok) console.error("Failed to mark all notifications as read.");
+  }, [data]);
 
   const value = useMemo(
     () => ({
       items: data,
-      error,
-      loading,
       isRead,
       markRead,
       markAllRead,
-      unreadCount: (data ?? []).filter((item) => !isRead(item.id)).length,
+      unreadCount: (data ?? []).filter((item) => !readIds.has(item.id)).length,
     }),
-    [data, error, loading, isRead, markRead, markAllRead],
+    [data, isRead, markRead, markAllRead, readIds],
   );
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
@@ -104,21 +85,17 @@ export function NotificationItem({ item, onSelect, compact }: { item: Notificati
       <span className="grid min-w-0 flex-1 gap-0.5">
         <strong className={cn("text-[13.5px]", unread ? "font-bold" : "font-medium text-(--text-muted)")}>{item.title}</strong>
         <span className={cn("text-[13px] text-(--text-muted)", compact && "truncate")}>{item.detail}</span>
-        <small className="text-xs text-(--text-subtle)">{safeFormatDateTime(item.createdAt)}</small>
+        <small className="text-xs text-(--text-subtle)">{formatDateTime(item.createdAt)}</small>
       </span>
       {unread && <span aria-label="Unread" className="mt-1.5 size-2 shrink-0 rounded-full bg-(--primary-solid)" />}
     </Link>
   );
 }
 
-function safeFormatDateTime(value: string) {
-  return Number.isNaN(Date.parse(value)) ? "Unknown date" : formatDateTime(value);
-}
-
 const PREVIEW_COUNT = 4;
 
 export function NotificationBell() {
-  const { items, error, unreadCount, markAllRead } = useNotifications();
+  const { items, unreadCount, markAllRead } = useNotifications();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -147,7 +124,7 @@ export function NotificationBell() {
       <Button
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={error && !items ? "Notifications unavailable" : unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
+        aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
         className="relative"
         onClick={() => setOpen((value) => !value)}
         size="icon"
@@ -187,7 +164,6 @@ export function NotificationBell() {
             </header>
 
             <div className="grid gap-0.5 p-1.5">
-              {error && <p className="px-2.5 py-2 text-[13px] text-(--danger)" role="alert">{error}</p>}
               {(items ?? []).slice(0, PREVIEW_COUNT).map((item) => (
                 <NotificationItem compact item={item} key={item.id} onSelect={() => setOpen(false)} />
               ))}

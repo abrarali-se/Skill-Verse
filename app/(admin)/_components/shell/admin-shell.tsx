@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { toast } from "sonner";
 
 import { Brand } from "@/components/shared/brand";
 import { ThemeSelect } from "@/components/shared/theme-select";
@@ -23,13 +22,7 @@ import { RefreshButton } from "./refresh-button";
 
 const IDLE_LIMIT_MS = 15 * 60 * 1000;
 
-interface SidebarContentProps {
-  pathname: string;
-  onNavigate: () => void;
-  onSignOut: () => void;
-}
-
-function SidebarContent({ pathname, onNavigate, onSignOut }: SidebarContentProps) {
+function SidebarContent({ pathname, onNavigate, onSignOut }: { pathname: string; onNavigate: () => void; onSignOut: () => void }) {
   const admin = useAdmin();
   const active = activeNavItem(pathname);
 
@@ -106,19 +99,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   const signOut = useCallback(async () => {
-    try {
-      const { error } = await createClient().auth.signOut();
-      if (error) {
-        console.error("Failed to sign out the administrator.", error);
-        toast.error("We couldn't sign you out. Please try again.");
-        return;
-      }
-
-      hardNavigate("/admin");
-    } catch (signOutError) {
-      console.error("Failed to sign out the administrator.", signOutError);
-      toast.error("We couldn't sign you out. Please try again.");
-    }
+    await createClient().auth.signOut();
+    hardNavigate("/admin");
   }, []);
 
   // Signs out after 15 idle minutes, because this panel can change other accounts.

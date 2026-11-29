@@ -13,21 +13,11 @@ import { UserQuickView } from "./user-quick-view";
 import type { User } from "../types";
 
 const PAGE_SIZE = 10;
-const STATUS_FILTERS = ["All", "Active", "Suspended"] as const;
-const ROLE_FILTERS = ["All", "User", "Admin"] as const satisfies readonly ("All" | User["role"])[];
-const VERIFICATION_FILTERS = ["All", "Verified", "Unverified"] as const;
-type StatusFilter = (typeof STATUS_FILTERS)[number];
-type RoleFilter = (typeof ROLE_FILTERS)[number];
-type VerificationFilter = (typeof VERIFICATION_FILTERS)[number];
-
-function isOneOf<const Values extends readonly string[]>(value: string, values: Values): value is Values[number] {
-  return values.some((option) => option === value);
-}
 
 /** Stops a spreadsheet from running a value as a formula. */
 function csvCell(value: string | number) {
   const text = String(value);
-  const safe = /^[\u0000-\u0020]*[=+\-@]/.test(text) ? `'${text}` : text;
+  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
   return `"${safe.replaceAll('"', '""')}"`;
 }
 
@@ -48,9 +38,9 @@ export function UsersView() {
   const load = useCallback(() => adminFetch<User[]>("/api/admin/users"), []);
   const { data, error, loading } = useAdminData(load, "/api/admin/users");
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("All");
-  const [role, setRole] = useState<RoleFilter>("All");
-  const [verified, setVerified] = useState<VerificationFilter>("All");
+  const [status, setStatus] = useState("All");
+  const [role, setRole] = useState("All");
+  const [verified, setVerified] = useState("All");
   const [page, setPage] = useState(1);
   const [quickView, setQuickView] = useState<User | null>(null);
 
@@ -100,33 +90,9 @@ export function UsersView() {
               />
             </span>
           </label>
-          <Select
-            label="Status"
-            onChange={(value) => {
-              if (isOneOf(value, STATUS_FILTERS)) setStatus(value);
-              setPage(1);
-            }}
-            options={STATUS_FILTERS}
-            value={status}
-          />
-          <Select
-            label="Role"
-            onChange={(value) => {
-              if (isOneOf(value, ROLE_FILTERS)) setRole(value);
-              setPage(1);
-            }}
-            options={ROLE_FILTERS}
-            value={role}
-          />
-          <Select
-            label="Email"
-            onChange={(value) => {
-              if (isOneOf(value, VERIFICATION_FILTERS)) setVerified(value);
-              setPage(1);
-            }}
-            options={VERIFICATION_FILTERS}
-            value={verified}
-          />
+          <Select label="Status" onChange={(value) => { setStatus(value); setPage(1); }} options={["All", "Active", "Suspended"]} value={status} />
+          <Select label="Role" onChange={(value) => { setRole(value); setPage(1); }} options={["All", "User", "Admin"]} value={role} />
+          <Select label="Email" onChange={(value) => { setVerified(value); setPage(1); }} options={["All", "Verified", "Unverified"]} value={verified} />
         </div>
 
         {error && <ErrorNote message={error} />}
@@ -183,7 +149,7 @@ export function UsersView() {
                         <div className="flex min-w-0 items-center gap-3">
                           <Avatar initials={user.initials} url={user.avatarUrl} />
                           <span className="grid min-w-0">
-                            <button className="truncate text-left font-bold hover:underline" onClick={() => setQuickView(user)} type="button">
+                            <button className="truncate text-left font-bold hover:underline" type="button">
                               {user.name}
                             </button>
                             <small className="truncate text-[12.5px] text-(--text-muted)">{user.email}</small>
