@@ -17,7 +17,12 @@ import { useAdmin } from "../shell/admin-context";
 
 const TABS = ["All", "Waiting", "Active", "Closed"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_STATUS: Record<Tab, string> = { All: "all", Waiting: "pending", Active: "accepted", Closed: "closed" };
+const TAB_STATUS: Record<Tab, "all" | "pending" | "accepted" | "closed"> = {
+  All: "all",
+  Waiting: "pending",
+  Active: "accepted",
+  Closed: "closed",
+};
 const STATUS: Record<SwapStatus, { label: string; tone: "warning" | "success" | "danger" | "neutral" }> = {
   pending: { label: "Waiting", tone: "warning" },
   ignored: { label: "Ignored by receiver", tone: "neutral" },
@@ -25,6 +30,14 @@ const STATUS: Record<SwapStatus, { label: string; tone: "warning" | "success" | 
   rejected: { label: "Declined", tone: "danger" },
   cancelled: { label: "Cancelled", tone: "neutral" },
 };
+
+function safeFormatDateTime(value: string) {
+  return Number.isNaN(Date.parse(value)) ? "Unknown date" : formatDateTime(value);
+}
+
+function firstName(value: string) {
+  return value.trim().split(/\s+/)[0] || "Member";
+}
 
 export function SwapsAdminView() {
   const admin = useAdmin();
@@ -94,11 +107,11 @@ export function SwapsAdminView() {
                     <Badge tone={STATUS[row.status].tone}>{STATUS[row.status].label}</Badge>
                   </div>
                   <p className="mt-0.5 text-[13px] text-(--text-muted)">
-                    {row.sender.name.split(" ")[0]} teaches <strong className="font-semibold text-(--text)">{row.senderTeaches}</strong>, {row.receiver.name.split(" ")[0]} teaches <strong className="font-semibold text-(--text)">{row.receiverTeaches}</strong>
+                    {firstName(row.sender.name)} teaches <strong className="font-semibold text-(--text)">{row.senderTeaches}</strong>, {firstName(row.receiver.name)} teaches <strong className="font-semibold text-(--text)">{row.receiverTeaches}</strong>
                   </p>
                   {row.message && <p className="mt-0.5 line-clamp-1 text-[13px] text-(--text-subtle)">&ldquo;{row.message}&rdquo;</p>}
                   {row.cancelReason && <p className="mt-0.5 text-[13px] text-(--text-muted)">Cancelled by {row.cancelledBy ?? "unknown"}: {row.cancelReason}</p>}
-                  <small className="text-xs text-(--text-subtle)">Sent {formatDateTime(row.createdAt)}{row.respondedAt && ` · answered ${formatDateTime(row.respondedAt)}`}</small>
+                  <small className="text-xs text-(--text-subtle)">Sent {safeFormatDateTime(row.createdAt)}{row.respondedAt && ` · answered ${safeFormatDateTime(row.respondedAt)}`}</small>
                 </div>
                 {canEdit && open && (
                   <Button className="justify-self-start sm:justify-self-end" onClick={() => askCancel(row)} size="sm" type="button" variant="outline"><XCircle size={14} /> Cancel</Button>

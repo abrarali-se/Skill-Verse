@@ -18,6 +18,12 @@ import { useAdmin } from "../shell/admin-context";
 const TABS = ["Skills", "Categories"] as const;
 type Tab = (typeof TABS)[number];
 type Notice = { tone: "success" | "error"; message: string } | null;
+const SKILL_STATUSES = ["all", "on", "off"] as const;
+type SkillStatus = (typeof SKILL_STATUSES)[number];
+
+function isSkillStatus(value: string): value is SkillStatus {
+  return SKILL_STATUSES.some((option) => option === value);
+}
 
 type Editing =
   | { kind: "skill"; item: CatalogSkill | null }
@@ -35,15 +41,23 @@ function EditForm({ editing, categories, onClose, onSaved }: { editing: Editing;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
+
+    const trimmedName = name.trim();
+    if (trimmedName.length < 2) {
+      setError("Enter a name with at least 2 characters.");
+      return;
+    }
+
     setSaving(true);
     setError("");
 
     try {
-      const body = { name: name.trim(), description: description.trim(), ...(isSkill && { categoryId }) };
+      const body = { name: trimmedName, description: description.trim(), ...(isSkill && { categoryId }) };
       const result = editing.item
         ? await adminFetch<{ warning?: string }>(`/api/admin/catalog/${isSkill ? "skills" : "categories"}/${editing.item.id}`, { method: "PATCH", body })
         : await adminFetch<{ warning?: string }>("/api/admin/catalog", { method: "POST", body: { kind: editing.kind, ...body } });
-      onSaved(`${name.trim()} was ${editing.item ? "updated" : "added"}.${result.warning ? ` ${result.warning}` : ""}`);
+      onSaved(`${trimmedName} was ${editing.item ? "updated" : "added"}.${result.warning ? ` ${result.warning}` : ""}`);
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "That didn't work.");
     } finally {
@@ -84,7 +98,7 @@ export function CatalogView() {
   const [tab, setTab] = useState<Tab>("Skills");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useState<SkillStatus>("all");
   const [editing, setEditing] = useState<Editing | null>(null);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
@@ -107,9 +121,10 @@ export function CatalogView() {
     return (data?.categories ?? []).filter((item) => !search || item.name.toLowerCase().includes(search));
   }, [data, query]);
 
-  function toggle(kind: "skill" | "category", item: CatalogSkill | CatalogCategory) {
+  function toggle(target: { kind: "skill"; item: CatalogSkill } | { kind: "category"; item: CatalogCategory }) {
+    const { kind, item } = target;
     const turningOff = item.isActive;
-    const usage = kind === "skill" ? (item as CatalogSkill).offers + (item as CatalogSkill).requests : (item as CatalogCategory).skillCount;
+    const usage = kind === "skill" ? item.offers + item.requests : item.skillCount;
 
     setConfirm({
       title: `${turningOff ? "Switch off" : "Switch on"} ${item.name}?`,
@@ -167,7 +182,15 @@ export function CatalogView() {
           {tab === "Skills" && (
             <>
               <Select ariaLabel="Category" className="w-44" onChange={setCategory} options={[{ value: "all", label: "All categories" }, ...(data?.categories ?? []).map((item) => ({ value: item.id, label: item.name }))]} value={category} />
-              <Select ariaLabel="Status" className="w-32" onChange={setStatus} options={[{ value: "all", label: "Any status" }, { value: "on", label: "On" }, { value: "off", label: "Off" }]} value={status} />
+              <Select
+                ariaLabel="Status"
+                className="w-32"
+                onChange={(value) => {
+                  if (isSkillStatus(value)) setStatus(value);
+                }}
+                options={[{ value: "all", label: "Any status" }, { value: "on", label: "On" }, { value: "off", label: "Off" }]}
+                value={status}
+              />
             </>
           )}
         </div>
@@ -197,7 +220,7 @@ export function CatalogView() {
                   {canEdit && (
                     <span className="flex gap-1">
                       <Button aria-label={`Edit ${skill.name}`} onClick={() => setEditing({ kind: "skill", item: skill })} size="icon-sm" title="Edit" type="button" variant="ghost"><Pencil size={15} /></Button>
-                      <Button aria-label={`${skill.isActive ? "Switch off" : "Switch on"} ${skill.name}`} onClick={() => toggle("skill", skill)} size="icon-sm" title={skill.isActive ? "Switch off" : "Switch on"} type="button" variant="ghost"><Power className={skill.isActive ? "text-(--success)" : "text-(--text-subtle)"} size={15} /></Button>
+                      <Button aria-label={`${skill.isActive ? "Switch off" : "Switch on"} ${skill.name}`} onClick={() => toggle({ kind: "skill", item: skill })} size="icon-sm" title={skill.isActive ? "Switch off" : "Switch on"} type="button" variant="ghost"><Power className={skill.isActive ? "text-(--success)" : "text-(--text-subtle)"} size={15} /></Button>
                     </span>
                   )}
                 </li>
@@ -223,7 +246,7 @@ export function CatalogView() {
                   {canEdit && (
                     <span className="flex gap-1">
                       <Button aria-label={`Edit ${item.name}`} onClick={() => setEditing({ kind: "category", item })} size="icon-sm" title="Edit" type="button" variant="ghost"><Pencil size={15} /></Button>
-                      <Button aria-label={`${item.isActive ? "Switch off" : "Switch on"} ${item.name}`} onClick={() => toggle("category", item)} size="icon-sm" title={item.isActive ? "Switch off" : "Switch on"} type="button" variant="ghost"><Power className={item.isActive ? "text-(--success)" : "text-(--text-subtle)"} size={15} /></Button>
+                      <Button aria-label={`${item.isActive ? "Switch off" : "Switch on"} ${item.name}`} onClick={() => toggle({ kind: "category", item })} size="icon-sm" title={item.isActive ? "Switch off" : "Switch on"} type="button" variant="ghost"><Power className={item.isActive ? "text-(--success)" : "text-(--text-subtle)"} size={15} /></Button>
                     </span>
                   )}
                 </li>

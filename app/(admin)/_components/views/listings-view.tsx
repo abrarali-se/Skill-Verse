@@ -18,13 +18,28 @@ import { useAdmin } from "../shell/admin-context";
 
 const TABS = ["Active", "Taken down", "Archived", "All"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_STATUS: Record<Tab, string> = { Active: "active", "Taken down": "removed", Archived: "archived", All: "all" };
+const TAB_STATUS: Record<Tab, "active" | "removed" | "archived" | "all"> = {
+  Active: "active",
+  "Taken down": "removed",
+  Archived: "archived",
+  All: "all",
+};
+const LISTING_TYPES = ["all", "teach", "learn"] as const;
+type ListingTypeFilter = (typeof LISTING_TYPES)[number];
+
+function isListingType(value: string): value is ListingTypeFilter {
+  return LISTING_TYPES.some((option) => option === value);
+}
+
+function safeFormatDate(value: string) {
+  return Number.isNaN(Date.parse(value)) ? "Unknown date" : formatDate(value);
+}
 
 export function ListingsView() {
   const admin = useAdmin();
   const canEdit = hasAccess(admin.access, "editor");
   const [tab, setTab] = useState<Tab>("Active");
-  const [type, setType] = useState("all");
+  const [type, setType] = useState<ListingTypeFilter>("all");
   const [query, setQuery] = useState("");
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; message: string } | null>(null);
@@ -72,7 +87,15 @@ export function ListingsView() {
             <Search className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--text-subtle)" size={15} />
             <Input aria-label="Search listings" className="h-10 pl-9" onChange={(event) => setQuery(event.target.value)} placeholder="Skill or member" type="search" value={query} />
           </span>
-          <Select ariaLabel="Type" className="w-36" onChange={setType} options={[{ value: "all", label: "All types" }, { value: "teach", label: "Offers" }, { value: "learn", label: "Requests" }]} value={type} />
+          <Select
+            ariaLabel="Type"
+            className="w-36"
+            onChange={(value) => {
+              if (isListingType(value)) setType(value);
+            }}
+            options={[{ value: "all", label: "All types" }, { value: "teach", label: "Offers" }, { value: "learn", label: "Requests" }]}
+            value={type}
+          />
         </div>
       </div>
 
@@ -98,7 +121,7 @@ export function ListingsView() {
                   </span>
                   <small className="text-[12.5px] text-(--text-muted)">
                     <Link className="font-semibold hover:underline" href={`/admin/users/${row.owner.id}`}>{row.owner.name}</Link>
-                    {" · "}{row.category} · {labelFor(SKILL_LEVELS, row.level)} · {formatDate(row.createdAt)}
+                    {" · "}{row.category} · {labelFor(SKILL_LEVELS, row.level)} · {safeFormatDate(row.createdAt)}
                   </small>
                   {(row.exchange.length > 0 || row.openToAny) && (
                     <small className="text-[12.5px] text-(--text-muted)">

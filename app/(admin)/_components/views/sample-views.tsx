@@ -6,16 +6,22 @@ import { useCallback, useMemo, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import { useAdminData } from "@/lib/admin-api";
-import { Badge, Card, EmptyState, formatDateTime, PageHeader, RowsSkeleton, SampleNote } from "@/components/app-ui/primitives";
+import { Badge, Card, EmptyState, ErrorNote, formatDateTime, PageHeader, RowsSkeleton, SampleNote } from "@/components/app-ui/primitives";
 import { Select } from "@/components/app-ui/select";
-import { fetchAllActivity, SAMPLE_REQUESTS, SAMPLE_SESSIONS } from "../sample-data";
+import { fetchAllActivity, SAMPLE_REQUESTS, SAMPLE_SESSIONS, type ActivityRow } from "../sample-data";
 
 const CATEGORY_TONES = { Security: "warning", Skills: "primary", Swaps: "info", Account: "neutral" } as const;
+const ACTIVITY_CATEGORIES = ["All", "Account", "Skills", "Swaps", "Security"] as const satisfies readonly ("All" | ActivityRow["category"])[];
+type ActivityCategoryFilter = (typeof ACTIVITY_CATEGORIES)[number];
+
+function isActivityCategory(value: string): value is ActivityCategoryFilter {
+  return ACTIVITY_CATEGORIES.some((option) => option === value);
+}
 
 export function ActivityLogsView() {
-  const { data, loading } = useAdminData(fetchAllActivity);
+  const { data, error, loading } = useAdminData(fetchAllActivity);
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("All");
+  const [category, setCategory] = useState<ActivityCategoryFilter>("All");
 
   const rows = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -39,9 +45,17 @@ export function ActivityLogsView() {
               <Input className="h-10 pl-9 font-normal" onChange={(event) => setQuery(event.target.value)} placeholder="User, email or event" type="search" value={query} />
             </span>
           </label>
-          <Select label="Category" onChange={setCategory} options={["All", "Account", "Skills", "Swaps", "Security"]} value={category} />
+          <Select
+            label="Category"
+            onChange={(value) => {
+              if (isActivityCategory(value)) setCategory(value);
+            }}
+            options={ACTIVITY_CATEGORIES}
+            value={category}
+          />
         </div>
 
+        {error && <ErrorNote message={error} />}
         {loading && !data && <RowsSkeleton label="Loading activity" />}
         {data && rows.length === 0 && <EmptyState icon={Activity} text="Try a different search or category." title="No activity found" />}
 
@@ -58,13 +72,17 @@ export function ActivityLogsView() {
                   {row.user} · {row.email}
                 </p>
               </div>
-              <small className="text-xs text-(--text-subtle)">{formatDateTime(row.createdAt)}</small>
+              <small className="text-xs text-(--text-subtle)">{safeFormatDateTime(row.createdAt)}</small>
             </li>
           ))}
         </ul>
       </Card>
     </>
   );
+}
+
+function safeFormatDateTime(value: string) {
+  return Number.isNaN(Date.parse(value)) ? "Unknown date" : formatDateTime(value);
 }
 
 const REQUEST_TONES = { Open: "warning", "In progress": "info", Closed: "neutral" } as const;
