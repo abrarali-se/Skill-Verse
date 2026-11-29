@@ -3,6 +3,23 @@ import assert from "node:assert/strict";
 import { auditActionDetails, auditActionLabel, filterAuditRows, serializeAuditRows } from "./admin-audit.js";
 import { csvCell, serializeCsv } from "./admin-csv.js";
 import type { AuditRow } from "./admin-log.js";
+import {
+  filterAdminListings,
+  filterAdminSwaps,
+  filterCatalogCategories,
+  filterCatalogSkills,
+  isCatalogSkillStatusFilter,
+  isListingTypeFilter,
+  summarizeCatalog,
+  validateCatalogEditorInput,
+} from "./admin-marketplace-helpers.js";
+import type { ListingStatusFilter, ListingTypeFilter, SwapStatusFilter } from "./admin-marketplace-helpers.js";
+import {
+  filterAdminConversations,
+  filterAdminReports,
+  reportReasonLabel,
+  validateWarningMessage,
+} from "./admin-moderation-helpers.js";
 import type { PersonRef } from "./admin-moderation.js";
 import { transformAdminReports, type ReportRow } from "./admin-report-transform.js";
 import { hasAccess, parseAssignableAccess, userActionRefusal } from "./admin-permissions.js";
@@ -159,6 +176,182 @@ function checkAuditHelpers() {
   assert.match(serializeAuditRows(rows), /toString/);
 }
 
+function checkModerationHelpers() {
+  const reports = [
+    { id: "reviewing", status: "reviewing", reason: "harassment", reported: { name: "Lin Chen" }, reporter: { name: "Ada Lovelace" } },
+    { id: "pending", status: "pending", reason: "spam", reported: { name: "Sam Lee" }, reporter: { name: "Lin Chen" } },
+    { id: "dismissed", status: "dismissed", reason: "unknown_reason", reported: { name: "Taylor" }, reporter: { name: "Morgan" } },
+    { id: "resolved", status: "resolved", reason: "other", reported: { name: "Jordan" }, reporter: { name: "Casey" } },
+  ] as const;
+
+  assert.equal(reportReasonLabel("harassment"), "Harassment or abuse");
+  assert.equal(reportReasonLabel("unknown_reason"), "unknown_reason");
+  assert.deepEqual(filterAdminReports(reports, "Open", "").map((report) => report.id), ["reviewing", "pending"]);
+  assert.deepEqual(filterAdminReports(reports, "Resolved", "").map((report) => report.id), ["resolved"]);
+  assert.deepEqual(filterAdminReports(reports, "Dismissed", "").map((report) => report.id), ["dismissed"]);
+  assert.deepEqual(filterAdminReports(reports, "All", "  HARASSMENT OR ABUSE ").map((report) => report.id), ["reviewing"]);
+  assert.deepEqual(filterAdminReports(reports, "All", "sam lee").map((report) => report.id), ["pending"]);
+  assert.deepEqual(filterAdminReports([], "Open", ""), []);
+
+  const conversations = [
+    {
+      id: "active",
+      state: "active",
+      openReports: 0,
+      people: [{ name: "Ada Lovelace", username: "ada" }, { name: "Lin Chen", username: "lin" }],
+    },
+    {
+      id: "paused",
+      state: "paused",
+      openReports: 1,
+      people: [{ name: "Sam Lee", username: "sam" }, { name: "Taylor", username: "tay" }],
+    },
+    {
+      id: "ended-reported",
+      state: "ended",
+      openReports: 2,
+      people: [{ name: "Jordan", username: "jordan" }, { name: "Casey", username: "casey" }],
+    },
+  ] as const;
+
+  assert.deepEqual(filterAdminConversations(conversations, "all", "").map((row) => row.id), ["active", "paused", "ended-reported"]);
+  assert.deepEqual(filterAdminConversations(conversations, "active", "ADA").map((row) => row.id), ["active"]);
+  assert.deepEqual(filterAdminConversations(conversations, "paused", "").map((row) => row.id), ["paused"]);
+  assert.deepEqual(filterAdminConversations(conversations, "reported", "").map((row) => row.id), ["paused", "ended-reported"]);
+  assert.deepEqual(filterAdminConversations(conversations, "all", "missing"), []);
+  assert.deepEqual(filterAdminConversations([], "reported", ""), []);
+
+  assert.equal(validateWarningMessage("short"), "Write at least 10 characters for the warning.");
+  assert.equal(validateWarningMessage(" 1234567890 "), null);
+  assert.equal(validateWarningMessage("x".repeat(500)), null);
+  assert.equal(validateWarningMessage("x".repeat(501)), "Keep the warning to 500 characters or fewer.");
+}
+
+function checkMarketplaceHelpers() {
+  const skills = [
+    { id: "python", name: "Python", category: "Programming", categoryId: "programming", isActive: true, offers: 1, requests: 0 },
+    { id: "python-off", name: "Python Basics", category: "Programming", categoryId: "programming", isActive: false, offers: 0, requests: 0 },
+    { id: "databases", name: "Databases", category: "Data", categoryId: "data", isActive: true, offers: 0, requests: 0 },
+  ] as const;
+  const categories = [{ id: "programming", name: "Programming" }, { id: "data", name: "Data Science" }] as const;
+
+  assert.equal(isCatalogSkillStatusFilter("all"), true);
+  assert.equal(isCatalogSkillStatusFilter("on"), true);
+  assert.equal(isCatalogSkillStatusFilter("off"), true);
+  assert.equal(isCatalogSkillStatusFilter("unknown"), false);
+  assert.deepEqual(filterCatalogSkills(skills, "python", "all", "all").map((skill) => skill.id), ["python", "python-off"]);
+  assert.deepEqual(filterCatalogSkills(skills, "  ", "programming", "on").map((skill) => skill.id), ["python"]);
+  assert.deepEqual(filterCatalogSkills(skills, "", "programming", "off").map((skill) => skill.id), ["python-off"]);
+  assert.deepEqual(filterCatalogSkills(skills, "data", "all", "all").map((skill) => skill.id), ["databases"]);
+  assert.deepEqual(filterCatalogSkills([], "", "all", "all"), []);
+  assert.deepEqual(filterCatalogCategories(categories, "science").map((category) => category.id), ["data"]);
+  assert.deepEqual(filterCatalogCategories(categories, "missing"), []);
+  assert.deepEqual(summarizeCatalog(skills), { skills: 3, unused: 1, off: 1 });
+  assert.deepEqual(summarizeCatalog([]), { skills: 0, unused: 0, off: 0 });
+
+  const validSkill = validateCatalogEditorInput({
+    kind: "skill",
+    name: "  TypeScript ",
+    description: "  Typed JavaScript  ",
+    categoryId: "  programming ",
+  });
+  assert.deepEqual(validSkill, {
+    valid: true,
+    input: { kind: "skill", name: "TypeScript", description: "Typed JavaScript", categoryId: "programming" },
+  });
+  assert.deepEqual(validateCatalogEditorInput({ kind: "category", name: " CS ", description: "" }), {
+    valid: true,
+    input: { kind: "category", name: "CS", description: "" },
+  });
+  assert.deepEqual(validateCatalogEditorInput({ kind: "category", name: "  ", description: "" }), {
+    valid: false,
+    message: "Enter a name with at least 2 characters.",
+  });
+  assert.equal(validateCatalogEditorInput({ kind: "category", name: "a".repeat(61), description: "" }).valid, false);
+  assert.equal(validateCatalogEditorInput({ kind: "category", name: "Valid", description: "d".repeat(301) }).valid, false);
+  assert.deepEqual(validateCatalogEditorInput({ kind: "skill", name: "Valid", description: "", categoryId: " " }), {
+    valid: false,
+    message: "Choose a category.",
+  });
+
+  assert.equal(isListingTypeFilter("all"), true);
+  assert.equal(isListingTypeFilter("teach"), true);
+  assert.equal(isListingTypeFilter("learn"), true);
+  assert.equal(isListingTypeFilter("request"), false);
+
+  const listings = [
+    {
+      id: "active-teach",
+      skillName: "Python",
+      category: "Programming",
+      type: "teach",
+      moderationStatus: "active",
+      archivedAt: null,
+      owner: { name: "Ada", username: "ada" },
+    },
+    {
+      id: "removed-learn",
+      skillName: "Databases",
+      category: "Data",
+      type: "learn",
+      moderationStatus: "removed",
+      archivedAt: null,
+      owner: { name: "Lin", username: "lin" },
+    },
+    {
+      id: "archived-active",
+      skillName: "Algorithms",
+      category: "Computer Science",
+      type: "teach",
+      moderationStatus: "active",
+      archivedAt: "2025-01-03T00:00:00.000Z",
+      owner: { name: "Sam", username: "sam" },
+    },
+    {
+      id: "archived-removed",
+      skillName: "Networks",
+      category: "IT",
+      type: "learn",
+      moderationStatus: "removed",
+      archivedAt: "2025-01-04T00:00:00.000Z",
+      owner: { name: "Taylor", username: "tay" },
+    },
+  ] as const;
+
+  const listingFilters: ListingStatusFilter[] = ["active", "removed", "archived", "all"];
+  assert.deepEqual(listingFilters.map((status) => filterAdminListings(listings, status, "all", "").map((row) => row.id)), [
+    ["active-teach"],
+    ["removed-learn", "archived-removed"],
+    ["archived-active", "archived-removed"],
+    ["active-teach", "removed-learn", "archived-active", "archived-removed"],
+  ]);
+  const listingTypes: ListingTypeFilter[] = ["teach", "learn"];
+  assert.deepEqual(listingTypes.map((type) => filterAdminListings(listings, "all", type, "").map((row) => row.id)), [
+    ["active-teach", "archived-active"],
+    ["removed-learn", "archived-removed"],
+  ]);
+  assert.deepEqual(filterAdminListings(listings, "all", "all", " LIN ").map((row) => row.id), ["removed-learn"]);
+  assert.deepEqual(filterAdminListings([], "all", "all", ""), []);
+
+  const swaps = [
+    { id: "pending", status: "pending", sender: { name: "Ada" }, receiver: { name: "Lin" }, senderTeaches: "Python", receiverTeaches: "Databases" },
+    { id: "ignored", status: "ignored", sender: { name: "Sam" }, receiver: { name: "Taylor" }, senderTeaches: "Math", receiverTeaches: "Physics" },
+    { id: "accepted", status: "accepted", sender: { name: "Morgan" }, receiver: { name: "Jordan" }, senderTeaches: "C++", receiverTeaches: "Networks" },
+    { id: "rejected", status: "rejected", sender: { name: "Casey" }, receiver: { name: "Riley" }, senderTeaches: "Design", receiverTeaches: "History" },
+    { id: "cancelled", status: "cancelled", sender: { name: "Devin" }, receiver: { name: "Quinn" }, senderTeaches: "Rust", receiverTeaches: "Databases" },
+  ] as const;
+  const swapFilters: SwapStatusFilter[] = ["pending", "accepted", "closed", "all"];
+  assert.deepEqual(swapFilters.map((status) => filterAdminSwaps(swaps, status, "").map((row) => row.id)), [
+    ["pending", "ignored"],
+    ["accepted"],
+    ["rejected", "cancelled"],
+    ["pending", "ignored", "accepted", "rejected", "cancelled"],
+  ]);
+  assert.deepEqual(filterAdminSwaps(swaps, "all", "python").map((row) => row.id), ["pending"]);
+  assert.deepEqual(filterAdminSwaps(swaps, "closed", "missing"), []);
+  assert.deepEqual(filterAdminSwaps([], "all", ""), []);
+}
+
 function checkCsvAndUserDirectoryHelpers() {
   assert.equal(csvCell('a,"b"'), '"a,""b"""');
   assert.equal(csvCell("  =SUM(1,1)"), "\"'  =SUM(1,1)\"");
@@ -230,6 +423,8 @@ function checkCsvAndUserDirectoryHelpers() {
 checkPermissions();
 checkReportTransformation();
 checkAuditHelpers();
+checkModerationHelpers();
+checkMarketplaceHelpers();
 checkCsvAndUserDirectoryHelpers();
 
 console.log("Admin helper checks passed.");
