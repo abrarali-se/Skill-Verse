@@ -16,12 +16,26 @@ import { useAdmin } from "../shell/admin-context";
 
 const TABS = ["All", "Active", "Paused", "Reported"] as const;
 type Tab = (typeof TABS)[number];
+const TAB_STATE: Record<Tab, "all" | "active" | "paused" | "reported"> = {
+  All: "all",
+  Active: "active",
+  Paused: "paused",
+  Reported: "reported",
+};
 
 const STATE_BADGES = {
   active: { tone: "success", label: "Active swap" },
   ended: { tone: "neutral", label: "Swap ended" },
   paused: { tone: "danger", label: "Paused" },
 } as const;
+
+function firstName(value: string) {
+  return value.trim().split(/\s+/)[0] || "Member";
+}
+
+function safeFormatDateTime(value: string) {
+  return Number.isNaN(Date.parse(value)) ? "Unknown date" : formatDateTime(value);
+}
 
 export function ChatsAdminView() {
   const admin = useAdmin();
@@ -31,8 +45,8 @@ export function ChatsAdminView() {
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; message: string } | null>(null);
 
-  const load = useCallback(() => adminFetch<AdminConversation[]>(`/api/admin/chats?state=${tab.toLowerCase()}`), [tab]);
-  const { data, error, loading, reload } = useAdminData(load, `/api/admin/chats?state=${tab.toLowerCase()}`);
+  const load = useCallback(() => adminFetch<AdminConversation[]>(`/api/admin/chats?state=${TAB_STATE[tab]}`), [tab]);
+  const { data, error, loading, reload } = useAdminData(load, `/api/admin/chats?state=${TAB_STATE[tab]}`);
 
   const rows = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -104,10 +118,10 @@ export function ChatsAdminView() {
                     )}
                   </span>
                   {row.teaches[0] && row.teaches[1] && (
-                    <small className="text-[12.5px] text-(--text-muted)">{row.people[0].name.split(" ")[0]} teaches {row.teaches[0]} · {row.people[1].name.split(" ")[0]} teaches {row.teaches[1]}</small>
+                    <small className="text-[12.5px] text-(--text-muted)">{firstName(row.people[0].name)} teaches {row.teaches[0]} · {firstName(row.people[1].name)} teaches {row.teaches[1]}</small>
                   )}
                   <small className="text-[12.5px] text-(--text-subtle)">
-                    {row.messageCount} message{row.messageCount === 1 ? "" : "s"} · {row.lastMessageAt ? `last ${formatDateTime(row.lastMessageAt)}` : "no messages yet"} · opened {formatDateTime(row.createdAt)}
+                    {row.messageCount} message{row.messageCount === 1 ? "" : "s"} · {row.lastMessageAt ? `last ${safeFormatDateTime(row.lastMessageAt)}` : "no messages yet"} · opened {safeFormatDateTime(row.createdAt)}
                   </small>
                   {row.lockReason && <small className="text-[12.5px] text-(--danger)">Paused: {row.lockReason}</small>}
                 </span>
