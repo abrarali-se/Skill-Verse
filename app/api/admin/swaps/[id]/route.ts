@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 
-import { requireAdmin } from "@/lib/admin-auth";
-import { LOG_WARNING, writeAdminLog } from "@/lib/admin-log";
-import { notify } from "@/lib/notify";
+import { requireAdmin } from "@/modules/admin/server/admin-auth";
+import { LOG_WARNING, writeAdminLog } from "@/modules/admin/server/admin-log";
+import { notify } from "@/shared/notifications/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { reanchorChat } from "@/modules/peer-to-peer/server/swap-tracks";
 
 const bodySchema = z.object({ action: z.literal("cancel"), reason: z.string().trim().min(3).max(500) });
 
@@ -35,6 +36,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   }
 
   if (!data) return NextResponse.json({ error: "This swap is already closed." }, { status: 409 });
+
+  // If they have other skill swaps running, their chat stays open on one of those.
+  await reanchorChat(service, data.sender_id, data.receiver_id);
 
   await notify(
     [data.sender_id, data.receiver_id].map((userId) => ({

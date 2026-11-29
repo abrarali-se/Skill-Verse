@@ -1,5 +1,6 @@
-import LoginForm from "../_components/login-form";
+import LoginForm from "@/shared/auth/components/login-form"
 
 export default function LoginPage() {
   return <LoginForm />;
 }
+

@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 
-import { requireAdmin } from "@/lib/admin-auth";
-import type { AdminConversation } from "@/lib/admin-moderation";
-import { personOrRemoved, personRefs } from "@/lib/admin-moderation-server";
-import { CONVERSATION_COLUMNS, type ConversationRow } from "@/lib/chat-server";
-import { skillNames } from "@/lib/swap-requests";
+import { requireAdmin } from "@/modules/admin/server/admin-auth";
+import type { AdminConversation } from "@/modules/admin/lib/moderation";
+import { personOrRemoved, personRefs } from "@/modules/admin/server/moderation";
+import { messageCounts } from "@/modules/peer-to-peer/server/chat-list-queries";
+import { CONVERSATION_COLUMNS, type ConversationRow } from "@/modules/peer-to-peer/server/conversations";
+import { skillNames } from "@/modules/peer-to-peer/server/swap-requests";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const querySchema = z.object({ state: z.enum(["all", "active", "paused", "reported"]).default("all") });
@@ -42,12 +43,12 @@ export async function GET(request: Request) {
       ids.length
         ? service.from("reports").select("reference_id").eq("reference_type", "conversation").in("reference_id", ids).in("status", ["pending", "reviewing"])
         : Promise.resolve({ data: [] as { reference_id: string }[] }),
-      Promise.all(ids.map((id) => service.from("chat_messages").select("id", { count: "exact", head: true }).eq("conversation_id", id))),
+      messageCounts(service, ids),
     ]);
 
     const names = await skillNames(service, (swaps ?? []).flatMap((swap) => [swap.sender_teach_skill_id, swap.sender_learn_skill_id]));
 
-    let result = rows.map((row, index): AdminConversation => {
+    let result = rows.map((row): AdminConversation => {
       const swap = (swaps ?? []).find((item) => item.id === row.swap_request_id);
       const teach = (personId: string) => (swap ? names.get(swap.sender_id === personId ? swap.sender_teach_skill_id : swap.sender_learn_skill_id) ?? null : null);
 
@@ -58,7 +59,7 @@ export async function GET(request: Request) {
         state: row.locked_at ? "paused" : swap?.status === "accepted" ? "active" : "ended",
         lockReason: row.lock_reason,
         lockedAt: row.locked_at,
-        messageCount: counts[index].count ?? 0,
+        messageCount: counts.get(row.id) ?? 0,
         lastMessageAt: row.last_message_at,
         createdAt: row.created_at,
         openReports: (reports ?? []).filter((report) => report.reference_id === row.id).length,

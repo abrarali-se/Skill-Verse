@@ -1,26 +1,13 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 
-import { requireAdmin } from "@/lib/admin-auth";
-import { skillNames, SWAP_COLUMNS, type SwapRow } from "@/lib/swap-requests";
+import type { AdminSwap } from "@/modules/admin/lib/api-types";
+import { requireAdmin } from "@/modules/admin/server/admin-auth";
+import { skillNames, SWAP_COLUMNS, type SwapRow } from "@/modules/peer-to-peer/server/swap-requests";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { SwapStatus } from "@/lib/swaps";
 
 const querySchema = z.object({ status: z.enum(["all", "pending", "accepted", "closed"]).default("all") });
 
-export interface AdminSwap {
-  id: string;
-  status: SwapStatus;
-  sender: { id: string; name: string };
-  receiver: { id: string; name: string };
-  senderTeaches: string;
-  receiverTeaches: string;
-  message: string;
-  createdAt: string;
-  respondedAt: string | null;
-  cancelReason: string | null;
-  cancelledBy: string | null;
-}
 
 /** Every swap request between members, newest first. */
 export async function GET(request: Request) {

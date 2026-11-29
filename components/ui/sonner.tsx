@@ -13,10 +13,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group"
       position="bottom-right"
       closeButton
-      expand
+      expand={false}
       richColors
-      visibleToasts={5}
-      duration={5000}
+      visibleToasts={2}
+      duration={3500}
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />

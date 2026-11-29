@@ -1,7 +1,7 @@
-import { RequestsView } from "@/app/(admin)/_components/views/sample-views";
+import { RequestsAdminView } from "@/modules/admin/components/views/requests-admin-view";
 
 export const metadata = { title: "Requests" };
 
 export default function Page() {
-  return <RequestsView />;
+  return <RequestsAdminView />;
 }

@@ -5,14 +5,16 @@ import { motion } from "motion/react";
 import Image from "next/image";
 import type { ComponentProps, ReactNode } from "react";
 
+import { isLocalImage } from "@/lib/image-src";
 import { cn } from "@/lib/utils";
 
 export function PageHeader({ title, description, actions }: { title: string; description: string; actions?: ReactNode }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4">
       <div className="min-w-0">
-        <h1 className="font-heading text-[clamp(1.5rem,2.6vw,1.9rem)] leading-tight font-extrabold tracking-[-0.02em]">{title}</h1>
-        <p className="mt-1 text-[15px] text-(--text-muted)">{description}</p>
+        {/* On phones the top bar already shows the page name, so the title stays smaller. */}
+        <h1 className="font-heading text-[1.35rem] leading-tight font-bold tracking-[-0.02em] sm:text-[clamp(1.5rem,2.6vw,1.9rem)]">{title}</h1>
+        <p className="mt-1 hidden text-[15px] text-(--text-muted) sm:block">{description}</p>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -37,20 +39,21 @@ export function CardHeader({ title, description, actions }: { title: string; des
 
 export function StatCard({ label, value, note, icon: Icon, tone }: { label: string; value: number; note: string; icon: LucideIcon; tone?: "danger" }) {
   return (
-    <article className="group relative flex items-start justify-between gap-3 overflow-hidden rounded-xl border border-(--line) bg-(--surface) p-4 shadow-(--shadow-sm) transition duration-200 ease-smooth hover:-translate-y-0.5 hover:border-(--primary-soft-line) hover:shadow-(--shadow-md) dark:hover:border-(--line-strong)">
+    <article className="group relative flex items-start justify-between gap-3 overflow-hidden rounded-xl border border-(--line) bg-(--surface) p-3 shadow-(--shadow-sm) transition sm:p-4 duration-200 ease-smooth hover:-translate-y-0.5 hover:border-(--primary-soft-line) hover:shadow-(--shadow-md) dark:hover:border-(--line-strong)">
       <span aria-hidden="true" className={cn("pointer-events-none absolute inset-0 opacity-70 transition-opacity duration-200 group-hover:opacity-100 dark:hidden", tone === "danger" ? "bg-[linear-gradient(150deg,var(--danger-soft),transparent_42%)]" : "bg-[linear-gradient(150deg,var(--primary-soft),transparent_42%)]")} />
       <div className="relative min-w-0">
-        <p className="text-[13.5px] font-medium text-(--text-muted)">{label}</p>
-        <p className="mt-1.5 font-heading text-[1.75rem] leading-none font-extrabold">{value.toLocaleString()}</p>
-        <p className="mt-2 text-[12.5px] text-(--text-subtle)">{note}</p>
+        <p className="truncate text-[12.5px] font-medium text-(--text-muted) sm:text-[13.5px]">{label}</p>
+        <p className="mt-1 font-heading text-[1.4rem] leading-none font-extrabold sm:mt-1.5 sm:text-[1.75rem]">{value.toLocaleString()}</p>
+        {/* Phones show stats two to a row, so the note stays for wider screens. */}
+        <p className="mt-2 hidden text-[12.5px] text-(--text-subtle) sm:block">{note}</p>
       </div>
       <span
         className={cn(
-          "relative grid size-9 shrink-0 place-items-center rounded-lg",
+          "relative grid size-7 shrink-0 place-items-center rounded-lg sm:size-9",
           tone === "danger" ? "bg-(--danger-soft) text-(--danger)" : "bg-(--primary-soft) text-(--on-primary-soft)",
         )}
       >
-        <Icon size={17} />
+        <Icon className="size-3.5 sm:size-[17px]" />
       </span>
     </article>
   );
@@ -85,7 +88,7 @@ export function Avatar({ url, initials, size = "md" }: { url: string | null; ini
         size === "lg" ? "size-16 text-lg" : size === "sm" ? "size-8 text-[11px]" : "size-9 text-xs",
       )}
     >
-      {url ? <Image alt="" className="object-cover" fill sizes="64px" src={url} unoptimized /> : initials}
+      {url ? <Image alt="" className="object-cover" fill sizes="64px" src={url} unoptimized={isLocalImage(url)} /> : initials}
     </span>
   );
 }

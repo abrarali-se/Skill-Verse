@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 
-import { ADMIN_ACCESS_KEY, accessForUser, isRootEmail, requireAdmin } from "@/lib/admin-auth";
-import { LOG_WARNING, writeAdminLog } from "@/lib/admin-log";
+import { ADMIN_ACCESS_KEY, accessForUser, isRootEmail, requireAdmin } from "@/modules/admin/server/admin-auth";
+import { LOG_WARNING, writeAdminLog } from "@/modules/admin/server/admin-log";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createAdminNotification } from "@/lib/admin-notifications";
 
 const accessSchema = z.enum(["editor", "viewer"]);
 const addSchema = z.object({ email: z.email(), access: accessSchema });
@@ -121,12 +120,6 @@ export async function POST(request: Request) {
         targetLabel: target.email,
         reason: `Access level: ${body.data.access}`,
     });
-    await createAdminNotification({
-        kind: "Admin",
-        title: "Administrator added",
-        detail: `${target.email} was granted ${body.data.access} access.`,
-        href: "/admin/administrators",
-    });
 
     return NextResponse.json({ success: true, warning: logged ? undefined : LOG_WARNING });
 }
@@ -155,12 +148,6 @@ export async function PATCH(request: Request) {
         targetUserId: target.id,
         targetLabel: target.email,
         reason: `New access level: ${body.data.access}`,
-    });
-    await createAdminNotification({
-        kind: "Admin",
-        title: "Administrator access changed",
-        detail: `${target.email} access changed to ${body.data.access}.`,
-        href: "/admin/administrators",
     });
 
     return NextResponse.json({ success: true, warning: logged ? undefined : LOG_WARNING });
@@ -194,12 +181,6 @@ export async function DELETE(request: Request) {
         targetUserId: target.id,
         targetLabel: target.email,
         reason: body.data.reason,
-    });
-    await createAdminNotification({
-        kind: "Admin",
-        title: "Administrator removed",
-        detail: `${target.email} no longer has administrator access.`,
-        href: "/admin/administrators",
     });
 
     return NextResponse.json({ success: true, warning: logged ? undefined : LOG_WARNING });

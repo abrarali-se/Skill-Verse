@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AuthLayoutClient } from "./_components/auth-layout";
+import { AuthLayoutClient } from "@/shared/auth/components/auth-layout";
 
 function AuthFallback() {
   return (

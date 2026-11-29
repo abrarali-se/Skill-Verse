@@ -3,7 +3,7 @@
 import { Menu, X } from "lucide-react";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Brand } from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { ThemeIconButton } from "./theme-switch";
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function LandingNav() {
-  const { ready, activeModule, goToModule } = useLanding();
+  const { ready, activeModule } = useLanding();
   const { scrollY } = useScroll();
   const [floating, setFloating] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -51,11 +51,6 @@ export function LandingNav() {
     return () => cancelAnimationFrame(frame);
   }, [highlighted]);
 
-  function handleModuleClick(event: MouseEvent, id: ModuleId) {
-    event.preventDefault();
-    setMenuOpen(false);
-    goToModule(id);
-  }
 
   return (
     <motion.header
@@ -89,14 +84,13 @@ export function LandingNav() {
               transition={{ type: "spring", stiffness: 380, damping: 36 }}
             />
             {modules.map(({ id, label }) => (
-              <a
+              <Link
                 className={cn(
                   "relative rounded-lg px-3.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-(--primary-solid)",
                   highlighted === id ? "text-(--on-primary-soft)" : "text-(--text-muted)",
                 )}
-                href="#modules"
+                href={`/features/${id}`}
                 key={id}
-                onClick={(event) => handleModuleClick(event, id)}
                 onPointerEnter={() => setHovered(id)}
                 ref={(element) => {
                   if (element) linkRefs.current.set(id, element);
@@ -104,7 +98,7 @@ export function LandingNav() {
                 }}
               >
                 {label}
-              </a>
+              </Link>
             ))}
           </div>
         </nav>
@@ -141,11 +135,11 @@ export function LandingNav() {
             transition={{ duration: 0.2, ease: EASE }}
           >
             {modules.map(({ id, label, summary, icon: Icon }) => (
-              <a
+              <Link
                 className="flex items-center gap-3 rounded-lg p-2.5 transition-colors hover:bg-(--surface-2)"
-                href="#modules"
+                href={`/features/${id}`}
                 key={id}
-                onClick={(event) => handleModuleClick(event, id)}
+                onClick={() => setMenuOpen(false)}
               >
                 <span className="grid size-10 place-items-center rounded-lg bg-(--primary-soft) text-(--on-primary-soft)">
                   <Icon size={18} />
@@ -154,7 +148,7 @@ export function LandingNav() {
                   <strong className="text-sm font-bold">{label}</strong>
                   <small className="text-xs text-(--text-muted)">{summary}</small>
                 </span>
-              </a>
+              </Link>
             ))}
             <div className="mt-2 grid grid-cols-2 gap-2 border-t border-(--line) pt-2.5">
               <Button asChild variant="outline">

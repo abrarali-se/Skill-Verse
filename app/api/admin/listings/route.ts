@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
 
-import { requireAdmin } from "@/lib/admin-auth";
-import { skillNames } from "@/lib/swap-requests";
+import type { AdminListing } from "@/modules/admin/lib/api-types";
+import { requireAdmin } from "@/modules/admin/server/admin-auth";
+import { skillNames } from "@/modules/peer-to-peer/server/swap-requests";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const querySchema = z.object({
@@ -10,22 +11,6 @@ const querySchema = z.object({
   type: z.enum(["all", "teach", "learn"]).default("all"),
 });
 
-export interface AdminListing {
-  id: string;
-  skillName: string;
-  category: string;
-  type: "teach" | "learn";
-  level: string;
-  visibility: "public" | "hidden";
-  moderationStatus: "active" | "removed";
-  moderationReason: string | null;
-  archivedAt: string | null;
-  createdAt: string;
-  /** What the member wants back (offers) or can teach back (requests). */
-  exchange: string[];
-  openToAny: boolean;
-  owner: { id: string; name: string; username: string };
-}
 
 /** Every member's offers (teach) and requests (learn), for moderation. */
 export async function GET(request: Request) {

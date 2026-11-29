@@ -4,10 +4,7 @@ import { gsap } from "gsap";
 import { useEffect, useRef, useState } from "react";
 
 import { Brand } from "@/components/shared/brand";
-import { INTRO_STORAGE_KEY, useLanding } from "./landing-provider";
-
-/** Hides the intro before first paint when it has already played in this visit. */
-const INTRO_SCRIPT = `try{if(sessionStorage.getItem(${JSON.stringify(INTRO_STORAGE_KEY)}))document.documentElement.dataset.introPlayed="1"}catch(e){}`;
+import { useLanding } from "./landing-provider";
 
 const HOLD_SECONDS = 0.9;
 const RISE_SECONDS = 1.6;
@@ -53,7 +50,6 @@ export function Preloader() {
 
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
       <div
         aria-hidden="true"
         className="fixed inset-0 z-100 overflow-hidden [[data-intro-played]_&]:hidden"

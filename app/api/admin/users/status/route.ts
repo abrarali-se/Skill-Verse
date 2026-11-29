@@ -1,14 +1,17 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import * as z from "zod";
 
-import { endUserSessions, refuseUserAction, requireAdmin } from "@/lib/admin-auth";
-import { LOG_WARNING, writeAdminLog } from "@/lib/admin-log";
+import { endUserSessions, refuseUserAction, requireAdmin } from "@/modules/admin/server/admin-auth";
+import { LOG_WARNING, writeAdminLog } from "@/modules/admin/server/admin-log";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mailAccountStatus } from "@/shared/email/account-mail";
 
 const bodySchema = z.object({
     userId: z.uuid(),
     status: z.enum(["Active", "Suspended"]),
     reason: z.string().trim().min(3).max(500),
+    /** Tell them by email. On unless the admin turns it off. */
+    email: z.boolean().default(true),
 });
 
 export async function PATCH(request: Request) {
@@ -20,7 +23,7 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ error: "A user, a status and a reason are required." }, { status: 400 });
     }
 
-    const { userId, status, reason } = body.data;
+    const { userId, status, reason, email } = body.data;
     const refusal = await refuseUserAction(actor, userId);
     if (refusal) return refusal;
 
@@ -58,6 +61,9 @@ export async function PATCH(request: Request) {
         targetLabel: target.user?.email,
         reason,
     });
+
+    // The reason stays in the audit log; the member gets a plain notice from the team.
+    if (email) after(() => mailAccountStatus(userId, isBanned));
 
     return NextResponse.json({ success: true, warning: logged ? undefined : LOG_WARNING });
 }

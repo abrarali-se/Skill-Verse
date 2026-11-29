@@ -1,8 +1,7 @@
 import { cookies } from 'next/headers'
 import { NextResponse, type NextRequest } from 'next/server'
 
-import { createClient } from '@/lib/server'
-import { createAdminNotification } from '@/lib/admin-notifications'
+import { createClient } from '@/lib/supabase/server'
 import { REMEMBER_COOKIE, rememberCookieOptions } from '@/lib/supabase/session-cookies'
 
 export async function GET(request: NextRequest) {
@@ -40,17 +39,6 @@ export async function GET(request: NextRequest) {
 
   if (userError || !userData.user) {
     return NextResponse.redirect(`${origin}/login?error=oauth_callback_failed`)
-  }
-
-  const createdAt = new Date(userData.user.created_at).getTime()
-  const lastSignInAt = userData.user.last_sign_in_at ? new Date(userData.user.last_sign_in_at).getTime() : 0
-  if (lastSignInAt > 0 && Math.abs(lastSignInAt - createdAt) < 10_000) {
-    await createAdminNotification({
-      kind: "Signup",
-      title: "New account",
-      detail: `${userData.user.email ?? "A user"} created an account with Google.`,
-      href: "/admin/users",
-    })
   }
 
   return NextResponse.redirect(`${origin}${next}`)

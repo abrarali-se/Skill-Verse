@@ -1,4 +1,4 @@
-import { ActivityLogsView } from "@/app/(admin)/_components/views/sample-views";
+import { ActivityLogsView } from "@/modules/admin/components/views/activity-view";
 
 export const metadata = { title: "Activity logs" };
 

@@ -1,4 +1,4 @@
-import { ChatsAdminView } from "@/app/(admin)/_components/views/chats-admin-view";
+import { ChatsAdminView } from "@/modules/admin/components/views/chats-admin-view";
 
 export const metadata = { title: "Conversations" };
 

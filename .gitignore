@@ -30,9 +30,10 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files: secrets never go to GitHub. Only the blank examples are shared.
 .env*
 !.env.example
+!.env.test.example
 
 # vercel
 .vercel
@@ -40,3 +41,26 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# browser tests: saved sign-ins, results and reports
+/tests/e2e/.auth/
+/tests/e2e/.results/
+/tests/e2e/.report/
+
+# project documents (report, templates, proposals): kept on your computer, not on GitHub
+/Documentations/
+*.docx
+*.doc
+*.pdf
+*.pptx
+*.xlsx
+
+# database SQL (migrations and scripts): kept locally, run by hand in Supabase
+/supabase/
+*.sql
+
+# local tool settings
+/.claude/
+/.vscode/
+/.idea/
+/.github/
