@@ -13,16 +13,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminFetch, useAdminData } from "@/lib/admin-api";
 import { REPORT_STATUS_LABELS, type AdminReport, type AdminReportDetail, type ReportStatus } from "@/lib/admin-moderation";
-import { filterAdminReports, reportReasonLabel, validateWarningMessage, type ReportStatusFilter } from "@/lib/admin-moderation-helpers";
 import { hasAccess } from "@/lib/admin-permissions";
+import { REPORT_REASONS } from "@/lib/chat";
 import { cn } from "@/lib/utils";
 import { useAdmin } from "../shell/admin-context";
 
 const TABS = ["Open", "Resolved", "Dismissed", "All"] as const;
-type Tab = ReportStatusFilter;
+type Tab = (typeof TABS)[number];
 type Notice = { tone: "success" | "error"; message: string } | null;
 
 const STATUS_TONES: Record<ReportStatus, "warning" | "info" | "success" | "neutral"> = { pending: "warning", reviewing: "info", resolved: "success", dismissed: "neutral" };
+const reasonLabel = (value: string) => REPORT_REASONS.find((item) => item.value === value)?.label ?? value;
 
 function firstName(value: string) {
   return value.trim().split(/\s+/)[0] || "Member";
@@ -40,12 +41,6 @@ function WarnForm({ name, onClose, onSubmit }: { name: string; onClose: () => vo
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (sending) return;
-
-    const validationError = validateWarningMessage(message);
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
 
     setSending(true);
     setError("");
@@ -165,7 +160,7 @@ function ReportDetail({ reportId, canEdit, onChanged }: { reportId: string; canE
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={STATUS_TONES[detail.status]}>{REPORT_STATUS_LABELS[detail.status]}</Badge>
-          <Badge tone="danger">{reportReasonLabel(detail.reason)}</Badge>
+          <Badge tone="danger">{reasonLabel(detail.reason)}</Badge>
         </div>
         <h2 className="mt-2 font-heading text-lg font-extrabold">Report about {detail.reported.name}</h2>
         <p className="text-[13px] text-(--text-muted)">Filed by {detail.reporter.name} on {safeFormatDateTime(detail.createdAt)}</p>
@@ -269,8 +264,9 @@ export function ReportsView() {
   const { data, error, loading, reload } = useAdminData(load, `/api/admin/reports?status=${tab.toLowerCase()}`);
 
   const rows = useMemo(() => {
-    return filterAdminReports(data ?? [], tab, query);
-  }, [data, query, tab]);
+    const search = query.trim().toLowerCase();
+    return (data ?? []).filter((row) => !search || `${row.reported.name} ${row.reporter.name} ${reasonLabel(row.reason)}`.toLowerCase().includes(search));
+  }, [data, query]);
 
   return (
     <>
@@ -297,7 +293,7 @@ export function ReportsView() {
                 <span className="grid min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
                     <strong className="text-sm font-bold">{row.reported.name}</strong>
-                    <Badge tone="danger">{reportReasonLabel(row.reason)}</Badge>
+                    <Badge tone="danger">{reasonLabel(row.reason)}</Badge>
                     <Badge tone={STATUS_TONES[row.status]}>{REPORT_STATUS_LABELS[row.status]}</Badge>
                     {row.reportsAgainst > 1 && <Badge tone="warning">{row.reportsAgainst} reports in total</Badge>}
                   </span>

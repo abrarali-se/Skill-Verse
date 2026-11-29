@@ -11,14 +11,6 @@ import { AuthAlert } from "@/components/shared/auth-alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminFetch, useAdminData } from "@/lib/admin-api";
-import {
-  filterCatalogCategories,
-  filterCatalogSkills,
-  isCatalogSkillStatusFilter,
-  summarizeCatalog,
-  validateCatalogEditorInput,
-  type CatalogSkillStatusFilter,
-} from "@/lib/admin-marketplace-helpers";
 import type { AdminCatalog, CatalogCategory, CatalogSkill } from "@/lib/admin-moderation";
 import { hasAccess } from "@/lib/admin-permissions";
 import { useAdmin } from "../shell/admin-context";
@@ -26,7 +18,12 @@ import { useAdmin } from "../shell/admin-context";
 const TABS = ["Skills", "Categories"] as const;
 type Tab = (typeof TABS)[number];
 type Notice = { tone: "success" | "error"; message: string } | null;
-type SkillStatus = CatalogSkillStatusFilter;
+const SKILL_STATUSES = ["all", "on", "off"] as const;
+type SkillStatus = (typeof SKILL_STATUSES)[number];
+
+function isSkillStatus(value: string): value is SkillStatus {
+  return SKILL_STATUSES.some((option) => option === value);
+}
 
 type Editing =
   | { kind: "skill"; item: CatalogSkill | null }
@@ -46,13 +43,9 @@ function EditForm({ editing, categories, onClose, onSaved }: { editing: Editing;
     event.preventDefault();
     if (saving) return;
 
-    const validation = validateCatalogEditorInput(
-      isSkill
-        ? { kind: "skill", name, description, categoryId }
-        : { kind: "category", name, description },
-    );
-    if (!validation.valid) {
-      setError(validation.message);
+    const trimmedName = name.trim();
+    if (trimmedName.length < 2) {
+      setError("Enter a name with at least 2 characters.");
       return;
     }
 
@@ -60,15 +53,11 @@ function EditForm({ editing, categories, onClose, onSaved }: { editing: Editing;
     setError("");
 
     try {
-      const body = {
-        name: validation.input.name,
-        description: validation.input.description,
-        ...(validation.input.kind === "skill" && { categoryId: validation.input.categoryId }),
-      };
+      const body = { name: trimmedName, description: description.trim(), ...(isSkill && { categoryId }) };
       const result = editing.item
         ? await adminFetch<{ warning?: string }>(`/api/admin/catalog/${isSkill ? "skills" : "categories"}/${editing.item.id}`, { method: "PATCH", body })
-        : await adminFetch<{ warning?: string }>("/api/admin/catalog", { method: "POST", body: { kind: validation.input.kind, ...body } });
-      onSaved(`${validation.input.name} was ${editing.item ? "updated" : "added"}.${result.warning ? ` ${result.warning}` : ""}`);
+        : await adminFetch<{ warning?: string }>("/api/admin/catalog", { method: "POST", body: { kind: editing.kind, ...body } });
+      onSaved(`${trimmedName} was ${editing.item ? "updated" : "added"}.${result.warning ? ` ${result.warning}` : ""}`);
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "That didn't work.");
     } finally {
@@ -117,11 +106,20 @@ export function CatalogView() {
   const load = useCallback(() => adminFetch<AdminCatalog>("/api/admin/catalog"), []);
   const { data, error, loading, reload } = useAdminData(load, "/api/admin/catalog");
 
-  const skills = useMemo(
-    () => filterCatalogSkills(data?.skills ?? [], query, category, status),
-    [data, query, category, status],
-  );
-  const categories = useMemo(() => filterCatalogCategories(data?.categories ?? [], query), [data, query]);
+  const skills = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    return (data?.skills ?? []).filter(
+      (skill) =>
+        (!search || `${skill.name} ${skill.category}`.toLowerCase().includes(search)) &&
+        (category === "all" || skill.categoryId === category) &&
+        (status === "all" || (status === "on") === skill.isActive),
+    );
+  }, [data, query, category, status]);
+
+  const categories = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    return (data?.categories ?? []).filter((item) => !search || item.name.toLowerCase().includes(search));
+  }, [data, query]);
 
   function toggle(target: { kind: "skill"; item: CatalogSkill } | { kind: "category"; item: CatalogCategory }) {
     const { kind, item } = target;
@@ -150,7 +148,8 @@ export function CatalogView() {
   }
 
   const totals = useMemo(() => {
-    return summarizeCatalog(data?.skills ?? []);
+    const list = data?.skills ?? [];
+    return { skills: list.length, unused: list.filter((skill) => skill.isActive && skill.offers + skill.requests === 0).length, off: list.filter((skill) => !skill.isActive).length };
   }, [data]);
 
   return (
@@ -187,7 +186,7 @@ export function CatalogView() {
                 ariaLabel="Status"
                 className="w-32"
                 onChange={(value) => {
-                  if (isCatalogSkillStatusFilter(value)) setStatus(value);
+                  if (isSkillStatus(value)) setStatus(value);
                 }}
                 options={[{ value: "all", label: "Any status" }, { value: "on", label: "On" }, { value: "off", label: "Off" }]}
                 value={status}

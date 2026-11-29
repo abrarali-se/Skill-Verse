@@ -10,7 +10,6 @@ import { AuthAlert } from "@/components/shared/auth-alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminFetch, useAdminData } from "@/lib/admin-api";
-import { filterAdminSwaps, type SwapStatusFilter } from "@/lib/admin-marketplace-helpers";
 import { hasAccess } from "@/lib/admin-permissions";
 import type { SwapStatus } from "@/lib/swaps";
 import type { AdminSwap } from "@/app/api/admin/swaps/route";
@@ -18,7 +17,7 @@ import { useAdmin } from "../shell/admin-context";
 
 const TABS = ["All", "Waiting", "Active", "Closed"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_STATUS: Record<Tab, SwapStatusFilter> = {
+const TAB_STATUS: Record<Tab, "all" | "pending" | "accepted" | "closed"> = {
   All: "all",
   Waiting: "pending",
   Active: "accepted",
@@ -51,7 +50,10 @@ export function SwapsAdminView() {
   const load = useCallback(() => adminFetch<AdminSwap[]>(`/api/admin/swaps?status=${TAB_STATUS[tab]}`), [tab]);
   const { data, error, loading, reload } = useAdminData(load, `/api/admin/swaps?status=${TAB_STATUS[tab]}`);
 
-  const rows = useMemo(() => filterAdminSwaps(data ?? [], TAB_STATUS[tab], query), [data, query, tab]);
+  const rows = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    return (data ?? []).filter((row) => !search || `${row.sender.name} ${row.receiver.name} ${row.senderTeaches} ${row.receiverTeaches}`.toLowerCase().includes(search));
+  }, [data, query]);
 
   function askCancel(row: AdminSwap) {
     setConfirm({

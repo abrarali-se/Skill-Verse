@@ -7,7 +7,6 @@ import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminFetch, useAdminData } from "@/lib/admin-api";
-import { paginateItems, filterUserDirectory, serializeUserDirectory } from "@/lib/admin-user-directory";
 import { Avatar, Badge, Card, EmptyState, ErrorNote, PageHeader, RowsSkeleton, StatusBadge } from "@/components/app-ui/primitives";
 import { Select } from "@/components/app-ui/select";
 import { UserQuickView } from "./user-quick-view";
@@ -25,18 +24,24 @@ function isOneOf<const Values extends readonly string[]>(value: string, values: 
   return values.some((option) => option === value);
 }
 
-/** Downloads the currently filtered user rows without changing the table's pagination. */
-function downloadCsv(users: readonly User[]) {
-  const csv = serializeUserDirectory(users);
+/** Stops a spreadsheet from running a value as a formula. */
+function csvCell(value: string | number) {
+  const text = String(value);
+  const safe = /^[\u0000-\u0020]*[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${safe.replaceAll('"', '""')}"`;
+}
+
+function downloadCsv(users: User[]) {
+  const header = ["Name", "Email", "Role", "Status", "Verified", "Profile %", "Trust", "Joined", "Last sign-in"];
+  const rows = users.map((user) => [user.name, user.email, user.role, user.status, user.verified ? "Yes" : "No", user.profileCompletion, user.trust, user.joined, user.activity]);
+  const csv = [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
 
   link.href = url;
   link.download = "skill-verse-users.csv";
-  document.body.append(link);
   link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  URL.revokeObjectURL(url);
 }
 
 export function UsersView() {
@@ -49,12 +54,21 @@ export function UsersView() {
   const [page, setPage] = useState(1);
   const [quickView, setQuickView] = useState<User | null>(null);
 
-  const filtered = useMemo(
-    () => filterUserDirectory(data ?? [], { query, status, role, verified }),
-    [data, query, status, role, verified],
-  );
-  const pagination = useMemo(() => paginateItems(filtered, page, PAGE_SIZE), [filtered, page]);
-  const { items: visible, page: currentPage, pages, start, end } = pagination;
+  const filtered = useMemo(() => {
+    const search = query.trim().toLowerCase();
+
+    return (data ?? []).filter(
+      (user) =>
+        (!search || user.name.toLowerCase().includes(search) || user.email.toLowerCase().includes(search)) &&
+        (status === "All" || user.status === status) &&
+        (role === "All" || user.role === role) &&
+        (verified === "All" || user.verified === (verified === "Verified")),
+    );
+  }, [data, query, status, role, verified]);
+
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pages);
+  const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   return (
     <>
@@ -197,7 +211,7 @@ export function UsersView() {
 
             <footer className="flex items-center justify-between gap-3 border-t border-(--line) px-4 py-3 text-[13px] text-(--text-muted)">
               <span>
-                {start}–{end} of {filtered.length}
+                {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length}
               </span>
               <span className="flex items-center gap-1">
                 <Button aria-label="Previous page" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} size="icon-sm" type="button" variant="outline">

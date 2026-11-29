@@ -11,7 +11,6 @@ import { AuthAlert } from "@/components/shared/auth-alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminFetch, useAdminData } from "@/lib/admin-api";
-import { filterAdminListings, isListingTypeFilter, type ListingStatusFilter, type ListingTypeFilter } from "@/lib/admin-marketplace-helpers";
 import { hasAccess } from "@/lib/admin-permissions";
 import { labelFor, SKILL_LEVELS } from "@/lib/skills";
 import type { AdminListing } from "@/app/api/admin/listings/route";
@@ -19,12 +18,18 @@ import { useAdmin } from "../shell/admin-context";
 
 const TABS = ["Active", "Taken down", "Archived", "All"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_STATUS: Record<Tab, ListingStatusFilter> = {
+const TAB_STATUS: Record<Tab, "active" | "removed" | "archived" | "all"> = {
   Active: "active",
   "Taken down": "removed",
   Archived: "archived",
   All: "all",
 };
+const LISTING_TYPES = ["all", "teach", "learn"] as const;
+type ListingTypeFilter = (typeof LISTING_TYPES)[number];
+
+function isListingType(value: string): value is ListingTypeFilter {
+  return LISTING_TYPES.some((option) => option === value);
+}
 
 function safeFormatDate(value: string) {
   return Number.isNaN(Date.parse(value)) ? "Unknown date" : formatDate(value);
@@ -42,7 +47,10 @@ export function ListingsView() {
   const load = useCallback(() => adminFetch<AdminListing[]>(`/api/admin/listings?status=${TAB_STATUS[tab]}&type=${type}`), [tab, type]);
   const { data, error, loading, reload } = useAdminData(load, `/api/admin/listings?status=${TAB_STATUS[tab]}&type=${type}`);
 
-  const rows = useMemo(() => filterAdminListings(data ?? [], TAB_STATUS[tab], type, query), [data, query, tab, type]);
+  const rows = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    return (data ?? []).filter((row) => !search || `${row.skillName} ${row.category} ${row.owner.name} ${row.owner.username}`.toLowerCase().includes(search));
+  }, [data, query]);
 
   function ask(row: AdminListing, action: "remove" | "restore") {
     const removing = action === "remove";
@@ -83,7 +91,7 @@ export function ListingsView() {
             ariaLabel="Type"
             className="w-36"
             onChange={(value) => {
-              if (isListingTypeFilter(value)) setType(value);
+              if (isListingType(value)) setType(value);
             }}
             options={[{ value: "all", label: "All types" }, { value: "teach", label: "Offers" }, { value: "learn", label: "Requests" }]}
             value={type}

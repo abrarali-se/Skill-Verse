@@ -11,13 +11,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminFetch, useAdminData } from "@/lib/admin-api";
 import type { AdminConversation } from "@/lib/admin-moderation";
-import { filterAdminConversations, type ConversationStateFilter } from "@/lib/admin-moderation-helpers";
 import { hasAccess } from "@/lib/admin-permissions";
 import { useAdmin } from "../shell/admin-context";
 
 const TABS = ["All", "Active", "Paused", "Reported"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_STATE: Record<Tab, ConversationStateFilter> = {
+const TAB_STATE: Record<Tab, "all" | "active" | "paused" | "reported"> = {
   All: "all",
   Active: "active",
   Paused: "paused",
@@ -49,7 +48,10 @@ export function ChatsAdminView() {
   const load = useCallback(() => adminFetch<AdminConversation[]>(`/api/admin/chats?state=${TAB_STATE[tab]}`), [tab]);
   const { data, error, loading, reload } = useAdminData(load, `/api/admin/chats?state=${TAB_STATE[tab]}`);
 
-  const rows = useMemo(() => filterAdminConversations(data ?? [], TAB_STATE[tab], query), [data, query, tab]);
+  const rows = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    return (data ?? []).filter((row) => !search || row.people.map((person) => `${person.name} ${person.username}`).join(" ").toLowerCase().includes(search));
+  }, [data, query]);
 
   function ask(row: AdminConversation) {
     const locking = row.state !== "paused";

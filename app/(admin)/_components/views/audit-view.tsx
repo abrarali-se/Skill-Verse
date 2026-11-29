@@ -1,35 +1,24 @@
 "use client";
 
-import { Download, ScrollText, Search } from "lucide-react";
+import { ScrollText, Search } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminFetch, useAdminData } from "@/lib/admin-api";
-import { auditActionDetails, filterAuditRows, serializeAuditRows, type AuditFilter } from "@/lib/admin-audit";
 import type { AuditRow } from "@/lib/admin-log";
+import { AUDIT_ACTIONS, type AuditAction } from "@/lib/admin-permissions";
 import { Badge, Card, EmptyState, ErrorNote, formatDateTime, PageHeader, RowsSkeleton, SegmentedTabs } from "@/components/app-ui/primitives";
 
 const TABS = ["All", "Accounts", "Access", "Admins", "Content", "Safety"] as const;
-type Tab = (typeof TABS)[number] & AuditFilter;
+type Tab = (typeof TABS)[number];
 const TONES = { danger: "danger", good: "success", neutral: "neutral" } as const;
+
+function isAuditAction(action: string): action is AuditAction {
+  return Object.prototype.hasOwnProperty.call(AUDIT_ACTIONS, action);
+}
 
 function safeFormatDateTime(value: string) {
   return Number.isNaN(Date.parse(value)) ? "Unknown date" : formatDateTime(value);
-}
-
-/** Downloads only the matching audit entries fetched into this view; it does not fetch older rows. */
-function downloadLoadedAuditCsv(rows: readonly AuditRow[]) {
-  const blob = new Blob([serializeAuditRows(rows)], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-
-  link.href = url;
-  link.download = "skill-verse-audit.csv";
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function AuditView() {
@@ -38,19 +27,20 @@ export function AuditView() {
   const [tab, setTab] = useState<Tab>("All");
   const [query, setQuery] = useState("");
 
-  const rows = useMemo(() => filterAuditRows(data ?? [], tab, query), [data, tab, query]);
+  const rows = useMemo(() => {
+    const search = query.trim().toLowerCase();
+
+    return (data ?? []).filter((row) => {
+      const action = isAuditAction(row.action) ? AUDIT_ACTIONS[row.action] : null;
+      const inTab = tab === "All" || action?.category === tab;
+
+      return inTab && (!search || `${action?.label ?? row.action} ${row.actor} ${row.target} ${row.reason ?? ""}`.toLowerCase().includes(search));
+    });
+  }, [data, tab, query]);
 
   return (
     <>
-      <PageHeader
-        actions={
-          <Button disabled={rows.length === 0} onClick={() => downloadLoadedAuditCsv(rows)} type="button" variant="outline">
-            <Download size={16} /> Export loaded results
-          </Button>
-        }
-        description="Every action administrators have taken. Entries can't be edited. CSV exports only loaded entries matching the current filters."
-        title="Audit log"
-      />
+      <PageHeader description="Every action administrators have taken. Entries can't be edited." title="Audit log" />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <SegmentedTabs id="audit" label="Log category" onChange={setTab} tabs={TABS} value={tab} />
@@ -67,7 +57,7 @@ export function AuditView() {
 
         <ul className="divide-y divide-(--line)">
           {rows.map((row) => {
-            const action = auditActionDetails(row.action);
+            const action = isAuditAction(row.action) ? AUDIT_ACTIONS[row.action] : null;
 
             return (
               <li className="grid gap-x-4 gap-y-1 px-5 py-3.5 transition-colors duration-150 hover:bg-(--surface-2) sm:grid-cols-[minmax(0,1fr)_auto]" key={row.id}>
