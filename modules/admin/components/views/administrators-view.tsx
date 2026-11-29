@@ -49,8 +49,8 @@ function AccessPicker({ value, onChange, disabled }: { value: AssignableAccess; 
           role="radio"
           type="button"
         >
-          <strong className="block text-sm font-bold">{ACCESS_LABELS[level]}</strong>
-          <small className="mt-0.5 block text-[12.5px] leading-snug text-(--text-muted)">{ACCESS_DESCRIPTIONS[level]}</small>
+          <strong className="block text-sm font-semibold">{ACCESS_LABELS[level]}</strong>
+          <small className="mt-0.5 block text-[13px] leading-snug text-(--text-muted)">{ACCESS_DESCRIPTIONS[level]}</small>
         </button>
       ))}
     </div>
@@ -86,7 +86,7 @@ function AddAdminModal({ open, onClose, onAdded }: { open: boolean; onClose: () 
       <form className="grid gap-4" onSubmit={handleSubmit}>
         {error && <AuthAlert message={error} tone="error" />}
         <div className="grid gap-1.5">
-          <Label className="text-[13.5px] font-semibold" htmlFor="new-admin-email">Account email</Label>
+          <Label className="text-sm font-semibold" htmlFor="new-admin-email">Account email</Label>
           <Input id="new-admin-email" onChange={(event) => setEmail(event.target.value)} placeholder="person@example.com" required type="email" value={email} />
         </div>
         <AccessPicker onChange={setAccess} value={access} />
@@ -181,11 +181,11 @@ export function AdministratorsView() {
               <div className="flex min-w-0 items-center gap-3">
                 <Avatar initials={item.initials} url={item.avatarUrl} />
                 <span className="grid min-w-0">
-                  <strong className="truncate text-sm font-bold">
+                  <strong className="truncate text-sm font-semibold">
                     {item.name}
                     {item.id === admin.id && <span className="font-medium text-(--text-subtle)"> (you)</span>}
                   </strong>
-                  <small className="truncate text-[12.5px] text-(--text-muted)">{item.email}</small>
+                  <small className="truncate text-[13px] text-(--text-muted)">{item.email}</small>
                 </span>
               </div>
 

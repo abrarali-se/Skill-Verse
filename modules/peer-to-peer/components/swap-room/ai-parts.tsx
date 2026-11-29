@@ -43,18 +43,18 @@ export function AiAnswerBubble({ content, scope, askedBy, createdAt, highlighted
   return (
     <div className="flex items-start gap-2 pr-6 sm:pr-16">
       <AiAvatar />
-      <article className={cn("group min-w-0 max-w-[min(38rem,100%)] rounded-2xl rounded-tl-md border border-(--primary-soft-line) bg-(--primary-soft) px-3.5 py-2.5 shadow-(--shadow-sm) transition-shadow duration-300", highlighted && "ring-2 ring-(--primary-solid)")}>
+      <article className={cn("group min-w-0 max-w-[min(38rem,100%)] rounded-xl rounded-tl-md border border-(--primary-soft-line) bg-(--primary-soft) px-3.5 py-2.5 shadow-(--shadow-sm) transition-shadow duration-300", highlighted && "ring-2 ring-(--primary-solid)")}>
         <header className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <strong className="text-[12.5px] font-bold text-(--on-primary-soft)">Skill-Verse AI</strong>
+          <strong className="text-[13px] font-semibold text-(--on-primary-soft)">Skill-Verse AI</strong>
           <ScopeTag scope={scope} />
           <span className="text-[11px] text-(--text-subtle)">· for {askedBy}</span>
         </header>
-        {prompt && <p className="mb-1.5 border-l-2 border-(--primary-solid) pl-2 text-[12.5px] text-(--text-muted) italic wrap-break-word">{prompt}</p>}
+        {prompt && <p className="mb-1.5 border-l-2 border-(--primary-solid) pl-2 text-[13px] text-(--text-muted) italic wrap-break-word">{prompt}</p>}
         <AiText className="text-(--text)" text={content} />
         <footer className="mt-1.5 flex items-center gap-0.5">
-          <time className="mr-auto text-[10.5px] text-(--text-subtle)" dateTime={createdAt}>{formatTime(createdAt)}</time>
+          <time className="mr-auto text-[11px] text-(--text-subtle)" dateTime={createdAt}>{formatTime(createdAt)}</time>
           {onShare && !shared && (
-            <Button className="h-7 px-2 text-[12px]" onClick={onShare} size="xs" title="Post this answer in the chat for both of you" type="button" variant="ghost"><Share2 size={12} /> Share</Button>
+            <Button className="h-7 px-2 text-xs" onClick={onShare} size="xs" title="Post this answer in the chat for both of you" type="button" variant="ghost"><Share2 size={12} /> Share</Button>
           )}
           {shared && <span className="px-1.5 text-[11px] font-semibold text-(--success)">Shared</span>}
           <Button aria-label="Copy the answer" onClick={() => void copyText(content, "Answer copied.")} size="icon-xs" type="button" variant="ghost"><Copy size={13} /></Button>
@@ -69,10 +69,10 @@ export function AiAnswerBubble({ content, scope, askedBy, createdAt, highlighted
 export function AiPrivateQuestion({ question, createdAt, pending, highlighted }: { question: string; createdAt: string; pending?: boolean; highlighted?: boolean }) {
   return (
     <div className="flex justify-end pl-10 sm:pl-20">
-      <div className={cn("max-w-[min(34rem,100%)] rounded-2xl rounded-tr-md border border-dashed border-(--primary-soft-line) bg-(--surface) px-3.5 py-2 text-sm leading-relaxed shadow-(--shadow-sm) wrap-anywhere whitespace-pre-wrap", highlighted && "ring-2 ring-(--primary-solid)", pending && "opacity-80")}>
+      <div className={cn("max-w-[min(34rem,100%)] rounded-xl rounded-tr-md border border-dashed border-(--primary-soft-line) bg-(--surface) px-3.5 py-2 text-sm leading-relaxed shadow-(--shadow-sm) wrap-anywhere whitespace-pre-wrap", highlighted && "ring-2 ring-(--primary-solid)", pending && "opacity-80")}>
         <AiTagChip />
         {question}
-        <span className="mt-1 flex items-center justify-end gap-2 text-[10.5px] text-(--text-subtle)">
+        <span className="mt-1 flex items-center justify-end gap-2 text-[11px] text-(--text-subtle)">
           <span className="inline-flex items-center gap-1"><EyeOff size={11} /> Only you</span>
           {formatTime(createdAt)}
         </span>
@@ -85,7 +85,7 @@ export function AiThinkingRow({ label = "Skill-Verse AI is thinking" }: { label?
   return (
     <div aria-live="polite" className="flex items-center gap-2 py-1">
       <AiAvatar size={24} />
-      <span className="inline-flex items-center gap-2 rounded-2xl rounded-tl-md border border-(--primary-soft-line) bg-(--primary-soft) px-3 py-1.5 text-[12.5px] font-medium text-(--on-primary-soft)">
+      <span className="inline-flex items-center gap-2 rounded-xl rounded-tl-md border border-(--primary-soft-line) bg-(--primary-soft) px-3 py-1.5 text-[13px] font-medium text-(--on-primary-soft)">
         {label}
         <span className="inline-flex gap-0.5">
           {[0, 1, 2].map((dot) => <span className="size-1.5 animate-bounce rounded-full bg-current" key={dot} style={{ animationDelay: `${dot * 120}ms` }} />)}
@@ -119,7 +119,7 @@ export function AiVisibilityDialog({ open, partner, sharedAllowed, onChoose, onC
               <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--primary-soft) text-(--on-primary-soft)"><Icon size={16} /></span>
               <span className="grid">
                 <strong className="text-sm">{title}</strong>
-                <small className="text-[12.5px] text-(--text-muted)">{disabled ? "This chat is closed, so answers can only be private." : text(partner)}</small>
+                <small className="text-[13px] text-(--text-muted)">{disabled ? "This chat is closed, so answers can only be private." : text(partner)}</small>
               </span>
             </button>
           );
@@ -155,11 +155,11 @@ export function AiVisibilitySettings({ value, onChange }: { value: AiVisibilityP
           <MessageCircleQuestion className="mt-0.5 shrink-0 text-(--primary-text)" size={16} />
           <span className="grid">
             <strong className="text-sm">{option.title}</strong>
-            <small className="text-[12.5px] text-(--text-muted)">{option.text}</small>
+            <small className="text-[13px] text-(--text-muted)">{option.text}</small>
           </span>
         </button>
       ))}
-      <p className="text-[12px] text-(--text-subtle)">Type @ai at the start of a message, or tap Ask AI under the message box. Saved on this device.</p>
+      <p className="text-xs text-(--text-subtle)">Type @ai at the start of a message, or tap Ask AI under the message box. Saved on this device.</p>
     </div>
   );
 }

@@ -54,7 +54,7 @@ export function Modal({ open, onClose, title, description, children, footer, wid
           >
             <header className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="font-heading text-lg font-extrabold">{title}</h2>
+                <h2 className="font-heading text-lg font-semibold">{title}</h2>
                 {description && <p className="mt-1 text-sm leading-relaxed wrap-anywhere text-(--text-muted)">{description}</p>}
               </div>
               <Button aria-label="Close" onClick={onClose} size="icon-sm" type="button" variant="ghost">

@@ -112,7 +112,7 @@ function RequestForm({ target, onClose, onSent }: { target: RequestTarget; onClo
         <Select label={`${first} will teach you`} onChange={setLearn} options={profile.teaches.map((item) => ({ value: item.skillId, label: item.name }))} value={learn} />
       </div>
 
-      <label className="grid gap-1 text-[12.5px] font-semibold text-(--text-muted)">
+      <label className="grid gap-1 text-[13px] font-semibold text-(--text-muted)">
         Introduce yourself (optional)
         <textarea
           className="w-full resize-y rounded-lg border border-(--line-strong) bg-(--surface) px-3 py-2.5 text-sm font-normal text-(--text) transition duration-150 outline-none placeholder:text-(--text-subtle) focus-visible:border-(--primary-solid) focus-visible:ring-4 focus-visible:ring-(--glow)"

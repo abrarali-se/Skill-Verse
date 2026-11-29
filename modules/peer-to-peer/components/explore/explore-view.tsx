@@ -4,7 +4,7 @@ import { Compass, Loader2, Plus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { EmptyState, ErrorNote, RowsSkeleton, SegmentedTabs } from "@/components/app-ui/primitives";
+import { EmptyState, ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
 import { refreshData, useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
@@ -12,7 +12,7 @@ import type { SkillCatalog } from "@/modules/peer-to-peer/lib/skills";
 import type { ExploreItem } from "@/modules/peer-to-peer/lib/swaps";
 import { PersonDrawer } from "@/modules/peer-to-peer/components/people/person-drawer";
 import { RequestModal, type RequestTarget } from "@/modules/peer-to-peer/components/swaps/request-modal";
-import { PageTitle } from "@/shared/ui/page-parts";
+import { FilterTabs, PageTitle } from "@/shared/ui/page-parts";
 import { ExploreCard } from "./explore-card";
 import { ExploreFilters, type ExploreFilterValues } from "./explore-filters";
 import { EXPLORE_TABS, exploreMemory, rememberExplore, type ExploreTab, type MorePages } from "./explore-memory";
@@ -111,11 +111,11 @@ export function ExploreView({ initialPersonId }: { initialPersonId?: string }) {
       <ExploreFilters categories={(catalog?.categories ?? []).map((item) => item.name)} onChange={setFilters} onTab={setTab} tab={tab} values={filters} />
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 max-sm:[&>div]:w-full max-sm:[&>div]:justify-between sm:mb-4">
-        <h2 className="font-heading text-lg font-extrabold max-sm:hidden">Skills from the community</h2>
+        <h2 className="font-heading text-lg font-semibold max-sm:hidden">Skills from the community</h2>
         <div className="flex items-center gap-3">
-          <span className="text-[12.5px] text-(--text-muted) sm:text-[13px]">{data ? `${items.length}${cursor ? "+" : ""} listings` : ""}</span>
+          <span className="text-[13px] text-(--text-muted) sm:text-[13px]">{data ? `${items.length}${cursor ? "+" : ""} listings` : ""}</span>
           <Link className="inline-flex items-center gap-1 text-[13px] font-semibold text-(--primary-text) sm:hidden" href="/skills/new"><Plus size={14} /> Add a skill</Link>
-          <span className="max-sm:hidden"><SegmentedTabs id="explore-tabs" label="Which posts" onChange={setTab} tabs={EXPLORE_TABS} value={tab} /></span>
+          <span className="max-sm:hidden"><FilterTabs id="explore-tabs" label="Which posts" onChange={setTab} tabs={EXPLORE_TABS} value={tab} /></span>
         </div>
       </div>
 

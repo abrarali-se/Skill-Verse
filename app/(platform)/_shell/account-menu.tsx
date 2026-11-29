@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { Avatar } from "@/components/app-ui/primitives";
-import { ThemeSelect } from "@/components/shared/theme-select";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { clearData } from "@/lib/api-client";
 import { createClient } from "@/lib/supabase/client";
@@ -94,19 +93,19 @@ export function AccountMenu() {
             <div className="flex items-center gap-3 border-b border-(--line) p-4">
               <Avatar initials={user.initials} url={user.avatarUrl} />
               <span className="grid min-w-0">
-                <strong className="truncate text-sm font-bold">{user.name}</strong>
-                <small className="truncate text-[12.5px] text-(--text-muted)">{user.email}</small>
+                <strong className="truncate text-sm font-semibold">{user.name}</strong>
+                <small className="truncate text-[13px] text-(--text-muted)">{user.email}</small>
               </span>
             </div>
 
             {completeness.low && (
               <Link className="group mx-1.5 mt-1.5 flex items-center gap-3 rounded-lg border border-(--warning-line) bg-(--warning-soft) p-3 transition-colors duration-150 hover:border-(--warning)" href="/welcome" onClick={() => setOpen(false)} role="menuitem">
                 <span className="grid min-w-0 flex-1 gap-1">
-                  <strong className="text-[13px] font-bold">Complete your profile</strong>
+                  <strong className="text-[13px] font-semibold">Complete your profile</strong>
                   <span className="h-1.5 overflow-hidden rounded-full bg-(--surface)">
                     <span className="block h-full rounded-full bg-(--warning)" style={{ width: `${completeness.percent}%` }} />
                   </span>
-                  <small className="text-[12px] text-(--text-muted)">{completeness.percent}% done · {completeness.missing.length} {completeness.missing.length === 1 ? "thing" : "things"} left for the best experience</small>
+                  <small className="text-xs text-(--text-muted)">{completeness.percent}% done · {completeness.missing.length} {completeness.missing.length === 1 ? "thing" : "things"} left for the best experience</small>
                 </span>
                 <ArrowRight className="shrink-0 text-(--text-muted) transition-transform duration-200 group-hover:translate-x-0.5" size={15} />
               </Link>
@@ -124,7 +123,7 @@ export function AccountMenu() {
             </div>
 
             <div className="flex items-center justify-between gap-2 border-t border-(--line) p-3">
-              <ThemeSelect />
+              <span className="text-sm text-(--text-muted)">Appearance</span>
               <ThemeToggle />
             </div>
 

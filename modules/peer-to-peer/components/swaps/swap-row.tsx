@@ -46,16 +46,16 @@ export function SwapRow({ item, tab, onAction, onOpenPerson }: { item: SwapItem;
       <button className="flex min-w-0 items-center gap-3 text-left" onClick={onOpenPerson} type="button">
         <PersonAvatar person={item.person} />
         <span className="grid min-w-0">
-          <strong className="truncate text-[15px] hover:underline">{item.person.name}</strong>
-          <small className="text-[12.5px] text-(--text-muted)">Trust score {Math.round(item.person.trust)}</small>
-          <small className="text-[12.5px] text-(--text-muted)">{rating}</small>
+          <strong className="truncate text-base hover:underline">{item.person.name}</strong>
+          <small className="text-[13px] text-(--text-muted)">Trust score {Math.round(item.person.trust)}</small>
+          <small className="text-[13px] text-(--text-muted)">{rating}</small>
         </span>
       </button>
 
       <div className="min-w-0">
         <div className="grid grid-cols-2 gap-4">
-          <p className="min-w-0"><span className="block text-[12px] text-(--text-muted)">You teach</span><strong className="block truncate font-heading text-[16px] font-extrabold">{item.youTeach}</strong></p>
-          <p className="min-w-0 border-l border-(--line) pl-4"><span className="block text-[12px] text-(--text-muted)">You learn</span><strong className="block truncate font-heading text-[16px] font-extrabold text-(--primary-text)">{item.youLearn}</strong></p>
+          <p className="min-w-0"><span className="block text-xs text-(--text-muted)">You teach</span><strong className="block truncate font-heading text-base font-semibold">{item.youTeach}</strong></p>
+          <p className="min-w-0 border-l border-(--line) pl-4"><span className="block text-xs text-(--text-muted)">You learn</span><strong className="block truncate font-heading text-base font-semibold text-(--primary-text)">{item.youLearn}</strong></p>
         </div>
         {item.message && (
           <p className="mt-2 flex gap-1.5 text-[13px] text-(--text-muted)"><Quote className="mt-0.5 shrink-0" size={12} /><span className="line-clamp-2 wrap-anywhere">{item.message}</span></p>
@@ -65,7 +65,7 @@ export function SwapRow({ item, tab, onAction, onOpenPerson }: { item: SwapItem;
 
       <div>
         <p className={cn("flex items-center gap-2 text-[13px] font-semibold", TEXT[status.tone])}><span className={cn("size-2 rounded-full", DOT[status.tone])} /> {status.text}</p>
-        <p className="mt-0.5 text-[12.5px] text-(--text-muted)">{formatDateTime(item.respondedAt ?? item.createdAt)}</p>
+        <p className="mt-0.5 text-[13px] text-(--text-muted)">{formatDateTime(item.respondedAt ?? item.createdAt)}</p>
       </div>
 
       <div className="grid gap-1.5">
@@ -92,7 +92,7 @@ export function SwapRow({ item, tab, onAction, onOpenPerson }: { item: SwapItem;
         )}
         {tab === "history" && item.canUndo && <Button onClick={() => onAction(item, "undo-cancel")} size="sm" type="button" variant="outline"><Undo2 size={14} /> Undo</Button>}
         {tab === "history" && item.restart === "can-ask" && <Button onClick={() => onAction(item, "restart")} size="sm" title="Bring it back with its plan and sessions" type="button" variant="outline"><RotateCcw size={14} /> Ask to restart</Button>}
-        {tab === "history" && item.restart === "asked-by-you" && <p className="text-[12.5px] text-(--text-muted)">Waiting for {first} to restart it</p>}
+        {tab === "history" && item.restart === "asked-by-you" && <p className="text-[13px] text-(--text-muted)">Waiting for {first} to restart it</p>}
         {tab === "history" && item.restart === "asked-by-them" && (
           <div className="grid grid-cols-2 gap-1.5">
             <Button onClick={() => onAction(item, "accept-restart")} size="sm" type="button"><RotateCcw size={14} /> Restart</Button>

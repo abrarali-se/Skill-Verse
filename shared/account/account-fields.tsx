@@ -11,7 +11,7 @@ export const errorText = (error: unknown) => (error instanceof Error ? error.mes
 export function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="grid content-start gap-1.5">
-      <Label className="text-[13.5px] font-semibold" htmlFor={id}>{label}</Label>
+      <Label className="text-sm font-semibold" htmlFor={id}>{label}</Label>
       {children}
       {hint && <small className="text-xs text-(--text-subtle)">{hint}</small>}
     </div>
@@ -43,7 +43,7 @@ export function OptionRow({ icon: Icon, title, text, onClick, disabled }: { icon
           <Icon size={17} />
         </span>
         <span className="grid min-w-0 flex-1">
-          <strong className="text-sm font-bold">{title}</strong>
+          <strong className="text-sm font-semibold">{title}</strong>
           <small className="text-[13px] text-(--text-muted)">{text}</small>
         </span>
         <ChevronRight className="shrink-0 text-(--text-subtle) transition-transform duration-200 group-hover:translate-x-0.5" size={16} />

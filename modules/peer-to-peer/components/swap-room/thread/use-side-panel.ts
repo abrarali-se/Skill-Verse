@@ -46,7 +46,7 @@ export function useSidePanel(rootRef: RefObject<HTMLDivElement | null>) {
   const [panelOpen, setPanelOpen] = useState(() => (typeof window === "undefined" ? true : readStored(OPEN_KEY) !== "0"));
   const [sheetOpen, setSheetOpen] = useState(false);
   const [view, setView] = useState<"room" | "ai">("room");
-  const [tab, setTab] = useState<PanelTab>("Plan");
+  const [tab, setTab] = useState<PanelTab>("Goals");
   const [width, setWidth] = useState(() => {
     const saved = Number(typeof window === "undefined" ? 0 : readStored(WIDTH_KEY));
     return saved >= PANEL_MIN_WIDTH && saved <= PANEL_MAX_WIDTH ? saved : PANEL_DEFAULT_WIDTH;

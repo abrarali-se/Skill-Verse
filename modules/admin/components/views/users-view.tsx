@@ -54,7 +54,7 @@ export function UsersView() {
 
       <Card>
         <div className="grid grid-cols-3 gap-3 border-b border-(--line) p-4 md:grid-cols-[minmax(0,1fr)_repeat(3,9rem)] md:items-end">
-          <label className="col-span-3 grid gap-1 text-[12.5px] font-semibold text-(--text-muted) md:col-span-1">
+          <label className="col-span-3 grid gap-1 text-[13px] font-semibold text-(--text-muted) md:col-span-1">
             Search
             <span className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--text-subtle)" size={15} />
@@ -89,8 +89,8 @@ export function UsersView() {
                   <button className="flex min-w-0 flex-1 items-center gap-3 p-4 pr-1 text-left" onClick={() => setQuickView(user)} type="button">
                     <Avatar initials={user.initials} url={user.avatarUrl} />
                     <span className="grid min-w-0 flex-1">
-                      <strong className="truncate text-sm font-bold">{user.name}</strong>
-                      <small className="truncate text-[12.5px] text-(--text-muted)">{user.email}</small>
+                      <strong className="truncate text-sm font-semibold">{user.name}</strong>
+                      <small className="truncate text-[13px] text-(--text-muted)">{user.email}</small>
                     </span>
                     <StatusBadge status={user.status} />
                   </button>
@@ -129,10 +129,10 @@ export function UsersView() {
                         <div className="flex min-w-0 items-center gap-3">
                           <Avatar initials={user.initials} url={user.avatarUrl} />
                           <span className="grid min-w-0">
-                            <button className="truncate text-left font-bold hover:underline" type="button">
+                            <button className="truncate text-left font-semibold hover:underline" type="button">
                               {user.name}
                             </button>
-                            <small className="truncate text-[12.5px] text-(--text-muted)">{user.email}</small>
+                            <small className="truncate text-[13px] text-(--text-muted)">{user.email}</small>
                           </span>
                         </div>
                       </td>

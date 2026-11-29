@@ -16,15 +16,15 @@ import { PairBadge, PersonAvatar, TrustLine } from "./person-bits";
 function PostList({ title, icon: Icon, posts }: { title: string; icon: typeof Sparkles; posts: PostSummary[] }) {
   return (
     <section className="border-t border-(--line) p-5">
-      <h3 className="mb-2 flex items-center gap-2 text-[13px] font-bold"><Icon className="text-(--primary-text)" size={15} /> {title}</h3>
+      <h3 className="mb-2 flex items-center gap-2 text-[13px] font-semibold"><Icon className="text-(--primary-text)" size={15} /> {title}</h3>
       {posts.length ? (
         <ul className="grid gap-2">
           {posts.map((post) => (
             <li className="rounded-lg bg-(--surface-2) px-3 py-2" key={post.listingId}>
-              <p className="flex flex-wrap items-center gap-2 text-sm font-bold">
+              <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                 {post.skill.name} <Badge>{labelFor(SKILL_LEVELS, post.skill.level)}</Badge>
               </p>
-              <p className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-(--text-muted)">
+              <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-(--text-muted)">
                 <ArrowLeftRight size={12} />
                 {post.type === "teach" ? "Wants " : "Offers "}
                 {post.exchange.length ? post.exchange.map((skill) => skill.name).join(", ") : post.openToAny ? "anything" : "nothing specific yet"}
@@ -53,7 +53,7 @@ function DrawerBody({ personId, onRequest }: { personId: string; onRequest: (pro
     <>
       <header className="border-b border-(--line) bg-linear-to-b from-(--primary-soft) to-transparent p-5 pr-14 dark:bg-none">
         <PersonAvatar person={person} size="lg" />
-        <h2 className="mt-3 font-heading text-xl font-extrabold wrap-anywhere">{person.name}</h2>
+        <h2 className="mt-3 font-heading text-xl font-semibold wrap-anywhere">{person.name}</h2>
         {person.headline && <p className="mt-0.5 text-sm wrap-anywhere text-(--text-muted)">{person.headline}</p>}
         {person.location && <p className="mt-0.5 flex items-center gap-1 text-[13px] text-(--text-subtle)"><MapPin size={12} /> {person.location}</p>}
         <div className="mt-3 flex flex-wrap items-center gap-2">

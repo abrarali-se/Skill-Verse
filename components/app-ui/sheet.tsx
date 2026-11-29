@@ -54,7 +54,7 @@ export function BottomSheet({ open, onClose, title, children, footer }: { open: 
             <div className="grid shrink-0 justify-items-center pt-2.5 pb-1">
               <span aria-hidden className="h-1.5 w-10 rounded-full bg-(--line-strong)" />
             </div>
-            <h2 className="shrink-0 px-5 pt-1 pb-3 font-heading text-lg font-bold">{title}</h2>
+            <h2 className="shrink-0 px-5 pt-1 pb-3 font-heading text-lg font-semibold">{title}</h2>
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">{children}</div>
             {footer && <div className="shrink-0 border-t border-(--line) px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">{footer}</div>}
           </motion.section>
@@ -68,7 +68,7 @@ export function BottomSheet({ open, onClose, title, children, footer }: { open: 
 export function ChipGroup({ label, value, options, onChange }: { label: string; value: string; options: readonly { value: string; label: string }[]; onChange: (value: string) => void }) {
   return (
     <fieldset>
-      <legend className="mb-2 text-[13px] font-bold">{label}</legend>
+      <legend className="mb-2 text-[13px] font-semibold">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => {
           const active = value === option.value;
@@ -76,7 +76,7 @@ export function ChipGroup({ label, value, options, onChange }: { label: string; 
             <button
               aria-pressed={active}
               className={cn(
-                "h-9 rounded-full border px-3.5 text-[13.5px] font-semibold transition-colors duration-150",
+                "h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors duration-150",
                 active ? "border-transparent bg-(--primary-solid) text-(--on-primary)" : "border-(--line-strong) bg-(--surface) text-(--text)",
               )}
               key={option.value}

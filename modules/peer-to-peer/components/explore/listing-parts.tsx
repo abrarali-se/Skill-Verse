@@ -37,8 +37,8 @@ export function FactGrid({ post, className }: { post: Post; className?: string }
     <dl className={cn("grid grid-cols-2 gap-2 sm:grid-cols-3", className)}>
       {listingFacts(post).map(({ icon: Icon, label, value }) => (
         <div className="rounded-xl bg-(--surface-2) px-3 py-2.5" key={label}>
-          <dt className="flex items-center gap-1.5 text-[12px] text-(--text-muted)"><Icon size={13} /> {label}</dt>
-          <dd className="mt-0.5 text-[14px] font-semibold">{value}</dd>
+          <dt className="flex items-center gap-1.5 text-xs text-(--text-muted)"><Icon size={13} /> {label}</dt>
+          <dd className="mt-0.5 text-sm font-semibold">{value}</dd>
         </div>
       ))}
     </dl>
@@ -52,8 +52,8 @@ export function TradeBox({ post }: { post: Post }) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-(--primary-soft-line) bg-(--primary-soft) px-4 py-3">
       <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--surface) text-(--primary-text)"><ArrowLeftRight size={16} /></span>
-      <p className="min-w-0 text-[14px]">
-        <span className="block text-[12px] font-semibold text-(--on-primary-soft)">{teaches ? "In return they'd like to learn" : "In return they can teach"}</span>
+      <p className="min-w-0 text-sm">
+        <span className="block text-xs font-semibold text-(--on-primary-soft)">{teaches ? "In return they'd like to learn" : "In return they can teach"}</span>
         <strong className={cn(post.exchange.length || post.openToAny ? "" : "font-normal text-(--text-subtle) italic")}>{back}</strong>
       </p>
     </div>
@@ -71,13 +71,13 @@ export function QuickView({ item, onClose, onRequest }: { item: ExploreItem | nu
             <SkillTile name={item.skill.name} />
             <Chip tone={item.type === "teach" ? "brand" : "neutral"}>{item.type === "teach" ? "Offer" : "Request"}</Chip>
           </div>
-          <p className={cn("text-[14.5px] leading-relaxed wrap-anywhere", item.description ? "text-(--text)" : "text-(--text-subtle) italic")}>{item.description || "No description yet."}</p>
+          <p className={cn("text-sm leading-relaxed wrap-anywhere", item.description ? "text-(--text)" : "text-(--text-subtle) italic")}>{item.description || "No description yet."}</p>
           <FactGrid post={item} />
           <TradeBox post={item} />
           <Link className="flex items-center gap-3 rounded-xl border border-(--line) p-3 transition-colors duration-150 hover:bg-(--surface-2)" href={`/people/${item.person.username}`}>
             <PersonAvatar person={item.person} />
             <span className="grid min-w-0 flex-1">
-              <strong className="truncate text-[14.5px]">{item.person.name}</strong>
+              <strong className="truncate text-sm">{item.person.name}</strong>
               <RatingText rating={item.person.rating} sessions={item.person.sessions} />
             </span>
             <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-(--text-muted)" title="Trust Score"><ShieldCheck size={14} /> {Math.round(item.person.trust)}</span>

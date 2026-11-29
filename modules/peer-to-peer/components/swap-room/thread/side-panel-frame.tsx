@@ -16,7 +16,7 @@ export function SidePanelFrame({ panel, available, label, children }: { panel: S
 
   if (!isWide) {
     return (
-      <Drawer label={label} onClose={() => panel.toggle(false)} open={shown}>
+      <Drawer className="max-sm:max-w-none max-sm:rounded-none max-sm:border-l-0" label={label} onClose={() => panel.toggle(false)} open={shown}>
         {children(true)}
       </Drawer>
     );

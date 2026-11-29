@@ -43,7 +43,7 @@ export function AuthLayoutClient({ children }: { children: React.ReactNode }) {
         <main className="flex min-w-0 flex-col items-center px-4 pt-4 pb-10 sm:px-8 lg:h-svh lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
           <header className="flex w-full items-center border-b border-(--line) pb-3.5 lg:hidden">
             <Link aria-label="Skill-Verse home" className="rounded-lg" href="/">
-              <Brand tile />
+              <Brand />
             </Link>
           </header>
 

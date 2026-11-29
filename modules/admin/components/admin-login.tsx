@@ -70,21 +70,21 @@ export function AdminLogin() {
       <section className="relative w-full max-w-md animate-in rounded-xl border border-(--line) bg-(--surface) p-6 shadow-(--shadow-lg) duration-300 fade-in slide-in-from-bottom-1 sm:p-8">
         <div className="flex items-center justify-between gap-3">
           <Link aria-label="Skill-Verse home" className="rounded-lg" href="/">
-            <Brand tile />
+            <Brand />
           </Link>
           <span className="grid size-9 place-items-center rounded-lg bg-(--primary-soft) text-(--on-primary-soft)">
             <ShieldCheck size={18} />
           </span>
         </div>
 
-        <h1 className="mt-6 font-heading text-[1.6rem] leading-tight font-extrabold tracking-[-0.02em]">Admin sign in</h1>
-        <p className="mt-1 text-[15px] text-(--text-muted)">This area is for Skill-Verse administrators only.</p>
+        <h1 className="mt-6 font-heading text-[1.6rem] leading-tight font-semibold tracking-[-0.02em]">Admin sign in</h1>
+        <p className="mt-1 text-base text-(--text-muted)">This area is for Skill-Verse administrators only.</p>
 
         <form className="mt-6 grid gap-4" onSubmit={handleSubmit}>
           {error && <AuthAlert message={error} tone="error" />}
 
           <div className="grid gap-1.5">
-            <Label className="text-[13.5px] font-semibold" htmlFor="admin-email">
+            <Label className="text-sm font-semibold" htmlFor="admin-email">
               Email address
             </Label>
             <Input
@@ -99,7 +99,7 @@ export function AdminLogin() {
           </div>
 
           <div className="grid gap-1.5">
-            <Label className="text-[13.5px] font-semibold" htmlFor="admin-password">
+            <Label className="text-sm font-semibold" htmlFor="admin-password">
               Password
             </Label>
             <div className="relative">

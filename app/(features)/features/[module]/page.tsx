@@ -26,8 +26,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 function SectionTitle({ eyebrow, title }: { eyebrow: string; title: string }) {
   return (
     <div className="mb-8">
-      <p className="text-[13px] font-bold tracking-wide text-(--primary-text) uppercase">{eyebrow}</p>
-      <h2 className="mt-1 font-heading text-[clamp(1.6rem,3vw,2.2rem)] leading-tight font-extrabold tracking-[-0.02em]">{title}</h2>
+      <p className="text-[13px] font-semibold tracking-wide text-(--primary-text) uppercase">{eyebrow}</p>
+      <h2 className="mt-1 font-heading text-[clamp(1.6rem,3vw,2.2rem)] leading-tight font-semibold tracking-[-0.02em]">{title}</h2>
     </div>
   );
 }
@@ -47,13 +47,13 @@ export default async function Page({ params }: Props) {
       <section className="border-b border-(--line) bg-(--surface)">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:py-20">
           <div className="animate-in duration-500 fade-in slide-in-from-bottom-2">
-            <p className="flex flex-wrap items-center gap-2.5 text-[13.5px] font-bold text-(--primary-text)">
+            <p className="flex flex-wrap items-center gap-2.5 text-sm font-semibold text-(--primary-text)">
               <span className="grid size-9 place-items-center rounded-xl bg-(--primary-soft) text-(--on-primary-soft)"><Icon size={18} /></span>
               {content.eyebrow}
-              <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-bold", live ? "bg-(--success-soft) text-(--success)" : "bg-(--warning-soft) text-(--warning)")}>{STATUS_TEXT[content.status]}</span>
+              <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", live ? "bg-(--success-soft) text-(--success)" : "bg-(--warning-soft) text-(--warning)")}>{STATUS_TEXT[content.status]}</span>
             </p>
-            <h1 className="mt-5 font-heading text-[clamp(2.1rem,5vw,3.4rem)] leading-[1.05] font-extrabold tracking-[-0.03em] text-balance">{content.title}</h1>
-            <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-(--text-muted)">{content.intro}</p>
+            <h1 className="mt-5 font-heading text-[clamp(2.1rem,5vw,3.4rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-balance">{content.title}</h1>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-(--text-muted)">{content.intro}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg"><Link href="/signup">{live ? item.action : "Join free today"} <ArrowRight size={17} /></Link></Button>
               {!live && <Button asChild size="lg" variant="outline"><Link href="/features/swap">Start with Skill Swap</Link></Button>}
@@ -69,10 +69,10 @@ export default async function Page({ params }: Props) {
         <SectionTitle eyebrow="How it works" title="Four steps, start to finish." />
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {content.steps.map((step, index) => (
-            <li className="relative rounded-2xl border border-(--line) bg-(--surface) p-5 shadow-(--shadow-sm)" key={step.title}>
-              <span className="grid size-9 place-items-center rounded-full bg-(--primary-solid) font-heading text-sm font-extrabold text-(--on-primary)">{index + 1}</span>
-              <h3 className="mt-4 font-heading text-lg font-extrabold">{step.title}</h3>
-              <p className="mt-1.5 text-[14.5px] leading-relaxed text-(--text-muted)">{step.text}</p>
+            <li className="relative rounded-xl border border-(--line) bg-(--surface) p-5 shadow-(--shadow-sm)" key={step.title}>
+              <span className="grid size-9 place-items-center rounded-full bg-(--primary-solid) font-heading text-sm font-semibold text-(--on-primary)">{index + 1}</span>
+              <h3 className="mt-4 font-heading text-lg font-semibold">{step.title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-(--text-muted)">{step.text}</p>
             </li>
           ))}
         </ol>
@@ -86,8 +86,8 @@ export default async function Page({ params }: Props) {
               <div className="flex gap-3.5" key={title}>
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-(--primary-soft) text-(--on-primary-soft)"><FeatureIcon size={18} /></span>
                 <div>
-                  <h3 className="font-bold">{title}</h3>
-                  <p className="mt-1 text-[14.5px] leading-relaxed text-(--text-muted)">{text}</p>
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-(--text-muted)">{text}</p>
                 </div>
               </div>
             ))}
@@ -100,7 +100,7 @@ export default async function Page({ params }: Props) {
           <SectionTitle eyebrow="Good for" title="Who it's made for." />
           <ul className="grid gap-3">
             {content.goodFor.map((line) => (
-              <li className="flex items-start gap-2.5 text-[15.5px]" key={line}><Check className="mt-0.5 shrink-0 text-(--success)" size={18} /> {line}</li>
+              <li className="flex items-start gap-2.5 text-base" key={line}><Check className="mt-0.5 shrink-0 text-(--success)" size={18} /> {line}</li>
             ))}
           </ul>
         </div>
@@ -108,12 +108,12 @@ export default async function Page({ params }: Props) {
           <SectionTitle eyebrow="Questions" title="Good to know." />
           <div className="grid gap-3">
             {content.faqs.map((faq) => (
-              <details className="group rounded-2xl border border-(--line) bg-(--surface) p-5 open:shadow-(--shadow-sm)" key={faq.question}>
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-bold [&::-webkit-details-marker]:hidden">
+              <details className="group rounded-xl border border-(--line) bg-(--surface) p-5 open:shadow-(--shadow-sm)" key={faq.question}>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden">
                   {faq.question}
                   <ArrowRight className="shrink-0 text-(--text-subtle) transition-transform duration-200 group-open:rotate-90" size={17} />
                 </summary>
-                <p className="mt-2 text-[14.5px] leading-relaxed text-(--text-muted)">{faq.answer}</p>
+                <p className="mt-2 text-sm leading-relaxed text-(--text-muted)">{faq.answer}</p>
               </details>
             ))}
           </div>
@@ -121,8 +121,8 @@ export default async function Page({ params }: Props) {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
-        <div className="overflow-hidden rounded-3xl bg-(--sidebar-bg) p-8 text-(--sidebar-strong) sm:p-12">
-          <h2 className="max-w-xl font-heading text-[clamp(1.6rem,3vw,2.3rem)] leading-tight font-extrabold tracking-[-0.02em]">One free account opens all four modules.</h2>
+        <div className="overflow-hidden rounded-xl bg-(--sidebar-bg) p-8 text-(--sidebar-strong) sm:p-12">
+          <h2 className="max-w-xl font-heading text-[clamp(1.6rem,3vw,2.3rem)] leading-tight font-semibold tracking-[-0.02em]">One free account opens all four modules.</h2>
           <p className="mt-3 max-w-xl text-(--sidebar-text)">Start with a skill swap today. Everything you do builds the same profile and Trust Score.</p>
           <Button asChild className="mt-6" size="lg" variant="secondary"><Link href="/signup">Create your account <ArrowRight size={17} /></Link></Button>
           <div className="mt-10 grid gap-3 border-t border-(--sidebar-line) pt-6 sm:grid-cols-3">
@@ -130,8 +130,8 @@ export default async function Page({ params }: Props) {
               <Link className="group flex items-center gap-3 rounded-xl p-2 transition-colors duration-150 hover:bg-(--sidebar-hover)" href={`/features/${id}`} key={id}>
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-(--sidebar-active)"><OtherIcon size={18} /></span>
                 <span className="grid min-w-0">
-                  <strong className="text-[14.5px]">{label}</strong>
-                  <small className="truncate text-[12.5px] text-(--sidebar-text)">{summary}</small>
+                  <strong className="text-sm">{label}</strong>
+                  <small className="truncate text-[13px] text-(--sidebar-text)">{summary}</small>
                 </span>
               </Link>
             ))}

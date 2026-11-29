@@ -20,7 +20,7 @@ function Stat({ icon: Icon, label, value, note }: { icon: typeof Star; label: st
   return (
     <div className="rounded-xl border border-(--line) bg-(--surface) p-3.5 transition-colors duration-150 hover:border-(--line-strong)">
       <p className="flex items-center gap-1.5 text-xs font-semibold text-(--text-subtle)"><Icon size={13} /> {label}</p>
-      <p className="mt-1 font-heading text-xl font-extrabold tabular-nums">{value}</p>
+      <p className="mt-1 font-heading text-xl font-semibold tabular-nums">{value}</p>
       {note && <p className="text-xs text-(--text-muted)">{note}</p>}
     </div>
   );
@@ -36,8 +36,8 @@ function PostCard({ post }: { post: ProfilePost }) {
           <small className="flex items-center gap-1 text-xs font-semibold text-(--text-subtle)">
             {teaching ? <Sparkles size={12} /> : <GraduationCap size={12} />} {teaching ? "Teaches" : "Wants to learn"}
           </small>
-          <strong className="font-heading text-base font-extrabold">{post.skill.name}</strong>
-          <small className="text-[12.5px] text-(--text-muted)">{post.skill.category}</small>
+          <strong className="font-heading text-base font-semibold">{post.skill.name}</strong>
+          <small className="text-[13px] text-(--text-muted)">{post.skill.category}</small>
         </span>
         <span className="flex flex-wrap gap-1.5">
           <Badge>{labelFor(SKILL_LEVELS, post.skill.level)}</Badge>
@@ -54,7 +54,7 @@ function PostCard({ post }: { post: ProfilePost }) {
         </span>
       </p>
 
-      {post.description && <p className="mt-3 text-[13.5px] leading-relaxed wrap-anywhere text-(--text-muted)">{post.description}</p>}
+      {post.description && <p className="mt-3 text-sm leading-relaxed wrap-anywhere text-(--text-muted)">{post.description}</p>}
 
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--text-subtle)">
         <span className="inline-flex items-center gap-1"><Clock3 size={12} /> {labelFor(SESSION_LENGTHS, String(post.sessionMinutes))}</span>
@@ -88,7 +88,7 @@ export function ProfileView({ personId }: { personId: string }) {
   }, [personId, username]);
 
   const back = (
-    <Link className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-(--text-muted) transition-colors duration-150 hover:text-(--text)" href="/explore">
+    <Link className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-(--text-muted) transition-colors duration-150 hover:text-(--text)" href="/explore">
       <ArrowLeft size={15} /> Explore
     </Link>
   );
@@ -128,7 +128,7 @@ export function ProfileView({ personId }: { personId: string }) {
           <div className="flex min-w-0 items-start gap-4">
             <span className="relative z-10 -mt-10 shrink-0 rounded-full border-4 border-(--surface) bg-(--surface)"><PersonAvatar person={person} size="lg" /></span>
             <span className="grid min-w-0 pt-2">
-              <h1 className="font-heading text-[1.7rem] leading-tight font-bold tracking-[-0.02em] wrap-anywhere">{person.name}</h1>
+              <h1 className="font-heading text-[1.7rem] leading-tight font-semibold tracking-[-0.02em] wrap-anywhere">{person.name}</h1>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-(--text-muted)">
                 {data.username && <span>@{data.username}</span>}
                 {person.location && <span className="inline-flex items-center gap-1"><MapPin size={12} /> {person.location}</span>}
@@ -146,18 +146,18 @@ export function ProfileView({ personId }: { personId: string }) {
         </div>
         {(person.headline || data.links.length > 0) && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-(--line) px-5 py-3">
-            {person.headline && <p className="min-w-0 flex-1 text-[15px] font-medium wrap-anywhere">{person.headline}</p>}
+            {person.headline && <p className="min-w-0 flex-1 text-base font-medium wrap-anywhere">{person.headline}</p>}
             {data.links.length > 0 && (
               <ul className="flex flex-wrap gap-1.5">
                 {data.links.map((link) => (
                   <li key={link.url}>
-                    <a className="inline-flex items-center gap-1 rounded-full border border-(--line) px-2.5 py-1 text-[12.5px] font-semibold transition-colors duration-150 hover:border-(--line-strong) hover:bg-(--surface-2)" href={link.url} rel="noopener noreferrer nofollow" target="_blank">
+                    <a className="inline-flex items-center gap-1 rounded-full border border-(--line) px-2.5 py-1 text-[13px] font-semibold transition-colors duration-150 hover:border-(--line-strong) hover:bg-(--surface-2)" href={link.url} rel="noopener noreferrer nofollow" target="_blank">
                       {link.label || LINK_LABELS[linkKind(link.url)]} <ArrowUpRight size={12} />
                     </a>
                   </li>
                 ))}
                 {data.publicPage && data.username && (
-                  <li><a className="inline-flex items-center gap-1 rounded-full bg-(--primary-soft) px-2.5 py-1 text-[12.5px] font-semibold text-(--on-primary-soft)" href={`/u/${data.username}`} target="_blank">Public portfolio <ArrowUpRight size={12} /></a></li>
+                  <li><a className="inline-flex items-center gap-1 rounded-full bg-(--primary-soft) px-2.5 py-1 text-[13px] font-semibold text-(--on-primary-soft)" href={`/u/${data.username}`} target="_blank">Public portfolio <ArrowUpRight size={12} /></a></li>
                 )}
               </ul>
             )}
@@ -176,24 +176,24 @@ export function ProfileView({ personId }: { personId: string }) {
         <div className="grid min-w-0 gap-4">
           {data.bio && (
             <Card className="p-5">
-              <h2 className="mb-2 text-sm font-bold">About {firstName}</h2>
+              <h2 className="mb-2 text-sm font-semibold">About {firstName}</h2>
               <p className="text-sm leading-relaxed whitespace-pre-line wrap-anywhere text-(--text-muted)">{data.bio}</p>
             </Card>
           )}
 
           {data.portfolio.length > 0 && (
             <section>
-              <h2 className="mb-2 text-sm font-bold">Projects and proof of work</h2>
+              <h2 className="mb-2 text-sm font-semibold">Projects and proof of work</h2>
               <ol className="grid gap-3">
                 {data.portfolio.map((item, index) => (
                   <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-3 rounded-xl border border-(--line) bg-(--surface) p-4" key={item.id}>
                     <span className="font-serif text-2xl leading-none text-(--text-subtle) italic">{String(index + 1).padStart(2, "0")}</span>
                     <div className="min-w-0">
-                      <h3 className="flex items-start justify-between gap-3 text-[15px] font-bold">
+                      <h3 className="flex items-start justify-between gap-3 text-base font-semibold">
                         {item.title}
-                        {item.url && <a className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-semibold text-(--primary-text) hover:underline" href={item.url} rel="noopener noreferrer nofollow" target="_blank">Open <ArrowUpRight size={13} /></a>}
+                        {item.url && <a className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-(--primary-text) hover:underline" href={item.url} rel="noopener noreferrer nofollow" target="_blank">Open <ArrowUpRight size={13} /></a>}
                       </h3>
-                      {item.description && <p className="mt-1 text-[13.5px] leading-relaxed text-(--text-muted)">{item.description}</p>}
+                      {item.description && <p className="mt-1 text-sm leading-relaxed text-(--text-muted)">{item.description}</p>}
                     </div>
                   </li>
                 ))}
@@ -202,22 +202,22 @@ export function ProfileView({ personId }: { personId: string }) {
           )}
 
           <section>
-            <h2 className="mb-2 text-sm font-bold">Swap posts</h2>
+            <h2 className="mb-2 text-sm font-semibold">Swap posts</h2>
             {data.posts.length ? <ul className="grid gap-3">{data.posts.map((post) => <PostCard key={post.listingId} post={post} />)}</ul> : <Card className="p-5 text-sm text-(--text-muted)">{firstName} has no live posts right now.</Card>}
           </section>
 
           <section>
-            <h2 className="mb-2 flex items-center gap-2 text-sm font-bold">Reviews {stats.reviewCount > 0 && <Stars value={stats.avgRating} />}</h2>
+            <h2 className="mb-2 flex scroll-mt-24 items-center gap-2 text-sm font-semibold" id="reviews">Reviews {stats.reviewCount > 0 && <Stars value={stats.avgRating} />}</h2>
             {data.reviews.length ? (
               <ul className="grid gap-3">
                 {data.reviews.map((review, index) => (
                   <li className="rounded-xl border border-(--line) bg-(--surface) p-4" key={`${review.createdAt}-${index}`}>
                     <div className="flex items-center gap-3">
                       <Avatar initials={review.reviewer.initials} size="sm" url={review.reviewer.avatarUrl} />
-                      <span className="grid min-w-0 flex-1"><strong className="truncate text-[13px] font-bold">{review.reviewer.name}</strong><small className="text-xs text-(--text-subtle)">{formatDate(review.createdAt)}</small></span>
+                      <span className="grid min-w-0 flex-1"><strong className="truncate text-[13px] font-semibold">{review.reviewer.name}</strong><small className="text-xs text-(--text-subtle)">{formatDate(review.createdAt)}</small></span>
                       <Stars value={review.stars} />
                     </div>
-                    {review.body && <p className="mt-2 text-[13.5px] leading-relaxed wrap-anywhere text-(--text-muted)">{review.body}</p>}
+                    {review.body && <p className="mt-2 text-sm leading-relaxed wrap-anywhere text-(--text-muted)">{review.body}</p>}
                   </li>
                 ))}
               </ul>
@@ -229,9 +229,9 @@ export function ProfileView({ personId }: { personId: string }) {
 
         <aside className="grid gap-4 lg:sticky lg:top-22">
           <Card className="p-5">
-            <h2 className="mb-2 flex items-center gap-2 text-sm font-bold"><Sparkles className="text-(--primary-text)" size={15} /> Can teach</h2>
+            <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Sparkles className="text-(--primary-text)" size={15} /> Can teach</h2>
             {teaches.length ? <div className="flex flex-wrap gap-1.5">{teaches.map((skill) => <Badge key={skill.skillId} tone="primary">{skill.name}</Badge>)}</div> : <p className="text-[13px] text-(--text-subtle)">Nothing listed.</p>}
-            <h2 className="mt-4 mb-2 flex items-center gap-2 text-sm font-bold"><GraduationCap className="text-(--primary-text)" size={15} /> Wants to learn</h2>
+            <h2 className="mt-4 mb-2 flex items-center gap-2 text-sm font-semibold"><GraduationCap className="text-(--primary-text)" size={15} /> Wants to learn</h2>
             {learns.length || data.openToAny ? (
               <div className="flex flex-wrap gap-1.5">
                 {learns.map((skill) => <Badge key={skill.skillId} tone="info">{skill.name}</Badge>)}
@@ -243,9 +243,9 @@ export function ProfileView({ personId }: { personId: string }) {
           </Card>
 
           <Card className="p-5">
-            <h2 className="mb-2 text-sm font-bold">Availability</h2>
+            <h2 className="mb-2 text-sm font-semibold">Availability</h2>
             {data.availability.length ? <div className="flex flex-wrap gap-1.5">{data.availability.map((slot) => <Badge key={slot}>{labelFor(SKILL_AVAILABILITY, slot)}</Badge>)}</div> : <p className="text-[13px] text-(--text-subtle)">Not shared.</p>}
-            <h2 className="mt-4 mb-2 text-sm font-bold">Languages</h2>
+            <h2 className="mt-4 mb-2 text-sm font-semibold">Languages</h2>
             {data.languages.length ? <div className="flex flex-wrap gap-1.5">{data.languages.map((language) => <Badge key={language}>{labelFor(POST_LANGUAGES, language)}</Badge>)}</div> : <p className="text-[13px] text-(--text-subtle)">Not shared.</p>}
           </Card>
         </aside>

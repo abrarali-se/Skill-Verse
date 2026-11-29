@@ -65,7 +65,7 @@ export function ProfileView() {
                 <Camera size={14} />
               </button>
             </div>
-            <h2 className="mt-4 font-heading text-lg font-extrabold wrap-anywhere">{values.name || "Your name"}</h2>
+            <h2 className="mt-4 font-heading text-lg font-semibold wrap-anywhere">{values.name || "Your name"}</h2>
             {values.headline && <p className="mt-0.5 text-sm wrap-anywhere text-(--text-muted)">{values.headline}</p>}
             {values.username && <p className="mt-0.5 text-[13px] wrap-anywhere text-(--text-subtle)">@{values.username}</p>}
             {values.location && <p className="mt-0.5 text-[13px] wrap-anywhere text-(--text-subtle)">{values.location}</p>}
@@ -74,12 +74,12 @@ export function ProfileView() {
           <div className="border-t border-(--line) p-5">
             <div className="mb-1.5 flex items-center justify-between text-[13px]">
               <span className="font-semibold">Profile strength</span>
-              <span className="font-bold tabular-nums">{completeness.percent}%</span>
+              <span className="font-semibold tabular-nums">{completeness.percent}%</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-(--surface-3)">
               <span className={cn("block h-full rounded-full transition-[width] duration-500", completeness.low ? "bg-(--warning)" : "bg-(--primary-solid)")} style={{ width: `${completeness.percent}%` }} />
             </div>
-            {completeness.missing.length > 0 && <p className="mt-2 text-[12.5px] text-(--text-muted)">Still missing: {completeness.missing.map((item) => item.label.toLowerCase()).join(", ")}.</p>}
+            {completeness.missing.length > 0 && <p className="mt-2 text-[13px] text-(--text-muted)">Still missing: {completeness.missing.map((item) => item.label.toLowerCase()).join(", ")}.</p>}
           </div>
         </Card>
 

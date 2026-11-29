@@ -34,21 +34,33 @@ type ActorResult =
   | { actor: AdminActor; failure?: undefined }
   | { actor?: undefined; failure: "unauthenticated" | "forbidden" };
 
+/**
+ * Checking an admin takes two trips: the auth server for the session, and the profile for the role.
+ * Every admin screen makes several calls, so a session that passed is trusted for a short while.
+ * A removed role or ended session stops working within this time.
+ */
+const ACTOR_TTL_MS = 30_000;
+const checkedActors = new Map<string, { actor: AdminActor; at: number }>();
+
 async function resolveActor(): Promise<ActorResult> {
   // The admin panel's own session, never the member session from the main site.
   const supabase = await createClient("admin");
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // The token's signature is checked locally, so this costs no trip.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
+  if (!claims?.sub) return { failure: "unauthenticated" };
 
-  if (!user) return { failure: "unauthenticated" };
+  const sessionKey = `${claims.sub}:${typeof claims.session_id === "string" ? claims.session_id : ""}`;
+  const known = checkedActors.get(sessionKey);
+  if (known && Date.now() - known.at < ACTOR_TTL_MS && process.env.ADMIN_REQUIRE_MFA !== "true") return { actor: known.actor };
 
-  const { data: profile, error } = await createAdminClient()
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
+  // Both checks at once: the session with the auth server, and the role in the profile.
+  const [{ data: { user } }, { data: profile, error }] = await Promise.all([
+    supabase.auth.getUser(),
+    createAdminClient().from("profiles").select("role").eq("id", claims.sub).maybeSingle(),
+  ]);
 
+  if (!user || user.id !== claims.sub) return { failure: "unauthenticated" };
   if (error || profile?.role !== "admin") return { failure: "forbidden" };
 
   if (process.env.ADMIN_REQUIRE_MFA === "true") {
@@ -60,7 +72,10 @@ async function resolveActor(): Promise<ActorResult> {
     }
   }
 
-  return { actor: { user, access: accessForUser(user) } };
+  const actor = { user, access: accessForUser(user) };
+  if (checkedActors.size > 1000) checkedActors.clear();
+  checkedActors.set(sessionKey, { actor, at: Date.now() });
+  return { actor };
 }
 
 export async function getAdminUser(): Promise<User | null> {
