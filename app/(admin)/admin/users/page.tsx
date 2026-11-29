@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
+
 import { UsersView } from "@/app/(admin)/_components/views/users-view";
 
-export const metadata = { title: "Users" };
+export const metadata: Metadata = { title: "Users" };
 
 export default function Page() {
   return <UsersView />;
