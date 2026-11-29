@@ -58,6 +58,18 @@ function SignupsChart({ days }: { days: Overview["signups"] }) {
   );
 }
 
+function isAuditAction(action: string): action is AuditAction {
+  return Object.prototype.hasOwnProperty.call(AUDIT_ACTIONS, action);
+}
+
+function auditActionLabel(action: string) {
+  return isAuditAction(action) ? AUDIT_ACTIONS[action].label : action;
+}
+
+function auditDateLabel(value: string) {
+  return Number.isNaN(Date.parse(value)) ? "Unknown date" : formatDateTime(value);
+}
+
 function RecentActivity({ rows }: { rows: Overview["recent"] }) {
   if (rows.length === 0) {
     return <EmptyState icon={ScrollText} text="Actions taken by administrators will appear here." title="Nothing yet" />;
@@ -67,11 +79,11 @@ function RecentActivity({ rows }: { rows: Overview["recent"] }) {
     <ul className="divide-y divide-(--line)">
       {rows.map((row) => (
         <li className="px-5 py-3" key={row.id}>
-          <p className="text-sm font-semibold">{AUDIT_ACTIONS[row.action as AuditAction]?.label ?? row.action}</p>
+          <p className="text-sm font-semibold">{auditActionLabel(row.action)}</p>
           <p className="mt-0.5 truncate text-[13px] text-(--text-muted)">
             {row.actor} → {row.target}
           </p>
-          <p className="mt-0.5 text-xs text-(--text-subtle)">{formatDateTime(row.createdAt)}</p>
+          <p className="mt-0.5 text-xs text-(--text-subtle)">{auditDateLabel(row.createdAt)}</p>
         </li>
       ))}
     </ul>

@@ -3,6 +3,7 @@
 import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { refreshAdminData } from "@/lib/admin-api";
@@ -17,9 +18,18 @@ export function RefreshButton() {
 
   async function refresh() {
     setRefreshing(true);
-    router.refresh();
-    await Promise.all([refreshAdminData(), new Promise((resolve) => window.setTimeout(resolve, MIN_SPIN_MS))]);
-    setRefreshing(false);
+    try {
+      router.refresh();
+      await Promise.all([
+        refreshAdminData(),
+        new Promise<void>((resolve) => window.setTimeout(resolve, MIN_SPIN_MS)),
+      ]);
+    } catch (refreshError) {
+      console.error("Failed to refresh admin data.", refreshError);
+      toast.error("We couldn't refresh admin data. Please try again.");
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   return (
