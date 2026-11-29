@@ -19,6 +19,10 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 /** Quick facts about a user, opened from the list without leaving it. */
 export function UserQuickView({ user, onClose }: { user: User | null; onClose: () => void }) {
+  const profileCompletion = user && Number.isFinite(user.profileCompletion)
+    ? Math.round(Math.min(100, Math.max(0, user.profileCompletion)))
+    : 0;
+
   return (
     <Drawer label={user ? `${user.name}, quick view` : "User quick view"} onClose={onClose} open={Boolean(user)}>
       {user && (
@@ -46,10 +50,17 @@ export function UserQuickView({ user, onClose }: { user: User | null; onClose: (
           <section aria-label="Profile progress" className="border-b border-(--line) p-5">
             <div className="flex items-center justify-between text-sm">
               <span className="text-(--text-muted)">Profile completed</span>
-              <strong className="font-semibold tabular-nums">{user.profileCompletion}%</strong>
+              <strong className="font-semibold tabular-nums">{profileCompletion}%</strong>
             </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-(--surface-3)">
-              <span className="block h-full rounded-full bg-(--primary-solid)" style={{ width: `${user.profileCompletion}%` }} />
+            <div
+              aria-label="Profile completion"
+              aria-valuemax={100}
+              aria-valuemin={0}
+              aria-valuenow={profileCompletion}
+              className="mt-2 h-1.5 overflow-hidden rounded-full bg-(--surface-3)"
+              role="progressbar"
+            >
+              <span aria-hidden="true" className="block h-full rounded-full bg-(--primary-solid)" style={{ width: `${profileCompletion}%` }} />
             </div>
           </section>
 
