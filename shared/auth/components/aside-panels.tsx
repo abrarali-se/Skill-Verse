@@ -14,7 +14,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 function PanelHeading({ title, text }: { title: ReactNode; text: string }) {
   return (
     <div>
-      <h2 className="font-heading text-[clamp(1.8rem,3vw,2.6rem)] leading-[1.1] font-extrabold tracking-[-0.03em] text-balance">
+      <h2 className="font-heading text-[clamp(1.8rem,3vw,2.6rem)] leading-[1.1] font-semibold tracking-[-0.03em] text-balance">
         {title}
       </h2>
       <p className="mt-3 max-w-md leading-relaxed text-(--text-muted)">{text}</p>
@@ -56,7 +56,7 @@ export function GoalPicker() {
       />
       <ol className="mt-7 grid gap-3">
         {steps.map((step, index) => (
-          <li className="flex items-center gap-3 text-[15px]" key={step}>
+          <li className="flex items-center gap-3 text-base" key={step}>
             <span className="font-hand text-2xl leading-none text-(--primary-text)">{index + 1}.</span>
             {step}
           </li>
@@ -85,7 +85,7 @@ function ProgressSteps({ steps }: { steps: { title: string; text: string; state:
           )}
           <b
             className={cn(
-              "relative z-10 grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold transition-colors duration-300",
+              "relative z-10 grid size-7 shrink-0 place-items-center rounded-full border text-xs font-semibold transition-colors duration-300",
               state === "done" && "border-(--primary-solid) bg-(--primary-solid) text-(--on-primary)",
               state === "active" && "border-(--primary-solid) bg-(--primary-soft) text-(--on-primary-soft)",
               state === "next" && "border-(--line-strong) bg-(--surface) text-(--text-muted)",
@@ -94,7 +94,7 @@ function ProgressSteps({ steps }: { steps: { title: string; text: string; state:
             {state === "done" ? <Check size={14} strokeWidth={3} /> : index + 1}
           </b>
           <p className="grid gap-0.5 pt-0.5">
-            <strong className={cn("text-sm font-bold", state === "next" && "text-(--text-muted)")}>{title}</strong>
+            <strong className={cn("text-sm font-semibold", state === "next" && "text-(--text-muted)")}>{title}</strong>
             <small className="text-[13px] leading-snug text-(--text-muted)">{text}</small>
           </p>
         </li>
@@ -165,7 +165,7 @@ export function PasswordCheck() {
             <Icon size={20} />
           </span>
           <p className="grid min-w-0 flex-1 gap-1.5">
-            <strong aria-live="polite" className="text-sm font-bold">
+            <strong aria-live="polite" className="text-sm font-semibold">
               {complete ? "Looks strong" : `${score} of ${rules.length} checks passed`}
             </strong>
             <span className="block h-1 overflow-hidden rounded-full bg-(--surface-3)">

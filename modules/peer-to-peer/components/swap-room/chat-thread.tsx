@@ -28,7 +28,7 @@ import { CHAT_WALLPAPERS, setAiVisibility, toggleMutedChat, useChatPrefs } from 
 import { ImageViewer, type ViewerImage } from "@/shared/chat/image-viewer";
 import { AiVisibilityDialog, AiVisibilitySettings } from "./ai-parts";
 import { AiPanel } from "./ai-panel";
-import { RoomPanel, ScheduleForm, type RoomInfo } from "./room-panel";
+import { ReviewTab, RoomPanel, ScheduleForm, type RoomInfo } from "./room-panel";
 import { MessageList } from "./thread/message-list";
 import { SidePanelFrame } from "./thread/side-panel-frame";
 import { FocusGoalsBar, PinnedBar, SearchBar, SelectionBar, SessionNotice } from "./thread/thread-bars";
@@ -111,6 +111,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
   const [report, setReport] = useState<{ message: LocalMessage | null } | null>(null);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [scheduling, setScheduling] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const [addingSwap, setAddingSwap] = useState(false);
   const [swapBusy, setSwapBusy] = useState<string | null>(null);
   const [wallpaperOpen, setWallpaperOpen] = useState(false);
@@ -286,7 +287,7 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
             onReport: () => setReport({ message: null }),
             onBlock: toggleBlock,
             onSchedule: () => setScheduling(true),
-            onReview: () => panel.openTab("Review"),
+            onReview: () => setReviewing(true),
             onSearch: openSearch,
             onSaved: () => panel.openTab("Saved"),
             onMute: toggleMute,
@@ -406,6 +407,10 @@ export function ChatThread({ summary, onBack, onRead, onChanged }: ThreadProps) 
 
       <WallpaperSheet current={prefs.wallpaper} onClose={() => setWallpaperOpen(false)} open={wallpaperOpen} />
       <PersonDrawer onClose={() => setProfileOpen(false)} onRequest={() => setProfileOpen(false)} personId={profileOpen ? person.id : null} />
+
+      <Modal onClose={() => setReviewing(false)} open={reviewing} title={`Review ${firstName}`}>
+        {room.room ? <ReviewTab api={room} info={info} key={room.room.myReview?.updatedAt ?? "new"} /> : <RowsSkeleton label="Loading" rows={3} />}
+      </Modal>
 
       <Modal description={`${firstName} gets it in the chat and can accept or decline.`} wide onClose={() => setScheduling(false)} open={scheduling} title="Schedule a session">
         {scheduling && (

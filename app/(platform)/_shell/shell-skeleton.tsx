@@ -14,7 +14,7 @@ export function PageSkeleton() {
           <span className={`${block} h-24`} key={item} style={{ animationDelay: `${item * 120}ms` }} />
         ))}
       </div>
-      <div className="grid gap-3 rounded-2xl border border-(--line) bg-(--surface) p-5">
+      <div className="grid gap-3 rounded-xl border border-(--line) bg-(--surface) p-5">
         {[0, 1, 2, 3].map((item) => (
           <div className="flex items-center gap-3" key={item}>
             <span className={`${block} size-10 shrink-0 rounded-full`} style={{ animationDelay: `${item * 90}ms` }} />

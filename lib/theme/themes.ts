@@ -21,10 +21,8 @@ export const THEME_METADATA_KEY = "app_theme";
 /** Local copy of the signed-in user's theme, so it applies before first paint. */
 export const THEME_CACHE_KEY = "sv-app-theme";
 
-export const APP_THEMES: AppTheme[] = [
-  { id: "emerald", name: "Emerald", hue: 158, chroma: { light: 0.115, dark: 0.125 } },
-  { id: "ocean", name: "Ocean", hue: 250, chroma: { light: 0.135, dark: 0.11 } },
-];
+/** Skill-Verse has one brand colour, ink-blue. A theme saved earlier, like Emerald, falls back to it. */
+export const APP_THEMES: AppTheme[] = [{ id: "ocean", name: "Ocean", hue: 250, chroma: { light: 0.135, dark: 0.11 } }];
 
 export function isAppThemeId(value: unknown): value is string {
   return APP_THEMES.some((theme) => theme.id === value);

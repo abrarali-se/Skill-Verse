@@ -97,7 +97,7 @@ export function BubbleMenu({ message, canEdit, canReact, onAction, onReact, open
                   <button
                     aria-label={`React with ${emoji}`}
                     aria-pressed={mineReaction === emoji}
-                    className={cn("grid size-7 place-items-center rounded-full text-[17px] transition duration-150 hover:scale-115 hover:bg-(--surface-2)", mineReaction === emoji && "bg-(--primary-soft)")}
+                    className={cn("grid size-7 place-items-center rounded-full text-lg transition duration-150 hover:scale-115 hover:bg-(--surface-2)", mineReaction === emoji && "bg-(--primary-soft)")}
                     key={emoji}
                     onClick={() => {
                       setOpen(false);
@@ -142,7 +142,7 @@ export function Reactions({ message, canReact, onReact }: { message: LocalMessag
         <button
           aria-label={`${reaction.emoji} ${reaction.count}${reaction.mine ? ", including you" : ""}`}
           className={cn(
-            "inline-flex h-6 animate-in items-center gap-1 rounded-full border px-1.5 text-[12px] font-semibold shadow-(--shadow-sm) transition-colors duration-150 zoom-in-90",
+            "inline-flex h-6 animate-in items-center gap-1 rounded-full border px-1.5 text-xs font-semibold shadow-(--shadow-sm) transition-colors duration-150 zoom-in-90",
             reaction.mine ? "border-(--primary-soft-line) bg-(--primary-soft) text-(--on-primary-soft)" : "border-(--line) bg-(--surface) text-(--text-muted)",
             canReact ? "hover:border-(--primary-solid)" : "cursor-default",
           )}

@@ -20,7 +20,7 @@ function GoalItem({ goal, api, upNext, canEdit }: { goal: RoomGoal; api: SwapRoo
         </span>
         <span className={cn("min-w-0 text-[13px] leading-snug wrap-anywhere", goal.done ? "text-(--text-subtle) line-through" : "font-medium")}>
           {goal.title}
-          {upNext && <span className="ml-1.5 inline-block rounded bg-(--primary-soft) px-1 py-px text-[10.5px] font-bold text-(--on-primary-soft)">Up next</span>}
+          {upNext && <span className="ml-1.5 inline-block rounded bg-(--primary-soft) px-1 py-px text-[11px] font-semibold text-(--on-primary-soft)">Up next</span>}
         </span>
       </label>
       {canEdit && (
@@ -57,7 +57,6 @@ function GoalSection({ info, teacher, api }: { info: RoomInfo; teacher: Side; ap
 
       {open.length > 0 && <ul className="mt-2 grid gap-0.5">{open.map((goal, index) => <GoalItem api={api} canEdit={info.open} goal={goal} key={goal.id} upNext={index === 0} />)}</ul>}
       {goals.length > 0 && open.length === 0 && <p className="mt-2 flex items-center gap-1.5 text-[13px] font-medium text-(--primary-text)"><CheckCircle2 size={14} /> All goals done</p>}
-      {goals.length === 0 && <p className="mt-2 text-[13px] text-(--text-muted)">{teacher === "me" ? "List the topics you'll teach, in order." : `Add what you want ${first(info.partnerName)} to cover.`}</p>}
 
       {done.length > 0 && (
         <div className="mt-1.5">
@@ -92,7 +91,7 @@ function BalanceSection({ meetings }: { meetings: RoomMeeting[] }) {
   const all = taught + learned;
 
   return (
-    <Section defaultOpen={false} icon={Scale} meta={all ? formatMinutes(all) : undefined} subtitle="Time you each give and get" title="Swap balance">
+    <Section defaultOpen={false} icon={Scale} meta={all ? formatMinutes(all) : undefined} title="Swap balance">
       <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-(--surface-3)">
         {all > 0 && (
           <>
@@ -102,10 +101,9 @@ function BalanceSection({ meetings }: { meetings: RoomMeeting[] }) {
         )}
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2 text-center">
-        <span className="rounded-lg bg-(--surface-2) p-2"><strong className="block text-sm font-bold">{formatMinutes(taught)}</strong><small className="text-xs text-(--text-muted)">You taught</small></span>
-        <span className="rounded-lg bg-(--surface-2) p-2"><strong className="block text-sm font-bold">{formatMinutes(learned)}</strong><small className="text-xs text-(--text-muted)">You learned</small></span>
+        <span className="rounded-lg bg-(--surface-2) p-2"><strong className="block text-sm font-semibold">{formatMinutes(taught)}</strong><small className="text-xs text-(--text-muted)">You taught</small></span>
+        <span className="rounded-lg bg-(--surface-2) p-2"><strong className="block text-sm font-semibold">{formatMinutes(learned)}</strong><small className="text-xs text-(--text-muted)">You learned</small></span>
       </div>
-      {all === 0 && <p className="mt-2 text-xs text-(--text-subtle)">Completed sessions are counted here.</p>}
     </Section>
   );
 }
@@ -118,8 +116,8 @@ export function PlanTab({ info, api }: { info: RoomInfo; api: SwapRoomApi }) {
       <div className="flex items-center gap-3.5 rounded-xl border border-(--line) bg-(--surface) p-3 shadow-(--shadow-sm)">
         <ProgressRing percent={percent} size={58} />
         <span className="grid min-w-0">
-          <strong className="text-sm font-bold">{total === 0 ? "No goals yet" : percent === 100 ? "Plan complete" : "Overall progress"}</strong>
-          <small className="text-[13px] text-(--text-muted)">{total === 0 ? "Agree on what you'll cover, then tick it off." : `${done} of ${total} goals done`}</small>
+          <strong className="text-sm font-semibold">{total === 0 ? "No goals yet" : percent === 100 ? "Plan complete" : "Overall progress"}</strong>
+          {total > 0 && <small className="text-[13px] text-(--text-muted)">{done} of {total} goals done</small>}
         </span>
       </div>
       <GoalSection api={api} info={info} teacher="me" />

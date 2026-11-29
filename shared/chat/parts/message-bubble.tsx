@@ -95,7 +95,7 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
 
   if (message.type === "system") {
     return (
-      <p className="mx-auto flex w-fit max-w-[88%] items-start gap-1.5 rounded-xl border border-(--line) bg-(--surface)/90 px-2.5 py-1 text-center text-[12px] leading-snug font-medium text-(--text-muted) shadow-(--shadow-sm)">
+      <p className="mx-auto flex w-fit max-w-[88%] items-start gap-1.5 rounded-xl border border-(--line) bg-(--surface)/90 px-2.5 py-1 text-center text-xs leading-snug font-medium text-(--text-muted) shadow-(--shadow-sm)">
         <Info aria-hidden className="mt-px size-3.5 shrink-0 text-(--primary-text)" />
         <span className="min-w-0 text-left">{message.content}</span>
       </p>
@@ -131,7 +131,7 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
       {!mine && <div className="w-8 shrink-0 max-md:hidden">{!grouped && avatar}</div>}
 
       <div className={cn("flex max-w-[min(42rem,85%)] min-w-0 flex-col max-md:max-w-[82%]", mine ? "items-end" : "items-start", message.type === "code" && !message.deleted && "w-full", selecting && "pointer-events-none")}>
-        {!grouped && !mine && <strong className="mb-0.5 text-[13px] font-bold max-md:hidden">{name}</strong>}
+        {!grouped && !mine && <strong className="mb-0.5 text-[13px] font-semibold max-md:hidden">{name}</strong>}
 
         {quote && !message.deleted && (
           <button
@@ -140,17 +140,17 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
             title="Show the original message"
             type="button"
           >
-            <span className="text-[11.5px] font-bold text-(--primary-text)">{quote.name}</span>
-            <span className="truncate text-[12.5px] text-(--text-muted)">{quote.preview}</span>
+            <span className="text-xs font-semibold text-(--primary-text)">{quote.name}</span>
+            <span className="truncate text-[13px] text-(--text-muted)">{quote.preview}</span>
           </button>
         )}
 
         {message.deleted ? (
-          <p className="rounded-2xl border border-dashed border-(--line-strong) px-3.5 py-2 text-sm text-(--text-subtle) italic">{mine ? "You deleted this message" : "This message was deleted"}</p>
+          <p className="rounded-xl border border-dashed border-(--line-strong) px-3.5 py-2 text-sm text-(--text-subtle) italic">{mine ? "You deleted this message" : "This message was deleted"}</p>
         ) : (
           <>
             {message.type === "image" && message.mediaUrl && (
-              <div className={cn("overflow-hidden rounded-2xl p-1 max-md:shadow-(--shadow-sm)", bubbleTone, message.failed && "opacity-70")}>
+              <div className={cn("overflow-hidden rounded-xl p-1 max-md:shadow-(--shadow-sm)", bubbleTone, message.failed && "opacity-70")}>
               <button
                 aria-label={uploading ? "Photo uploading" : "Open photo"}
                 className="relative block overflow-hidden rounded-xl bg-(--surface-2)"
@@ -173,13 +173,13 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
                   </span>
                 )}
                 {!message.content && inlineMeta && (
-                  <span className="absolute right-1.5 bottom-1.5 inline-flex items-center gap-1 rounded-full bg-(--overlay) px-1.5 py-0.5 text-[10.5px] leading-none text-(--on-status) [&_svg]:text-(--on-status)">{meta}</span>
+                  <span className="absolute right-1.5 bottom-1.5 inline-flex items-center gap-1 rounded-full bg-(--overlay) px-1.5 py-0.5 text-[11px] leading-none text-(--on-status) [&_svg]:text-(--on-status)">{meta}</span>
                 )}
               </button>
               {message.content && (
                 <p className="px-2 pt-1.5 pb-1 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">
                   {renderText(message.content, searchTerm)}
-                  {inlineMeta && <span className={cn("relative top-1.5 float-right ml-2.5 inline-flex items-center gap-1 text-[10.5px] leading-none select-none", metaTone)}>{meta}</span>}
+                  {inlineMeta && <span className={cn("relative top-1.5 float-right ml-2.5 inline-flex items-center gap-1 text-[11px] leading-none select-none", metaTone)}>{meta}</span>}
                 </p>
               )}
               </div>
@@ -188,7 +188,7 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
             {message.type === "text" && message.content && (
               <p
                 className={cn(
-                  "rounded-2xl px-3.5 py-2 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap",
+                  "rounded-xl px-3.5 py-2 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap",
                   bubbleTone,
                   grouped && (mine ? "rounded-tr-md" : "rounded-tl-md"),
                   message.failed && "opacity-70",
@@ -197,7 +197,7 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
               >
                 {messageText(message.content, searchTerm)}
                 {inlineMeta && (
-                  <span className={cn("relative top-1.5 float-right ml-2.5 inline-flex items-center gap-1 text-[10.5px] leading-none select-none", metaTone)}>
+                  <span className={cn("relative top-1.5 float-right ml-2.5 inline-flex items-center gap-1 text-[11px] leading-none select-none", metaTone)}>
                     {meta}
                   </span>
                 )}
@@ -209,7 +209,7 @@ export function MessageBubble({ message, avatar, name, grouped, quote, canEdit, 
         <Reactions canReact={canReact && settled} message={message} onReact={onReact} />
 
         {(!inlineMeta || message.failed) && (
-        <span className="mt-0.5 flex items-center gap-1.5 px-1 text-[11.5px] text-(--text-subtle)">
+        <span className="mt-0.5 flex items-center gap-1.5 px-1 text-xs text-(--text-subtle)">
           {!inlineMeta && meta}
           {message.failed && (
             <button className="inline-flex items-center gap-1 font-semibold text-(--primary-text) hover:underline" onClick={() => onRetry(message)} type="button">

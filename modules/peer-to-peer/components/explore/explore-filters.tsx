@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 
 import { Select } from "@/components/app-ui/select";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { FilterTabs } from "@/shared/ui/page-parts";
 import { SKILL_AVAILABILITY, SKILL_LEVELS } from "@/modules/peer-to-peer/lib/skills";
 import { BottomSheet, ChoiceRow } from "@/shared/ui/bottom-sheet";
 import { EXPLORE_TABS, type ExploreTab } from "./explore-memory";
@@ -61,20 +61,17 @@ export function ExploreFilters({ values, categories, onChange, tab, onTab }: Pro
   const active = [values.category, values.level, values.availability].filter(Boolean).length;
 
   return (
-    <div className="sticky top-14 z-20 -mx-3.5 mb-3 bg-(--page-cool)/92 px-3.5 pt-1 pb-2.5 backdrop-blur-md sm:top-16 sm:-mx-6 sm:mb-5 sm:px-6 sm:pt-3 sm:pb-3 lg:-mx-8 lg:px-8">
+    <div className="sticky top-14 z-20 -mx-3.5 mb-3 bg-(--page-cool) px-3.5 pt-1 pb-2.5 sm:top-16 sm:-mx-6 sm:mb-4 sm:px-6 sm:py-3 lg:-mx-8 lg:px-8">
       {/* Wide screens */}
-      <div className="hidden items-center rounded-2xl border border-(--line) bg-(--surface) p-1.5 shadow-(--shadow-sm) sm:flex [&_[role=combobox]]:h-11 [&_[role=combobox]]:rounded-xl [&_[role=combobox]]:border-transparent">
+      <div className="hidden items-center gap-2 sm:flex [&_[role=combobox]]:h-11">
         <label className="relative flex min-w-0 flex-1 items-center">
           <span className="sr-only">Search by skill</span>
           <Search className="pointer-events-none absolute left-3.5 text-(--text-subtle)" size={18} />
-          <input className="h-11 w-full rounded-xl bg-transparent pr-3 pl-11 text-[15px] outline-none placeholder:text-(--text-subtle)" onChange={(event) => set("query")(event.target.value)} placeholder="Search skills, like React or Photoshop" value={values.query} />
+          <input className="h-11 w-full rounded-lg border border-(--line-strong) bg-(--surface) pr-3 pl-11 text-base transition-colors outline-none placeholder:text-(--text-subtle) hover:border-(--text-subtle) focus:border-(--primary-solid)" onChange={(event) => set("query")(event.target.value)} placeholder="Search skills, like React or Photoshop" value={values.query} />
           {values.query && <button aria-label="Clear search" className="absolute right-2 grid size-7 place-items-center rounded-full text-(--text-subtle) hover:bg-(--surface-2)" onClick={() => set("query")("")} type="button"><X size={15} /></button>}
         </label>
-        <span aria-hidden className="mx-1 h-7 w-px bg-(--line)" />
         <Select ariaLabel="Category" className="w-44 shrink-0" onChange={set("category")} options={[{ value: "", label: "All categories" }, ...categories.map((name) => ({ value: name, label: name }))]} value={values.category} />
-        <span aria-hidden className="mx-1 h-7 w-px bg-(--line)" />
         <Select ariaLabel="Level" className="w-36 shrink-0" onChange={set("level")} options={[{ value: "", label: "Any level" }, ...SKILL_LEVELS]} value={values.level} />
-        <span aria-hidden className="mx-1 h-7 w-px bg-(--line)" />
         <Select ariaLabel="When" className="w-36 shrink-0" onChange={set("availability")} options={[{ value: "", label: "Any time" }, ...SKILL_AVAILABILITY]} value={values.availability} />
       </div>
 
@@ -84,21 +81,15 @@ export function ExploreFilters({ values, categories, onChange, tab, onTab }: Pro
           <label className="relative flex min-w-0 flex-1 items-center">
             <span className="sr-only">Search by skill</span>
             <Search className="pointer-events-none absolute left-3.5 text-(--text-subtle)" size={17} />
-            <input className="h-11 w-full rounded-full border border-(--line) bg-(--surface) pr-9 pl-10 text-[15px] shadow-(--shadow-sm) outline-none focus:border-(--primary-solid)" enterKeyHint="search" onChange={(event) => set("query")(event.target.value)} placeholder="Search skills" type="search" value={values.query} />
+            <input className="h-11 w-full rounded-full border border-(--line) bg-(--surface) pr-9 pl-10 text-base shadow-(--shadow-sm) outline-none focus:border-(--primary-solid)" enterKeyHint="search" onChange={(event) => set("query")(event.target.value)} placeholder="Search skills" type="search" value={values.query} />
             {values.query && <button aria-label="Clear search" className="absolute right-2 grid size-7 place-items-center rounded-full text-(--text-subtle)" onClick={() => set("query")("")} type="button"><X size={15} /></button>}
           </label>
           <button aria-label={`Filters${active ? `, ${active} on` : ""}`} className="relative grid size-11 shrink-0 place-items-center rounded-full border border-(--line) bg-(--surface) shadow-(--shadow-sm)" onClick={() => setSheetOpen(true)} type="button">
             <SlidersHorizontal size={18} />
-            {active > 0 && <span className="absolute -top-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-(--primary-solid) text-[11px] font-bold text-(--on-primary)">{active}</span>}
+            {active > 0 && <span className="absolute -top-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-(--primary-solid) text-[11px] font-semibold text-(--on-primary)">{active}</span>}
           </button>
         </div>
-        <div className="grid grid-cols-3 rounded-full bg-(--surface-2) p-1" role="tablist" aria-label="Which posts">
-          {EXPLORE_TABS.map((item) => (
-            <button aria-selected={tab === item} className={cn("h-8 rounded-full text-[13px] font-semibold transition-colors duration-150", tab === item ? "bg-(--surface) text-(--text) shadow-(--shadow-sm)" : "text-(--text-muted)")} key={item} onClick={() => onTab(item)} role="tab" type="button">
-              {item}
-            </button>
-          ))}
-        </div>
+        <FilterTabs id="explore-phone" label="Which posts" onChange={onTab} tabs={EXPLORE_TABS} value={tab} />
       </div>
 
       <FilterSheet categories={categories} onChange={onChange} onClose={closeSheet} open={sheetOpen} values={values} />

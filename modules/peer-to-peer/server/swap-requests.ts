@@ -1,4 +1,5 @@
 import { loadPeople } from "@/modules/peer-to-peer/server/matching";
+import { skillNameMap } from "@/modules/peer-to-peer/server/skills";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SwapBoard, SwapItem, SwapStatus } from "@/modules/peer-to-peer/lib/swaps";
 import { openSkillKeys, restartState, type TrackRow } from "./swap-tracks";
@@ -27,12 +28,10 @@ export const SWAP_COLUMNS =
   "id, sender_id, receiver_id, sender_teach_skill_id, sender_learn_skill_id, intro_message, status, created_at, responded_at, cancel_reason, cancelled_by, cancelled_at";
 const BOARD_COLUMNS = `${SWAP_COLUMNS}, paused_at, paused_by, resume_requested_at, restart_requested_by, restart_requested_at`;
 
+/** Skill names by ID. They come from a short-lived cache, so most lists skip a database trip. */
 export async function skillNames(service: Service, ids: string[]) {
   const names = new Map<string, string>();
-  if (ids.length === 0) return names;
-
-  const { data } = await service.from("skills").select("id, name").in("id", [...new Set(ids)]);
-  (data ?? []).forEach((row) => names.set(row.id, row.name));
+  for (const [id, skill] of await skillNameMap(ids)) names.set(id, skill.name);
   return names;
 }
 

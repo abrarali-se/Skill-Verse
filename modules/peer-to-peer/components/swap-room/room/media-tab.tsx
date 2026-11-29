@@ -103,7 +103,7 @@ export function MediaTab({ info, refreshKey, onShowInChat }: { info: RoomInfo; r
                 <button className="flex w-full items-center gap-2.5 rounded-md p-1.5 text-left transition-colors duration-150 hover:bg-(--surface-2)" onClick={() => onShowInChat(item.id)} title="Show in chat" type="button">
                   <FileCode2 className="shrink-0 text-(--text-subtle)" size={15} />
                   <span className="grid min-w-0 flex-1">
-                    <code className="truncate font-mono text-[12.5px]">{item.preview}</code>
+                    <code className="truncate font-mono text-[13px]">{item.preview}</code>
                     <small className="text-xs text-(--text-subtle)">{who(item.mine)}</small>
                   </span>
                   <MessageSquareText className="shrink-0 text-(--text-subtle)" size={14} />

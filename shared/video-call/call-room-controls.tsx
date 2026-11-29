@@ -60,7 +60,7 @@ export function Popover({ open, onClose, children, className }: { open: boolean;
       {open && (
         <motion.div
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          className={cn("absolute bottom-[calc(100%+10px)] z-40 rounded-2xl border border-(--call-line) bg-(--call-surface) p-1.5 shadow-(--shadow-lg)", className)}
+          className={cn("absolute bottom-[calc(100%+10px)] z-40 rounded-xl border border-(--call-line) bg-(--call-surface) p-1.5 shadow-(--shadow-lg)", className)}
           exit={{ opacity: 0, y: 6, scale: 0.97 }}
           initial={{ opacity: 0, y: 6, scale: 0.97 }}
           ref={ref}

@@ -42,10 +42,10 @@ export function DashboardView() {
       {data && (
         <div className="grid gap-5">
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <StatTile icon={ArrowLeftRight} label="Active swaps" note={data.totals.pendingRequests ? `${data.totals.pendingRequests} waiting for your reply` : "Swaps you're in now"} value={data.totals.activeSwaps} />
-            <StatTile icon={CalendarCheck2} label="Sessions done" note={`${hours(data.totals.taughtMinutes + data.totals.learnedMinutes)} of learning together`} value={data.totals.completedSessions} />
-            <StatTile icon={Star} label="Reviews" note={data.totals.reviews ? `${data.totals.rating.toFixed(1)} average rating` : "No reviews yet"} value={data.totals.reviews} />
-            <StatTile icon={Users} label="Want your skills" note="People learning what you teach" value={data.totals.demand} />
+            <StatTile href="/swaps" icon={ArrowLeftRight} label="Active swaps" note={data.totals.pendingRequests ? `${data.totals.pendingRequests} waiting for your reply` : "Swaps you're in now"} value={data.totals.activeSwaps} />
+            <StatTile href="/sessions" icon={CalendarCheck2} label="Sessions done" note={`${hours(data.totals.taughtMinutes + data.totals.learnedMinutes)} of learning together`} value={data.totals.completedSessions} />
+            <StatTile href={user.username ? `/people/${user.username}#reviews` : "/account/profile"} icon={Star} label="Reviews" note={data.totals.reviews ? `${data.totals.rating.toFixed(1)} average rating` : "No reviews yet"} value={data.totals.reviews} />
+            <StatTile href="/matches" icon={Users} label="Want your skills" note="People learning what you teach" value={data.totals.demand} />
           </div>
 
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">

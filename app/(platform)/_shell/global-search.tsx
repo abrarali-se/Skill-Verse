@@ -209,7 +209,7 @@ export function GlobalSearch() {
                   aria-expanded="true"
                   aria-label="Search"
                   autoFocus
-                  className="h-13 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-(--text-subtle)"
+                  className="h-13 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-(--text-subtle)"
                   maxLength={80}
                   onChange={(event) => {
                     setQuery(event.target.value);
@@ -253,7 +253,7 @@ export function GlobalSearch() {
 
                 {results.length === 0 && (
                   <li className="px-4 py-10 text-center" role="presentation">
-                    <strong className="block text-sm font-bold">Nothing found</strong>
+                    <strong className="block text-sm font-semibold">Nothing found</strong>
                     <span className="mt-0.5 block text-[13px] text-(--text-muted)">Try a skill, a person or a page name.</span>
                   </li>
                 )}

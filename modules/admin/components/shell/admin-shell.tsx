@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { Brand } from "@/components/shared/brand";
-import { ThemeSelect } from "@/components/shared/theme-select";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { ACCESS_LABELS } from "@/modules/admin/lib/permissions";
@@ -30,7 +29,7 @@ function SidebarContent({ pathname, onNavigate, onSignOut }: { pathname: string;
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-(--line) px-5">
         <Link aria-label="Admin overview" className="rounded-lg" href="/admin" onClick={onNavigate}>
-          <Brand tile />
+          <Brand />
         </Link>
         <span className="rounded-md bg-(--primary-soft) px-1.5 py-0.5 text-[11px] font-bold text-(--on-primary-soft)">Admin</span>
       </div>
@@ -175,7 +174,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <RefreshButton />
             <NotificationBell />
-            <ThemeSelect labelClassName="hidden sm:inline" />
             <ThemeToggle />
           </div>
         </header>

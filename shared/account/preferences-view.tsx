@@ -7,7 +7,6 @@ import { toast } from "sonner";
 
 import { ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Select } from "@/components/app-ui/select";
-import { ThemeSelect } from "@/components/shared/theme-select";
 import { useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
 import { cn } from "@/lib/utils";
@@ -87,13 +86,6 @@ export function PreferencesView() {
                   </button>
                 );
               })}
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="grid min-w-0">
-                <strong className="text-sm font-semibold">Colour theme</strong>
-                <small className="text-[13px] text-(--text-muted)">Saved to your account</small>
-              </span>
-              <ThemeSelect />
             </div>
           </div>
         </Card>

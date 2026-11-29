@@ -38,13 +38,34 @@ export async function validExchange(ids: string[], ownSkillId: string): Promise<
   return { ids: unique };
 }
 
+/**
+ * Skill names barely change, yet almost every list needs them after its first query.
+ * Keeping them for a few minutes saves that extra trip to the database. A renamed
+ * skill shows its new name within this time.
+ */
+const SKILL_NAME_TTL_MS = 5 * 60_000;
+const knownSkills = new Map<string, { skill: SkillName; at: number }>();
+
 /** Names and categories for a set of skill IDs. */
 export async function skillNameMap(ids: string[]) {
   const names = new Map<string, SkillName>();
-  if (ids.length === 0) return names;
+  const now = Date.now();
+  const missing: string[] = [];
 
-  const { data } = await createAdminClient().from("skills").select("id, name, category").in("id", ids);
-  (data ?? []).forEach((row) => names.set(row.id, { skillId: row.id, name: row.name, category: row.category }));
+  for (const id of new Set(ids)) {
+    const known = knownSkills.get(id);
+    if (known && now - known.at < SKILL_NAME_TTL_MS) names.set(id, known.skill);
+    else missing.push(id);
+  }
+  if (missing.length === 0) return names;
+
+  const { data } = await createAdminClient().from("skills").select("id, name, category").in("id", missing);
+  if (knownSkills.size > 5000) knownSkills.clear();
+  (data ?? []).forEach((row) => {
+    const skill = { skillId: row.id, name: row.name, category: row.category };
+    names.set(row.id, skill);
+    knownSkills.set(row.id, { skill, at: now });
+  });
   return names;
 }
 

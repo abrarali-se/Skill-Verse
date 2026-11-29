@@ -33,7 +33,7 @@ type Check = { state: "idle" | "checking" | "ok" | "bad"; message: string };
 function Field({ id, label, hint, children }: { id: string; label: string; hint?: ReactNode; children: ReactNode }) {
   return (
     <div className="grid gap-1.5">
-      <Label className="text-[13.5px] font-semibold" htmlFor={id}>{label}</Label>
+      <Label className="text-sm font-semibold" htmlFor={id}>{label}</Label>
       {children}
       {hint && <small className="text-xs text-(--text-subtle)">{hint}</small>}
     </div>
@@ -63,7 +63,7 @@ function ScoreRing({ percent }: { percent: number }) {
           transition={{ duration: reduced ? 0 : 0.6, ease: EASE }}
         />
       </svg>
-      <span className="absolute font-heading text-lg font-extrabold tabular-nums">{percent}%</span>
+      <span className="absolute font-heading text-lg font-semibold tabular-nums">{percent}%</span>
     </span>
   );
 }
@@ -159,10 +159,10 @@ export function WelcomeView() {
       <main className="mx-auto grid max-w-6xl gap-8 px-4 pb-10 sm:px-8 sm:pb-16 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-12">
         {/* Progress, and how the profile looks right now. Phones get a slim strip above the form instead. */}
         <aside className="hidden content-start gap-5 lg:grid">
-          <div className="flex items-center gap-4 rounded-2xl border border-(--line) bg-(--surface) p-5 shadow-(--shadow-sm)">
+          <div className="flex items-center gap-4 rounded-xl border border-(--line) bg-(--surface) p-5 shadow-(--shadow-sm)">
             <ScoreRing percent={score.percent} />
             <div className="min-w-0">
-              <p className="font-heading text-base font-extrabold">Profile strength</p>
+              <p className="font-heading text-base font-semibold">Profile strength</p>
               <p className="mt-0.5 text-[13px] text-(--text-muted)">{score.percent >= 80 ? "Looking great." : "Complete profiles get more swap requests."}</p>
             </div>
           </div>
@@ -178,12 +178,12 @@ export function WelcomeView() {
                     onClick={() => setStep(index)}
                     type="button"
                   >
-                    <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold transition-colors duration-300", state === "done" ? "border-transparent bg-(--primary-solid) text-(--on-primary)" : state === "now" ? "border-(--primary-solid) text-(--primary-text)" : "border-(--line-strong) text-(--text-subtle)")}>
+                    <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border text-xs font-semibold transition-colors duration-300", state === "done" ? "border-transparent bg-(--primary-solid) text-(--on-primary)" : state === "now" ? "border-(--primary-solid) text-(--primary-text)" : "border-(--line-strong) text-(--text-subtle)")}>
                       {state === "done" ? <Check size={14} strokeWidth={3} /> : index + 1}
                     </span>
                     <span className="grid min-w-0">
-                      <strong className={cn("text-sm font-bold", state === "later" && "text-(--text-muted)")}>{item.title}</strong>
-                      <small className="text-[12.5px] text-(--text-muted)">{item.text}</small>
+                      <strong className={cn("text-sm font-semibold", state === "later" && "text-(--text-muted)")}>{item.title}</strong>
+                      <small className="text-[13px] text-(--text-muted)">{item.text}</small>
                     </span>
                   </button>
                 </li>
@@ -191,13 +191,13 @@ export function WelcomeView() {
             })}
           </ol>
 
-          <div className="overflow-hidden rounded-2xl border border-(--line) bg-(--surface) shadow-(--shadow-sm)">
-            <p className="border-b border-(--line) px-4 py-2 text-[11.5px] font-semibold tracking-wide text-(--text-subtle) uppercase">Preview</p>
+          <div className="overflow-hidden rounded-xl border border-(--line) bg-(--surface) shadow-(--shadow-sm)">
+            <p className="border-b border-(--line) px-4 py-2 text-xs font-semibold tracking-wide text-(--text-subtle) uppercase">Preview</p>
             <div className="flex items-center gap-3 p-4">
               <Avatar initials={initialsFor(values.name || user.name)} size="md" url={avatarUrl} />
               <div className="grid min-w-0">
-                <strong className="truncate text-sm font-bold">{values.name || "Your name"}</strong>
-                <small className="truncate text-[12.5px] text-(--text-muted)">{values.headline || "Your headline"}</small>
+                <strong className="truncate text-sm font-semibold">{values.name || "Your name"}</strong>
+                <small className="truncate text-[13px] text-(--text-muted)">{values.headline || "Your headline"}</small>
                 <small className="flex items-center gap-2 truncate text-xs text-(--text-subtle)">
                   @{values.username || "username"}
                   {values.location && <span className="inline-flex items-center gap-0.5"><MapPin size={11} /> {values.location}</span>}
@@ -215,7 +215,7 @@ export function WelcomeView() {
                   <span className={cn("h-1 flex-1 rounded-full transition-colors duration-500", index <= step ? "bg-(--primary-solid)" : "bg-(--surface-3)")} key={item.title} />
                 ))}
               </div>
-              <p className="mt-2 flex justify-between text-[12px] font-semibold text-(--text-muted)">
+              <p className="mt-2 flex justify-between text-xs font-semibold text-(--text-muted)">
                 <span>Step {step + 1} of {STEPS.length}</span>
                 <span>Profile strength <span className="text-(--text) tabular-nums">{score.percent}%</span></span>
               </p>
@@ -223,11 +223,11 @@ export function WelcomeView() {
           )}
           <AnimatePresence initial={false} mode="wait">
             {done ? (
-              <motion.div animate={{ opacity: 1, y: 0 }} className="grid max-w-xl justify-items-start gap-5 rounded-2xl border border-(--line) bg-(--surface) p-5 shadow-(--shadow-md) sm:p-9" initial={{ opacity: 0, y: 12 }} key="done" transition={{ duration: 0.4, ease: EASE }}>
-                <span className="grid size-12 place-items-center rounded-2xl bg-(--success-soft) text-(--success)"><CheckCircle2 size={24} /></span>
+              <motion.div animate={{ opacity: 1, y: 0 }} className="grid max-w-xl justify-items-start gap-5 rounded-xl border border-(--line) bg-(--surface) p-5 shadow-(--shadow-md) sm:p-9" initial={{ opacity: 0, y: 12 }} key="done" transition={{ duration: 0.4, ease: EASE }}>
+                <span className="grid size-12 place-items-center rounded-xl bg-(--success-soft) text-(--success)"><CheckCircle2 size={24} /></span>
                 <div>
-                  <h1 className="font-heading text-[clamp(1.6rem,3vw,2.1rem)] leading-tight font-extrabold tracking-[-0.02em]">You&apos;re all set, {firstName}.</h1>
-                  <p className="mt-2 text-[15px] text-(--text-muted)">Next, list a skill you can teach and one you want to learn. That&apos;s what matching runs on.</p>
+                  <h1 className="font-heading text-[clamp(1.6rem,3vw,2.1rem)] leading-tight font-semibold tracking-[-0.02em]">You&apos;re all set, {firstName}.</h1>
+                  <p className="mt-2 text-base text-(--text-muted)">Next, list a skill you can teach and one you want to learn. That&apos;s what matching runs on.</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button asChild><Link href="/skills/new"><Plus size={16} /> Add your first skill</Link></Button>
@@ -236,13 +236,13 @@ export function WelcomeView() {
               </motion.div>
             ) : (
               <motion.div animate={{ opacity: 1, x: 0 }} className="max-w-xl" exit={{ opacity: 0, x: -16 }} initial={{ opacity: 0, x: 16 }} key={step} transition={{ duration: 0.3, ease: EASE }}>
-                <p className="hidden text-[13px] font-bold text-(--primary-text) lg:block">Step {step + 1} of {STEPS.length}</p>
-                <h1 className="font-heading text-[1.45rem] sm:text-[clamp(1.6rem,3vw,2.1rem)] lg:mt-1 leading-tight font-extrabold tracking-[-0.02em]">
+                <p className="hidden text-[13px] font-semibold text-(--primary-text) lg:block">Step {step + 1} of {STEPS.length}</p>
+                <h1 className="font-heading text-[1.45rem] sm:text-[clamp(1.6rem,3vw,2.1rem)] lg:mt-1 leading-tight font-semibold tracking-[-0.02em]">
                   {step === 0 ? `Welcome to Skill-Verse, ${firstName}` : STEPS[step].title}
                 </h1>
-                <p className="mt-1.5 text-[14px] text-(--text-muted) sm:mt-2 sm:text-[15px]">{step === 0 ? "Let's set up your profile. It takes about a minute, and you can skip it." : STEPS[step].text}</p>
+                <p className="mt-1.5 text-sm text-(--text-muted) sm:mt-2 sm:text-base">{step === 0 ? "Let's set up your profile. It takes about a minute, and you can skip it." : STEPS[step].text}</p>
 
-                <div className="mt-5 grid gap-5 rounded-2xl border border-(--line) bg-(--surface) p-4 shadow-(--shadow-sm) sm:mt-7 sm:p-6">
+                <div className="mt-5 grid gap-5 rounded-xl border border-(--line) bg-(--surface) p-4 shadow-(--shadow-sm) sm:mt-7 sm:p-6">
                   {error && <ErrorNote message={error} />}
 
                   {step === 0 && (
