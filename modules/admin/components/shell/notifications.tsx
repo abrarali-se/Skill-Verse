@@ -112,7 +112,7 @@ export function NotificationItem({ item, onSelect, compact }: { item: Notificati
         <Icon size={15} />
       </span>
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <strong className={cn("text-[13.5px]", unread ? "font-bold" : "font-medium text-(--text-muted)")}>{item.title}</strong>
+        <strong className={cn("text-sm", unread ? "font-semibold" : "font-medium text-(--text-muted)")}>{item.title}</strong>
         <span className={cn("text-[13px] text-(--text-muted)", compact && "truncate")}>{item.detail}</span>
         <small className="text-xs text-(--text-subtle)">{formatDateTime(item.createdAt)}</small>
       </span>
@@ -163,7 +163,7 @@ export function NotificationBell() {
       >
         <Bell size={17} />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-(--primary-solid) px-1 text-[10px] leading-none font-bold text-(--on-primary)">
+          <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-(--primary-solid) px-1 text-[10px] leading-none font-semibold text-(--on-primary)">
             {unreadCount}
           </span>
         )}
@@ -181,7 +181,7 @@ export function NotificationBell() {
             transition={{ duration: 0.16 }}
           >
             <header className="flex items-center justify-between gap-3 border-b border-(--line) px-4 py-3">
-              <strong className="font-heading text-[15px] font-extrabold">Notifications</strong>
+              <strong className="font-heading text-base font-semibold">Notifications</strong>
               <button
                 className="rounded-md text-[13px] font-semibold text-(--primary-text) transition-opacity duration-150 hover:underline disabled:opacity-50 disabled:hover:no-underline"
                 disabled={unreadCount === 0}
@@ -199,7 +199,7 @@ export function NotificationBell() {
             </div>
 
             <Link
-              className="group flex items-center justify-center gap-1.5 border-t border-(--line) py-3 text-[13.5px] font-semibold text-(--text) transition-colors duration-150 hover:bg-(--surface-2)"
+              className="group flex items-center justify-center gap-1.5 border-t border-(--line) py-3 text-sm font-semibold text-(--text) transition-colors duration-150 hover:bg-(--surface-2)"
               href="/admin/notifications"
               onClick={() => setOpen(false)}
             >

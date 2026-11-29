@@ -98,7 +98,7 @@ export function CallExperience({ callId, resume = false }: { callId: string; res
       <div className="grid min-h-svh place-items-center bg-(--call-bg) p-6 text-(--call-text)">
         <div className="grid max-w-sm justify-items-center gap-4 text-center">
           <AlertTriangle className="text-(--warning)" size={30} />
-          <h1 className="font-heading text-xl font-extrabold">This call isn&apos;t available</h1>
+          <h1 className="font-heading text-xl font-semibold">This call isn&apos;t available</h1>
           <p className="text-sm text-(--call-muted)">{error}</p>
           <Button asChild><Link href="/sessions"><ArrowLeft size={15} /> Back to sessions</Link></Button>
         </div>
@@ -119,7 +119,7 @@ export function CallExperience({ callId, resume = false }: { callId: string; res
       <div className="grid min-h-svh place-items-center bg-(--call-bg) p-6 text-(--call-text)">
         <div className="grid max-w-sm justify-items-center gap-4 text-center">
           <span className="grid size-14 place-items-center rounded-full bg-(--call-surface)"><MonitorSmartphone size={26} /></span>
-          <h1 className="font-heading text-xl font-extrabold">You joined from another device</h1>
+          <h1 className="font-heading text-xl font-semibold">You joined from another device</h1>
           <p className="text-sm text-(--call-muted)">The call moved to your other device, so it ended here. Each person can be in a call on one device at a time.</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button

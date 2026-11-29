@@ -26,7 +26,8 @@ export async function GET() {
   const service = createAdminClient();
   const { data, error } = await service
     .from("swap_meetings")
-    .select("id, swap_request_id, proposed_by, teacher_id, topic, starts_at, minutes, note, status, completed_at, created_at")
+    // The swap and both people come with each session, so the page needs one trip, not three.
+    .select("id, swap_request_id, proposed_by, teacher_id, topic, starts_at, minutes, note, status, completed_at, created_at, swap:swap_requests!swap_request_id(id, sender_id, receiver_id, sender:profiles!sender_id(id, display_name, full_name), receiver:profiles!receiver_id(id, display_name, full_name))")
     .order("starts_at", { ascending: false })
     .limit(500);
   if (error) {
@@ -34,11 +35,11 @@ export async function GET() {
     return NextResponse.json({ error: "Unable to load sessions." }, { status: 500 });
   }
 
+  type Person = { id: string; display_name: string | null; full_name: string | null } | null;
+  type SwapRow = { id: string; sender_id: string; receiver_id: string; sender: Person; receiver: Person };
   const rows = data ?? [];
-  const swapIds = [...new Set(rows.map((row) => row.swap_request_id as string))];
-  const { data: swaps } = swapIds.length ? await service.from("swap_requests").select("id, sender_id, receiver_id").in("id", swapIds) : { data: [] };
-  const peopleIds = [...new Set((swaps ?? []).flatMap((swap) => [swap.sender_id as string, swap.receiver_id as string]))];
-  const { data: profiles } = peopleIds.length ? await service.from("profiles").select("id, display_name, full_name").in("id", peopleIds) : { data: [] };
+  const swaps = rows.map((row) => (row as unknown as { swap: SwapRow | null }).swap).filter((swap): swap is SwapRow => Boolean(swap));
+  const profiles = swaps.flatMap((swap) => [swap.sender, swap.receiver]).filter((person): person is NonNullable<Person> => Boolean(person));
   const nameOf = (id: string) => {
     const profile = (profiles ?? []).find((item) => item.id === id);
     return profile?.display_name || profile?.full_name || "Removed account";

@@ -32,8 +32,8 @@ export function SkillPicker({ catalog, picked, onPick, categoryId, onCategory }:
       <div className="grid gap-3">
         <div className="flex items-center justify-between gap-3 rounded-lg border border-(--primary-solid) bg-(--primary-soft) px-3 py-2.5">
           <span className="grid min-w-0">
-            <strong className="truncate text-sm font-bold">{picked.name}</strong>
-            <small className="text-[12.5px] text-(--text-muted)">{picked.category ?? "New skill"}</small>
+            <strong className="truncate text-sm font-semibold">{picked.name}</strong>
+            <small className="text-[13px] text-(--text-muted)">{picked.category ?? "New skill"}</small>
           </span>
           <Button aria-label="Choose a different skill" onClick={() => onPick(null)} size="icon-sm" type="button" variant="ghost">
             <X size={15} />

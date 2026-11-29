@@ -25,7 +25,7 @@ type Editing =
   | { kind: "skill"; item: CatalogSkill | null }
   | { kind: "category"; item: CatalogCategory | null };
 
-const fieldLabel = "grid gap-1 text-[12.5px] font-semibold text-(--text-muted)";
+const fieldLabel = "grid gap-1 text-[13px] font-semibold text-(--text-muted)";
 
 function EditForm({ editing, categories, onClose, onSaved }: { editing: Editing; categories: CatalogCategory[]; onClose: () => void; onSaved: (message: string) => void }) {
   const isSkill = editing.kind === "skill";
@@ -196,10 +196,10 @@ export function CatalogView() {
                 <li className="flex flex-wrap items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-(--surface-2)" key={skill.id}>
                   <span className="grid min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
-                      <strong className="text-sm font-bold">{skill.name}</strong>
+                      <strong className="text-sm font-semibold">{skill.name}</strong>
                       {!skill.isActive && <Badge>Off</Badge>}
                     </span>
-                    <small className="text-[12.5px] text-(--text-muted)">{skill.category || "No category"}{skill.description ? ` · ${skill.description}` : ""}</small>
+                    <small className="text-[13px] text-(--text-muted)">{skill.category || "No category"}{skill.description ? ` · ${skill.description}` : ""}</small>
                   </span>
                   <span className="flex gap-1.5 text-xs">
                     <Badge tone={skill.offers ? "primary" : "neutral"}>{skill.offers} offering</Badge>
@@ -226,10 +226,10 @@ export function CatalogView() {
                   <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--primary-soft) text-(--on-primary-soft)"><FolderTree size={16} /></span>
                   <span className="grid min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
-                      <strong className="text-sm font-bold">{item.name}</strong>
+                      <strong className="text-sm font-semibold">{item.name}</strong>
                       {!item.isActive && <Badge>Off</Badge>}
                     </span>
-                    <small className="text-[12.5px] text-(--text-muted)">{item.skillCount} skill{item.skillCount === 1 ? "" : "s"}{item.description ? ` · ${item.description}` : ""}</small>
+                    <small className="text-[13px] text-(--text-muted)">{item.skillCount} skill{item.skillCount === 1 ? "" : "s"}{item.description ? ` · ${item.description}` : ""}</small>
                   </span>
                   {canEdit && (
                     <span className="flex gap-1">

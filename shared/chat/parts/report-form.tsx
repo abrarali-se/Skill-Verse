@@ -25,7 +25,7 @@ export function ReportForm({ name, aboutMessage, onClose, onSubmit }: { name: st
   return (
     <form className="grid gap-4" onSubmit={(event) => void handleSubmit(event)}>
       <Select label="What happened?" onChange={(value) => setReason(value as ReportReason)} options={REPORT_REASONS.map((item) => ({ value: item.value, label: item.label }))} value={reason} />
-      <label className="grid gap-1 text-[12.5px] font-semibold text-(--text-muted)">
+      <label className="grid gap-1 text-[13px] font-semibold text-(--text-muted)">
         More details (optional)
         <textarea className="w-full resize-y rounded-lg border border-(--line-strong) bg-(--surface) px-3 py-2.5 text-sm font-normal text-(--text) transition duration-150 outline-none focus-visible:border-(--primary-solid) focus-visible:ring-4 focus-visible:ring-(--glow)" maxLength={1000} onChange={(event) => setDetails(event.target.value)} rows={3} value={details} />
       </label>

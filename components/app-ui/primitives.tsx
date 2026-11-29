@@ -1,8 +1,8 @@
 "use client";
 
 import { FlaskConical, type LucideIcon } from "lucide-react";
-import { motion } from "motion/react";
 import Image from "next/image";
+import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
 import { isLocalImage } from "@/lib/image-src";
@@ -10,11 +10,11 @@ import { cn } from "@/lib/utils";
 
 export function PageHeader({ title, description, actions }: { title: string; description: string; actions?: ReactNode }) {
   return (
-    <header className="mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4">
+    <header className="mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-5 sm:gap-4">
       <div className="min-w-0">
         {/* On phones the top bar already shows the page name, so the title stays smaller. */}
-        <h1 className="font-heading text-[1.35rem] leading-tight font-bold tracking-[-0.02em] sm:text-[clamp(1.5rem,2.6vw,1.9rem)]">{title}</h1>
-        <p className="mt-1 hidden text-[15px] text-(--text-muted) sm:block">{description}</p>
+        <h1 className="font-heading text-[1.35rem] leading-tight font-semibold tracking-[-0.02em] sm:text-[1.75rem]">{title}</h1>
+        <p className="mt-0.5 hidden text-sm text-(--text-muted) sm:block">{description}</p>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -29,33 +29,34 @@ export function CardHeader({ title, description, actions }: { title: string; des
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--line) px-5 py-4">
       <div className="min-w-0">
-        <h2 className="font-heading text-base font-extrabold">{title}</h2>
-        {description && <p className="mt-0.5 text-[13.5px] text-(--text-muted)">{description}</p>}
+        <h2 className="font-heading text-base font-semibold">{title}</h2>
+        {description && <p className="mt-0.5 text-sm text-(--text-muted)">{description}</p>}
       </div>
       {actions}
     </div>
   );
 }
 
-export function StatCard({ label, value, note, icon: Icon, tone }: { label: string; value: number; note: string; icon: LucideIcon; tone?: "danger" }) {
-  return (
-    <article className="group relative flex items-start justify-between gap-3 overflow-hidden rounded-xl border border-(--line) bg-(--surface) p-3 shadow-(--shadow-sm) transition sm:p-4 duration-200 ease-smooth hover:-translate-y-0.5 hover:border-(--primary-soft-line) hover:shadow-(--shadow-md) dark:hover:border-(--line-strong)">
-      <span aria-hidden="true" className={cn("pointer-events-none absolute inset-0 opacity-70 transition-opacity duration-200 group-hover:opacity-100 dark:hidden", tone === "danger" ? "bg-[linear-gradient(150deg,var(--danger-soft),transparent_42%)]" : "bg-[linear-gradient(150deg,var(--primary-soft),transparent_42%)]")} />
-      <div className="relative min-w-0">
-        <p className="truncate text-[12.5px] font-medium text-(--text-muted) sm:text-[13.5px]">{label}</p>
-        <p className="mt-1 font-heading text-[1.4rem] leading-none font-extrabold sm:mt-1.5 sm:text-[1.75rem]">{value.toLocaleString()}</p>
-        {/* Phones show stats two to a row, so the note stays for wider screens. */}
-        <p className="mt-2 hidden text-[12.5px] text-(--text-subtle) sm:block">{note}</p>
+export function StatCard({ label, value, note, icon: Icon, tone, href }: { label: string; value: number; note: string; icon: LucideIcon; tone?: "danger"; href?: string }) {
+  const className = "block rounded-xl border border-(--line) bg-(--surface) p-3.5 shadow-(--shadow-sm) sm:p-5";
+  const content = (
+    <>
+      <div className="flex items-start justify-between gap-2">
+        <p className="truncate text-[13px] font-medium text-(--text-muted) sm:text-sm">{label}</p>
+        <span className={cn("grid size-7 shrink-0 place-items-center rounded-lg sm:size-9", tone === "danger" ? "bg-(--danger-soft) text-(--danger)" : "bg-(--primary-soft) text-(--on-primary-soft)")}>
+          <Icon className="size-3.5 sm:size-[17px]" />
+        </span>
       </div>
-      <span
-        className={cn(
-          "relative grid size-7 shrink-0 place-items-center rounded-lg sm:size-9",
-          tone === "danger" ? "bg-(--danger-soft) text-(--danger)" : "bg-(--primary-soft) text-(--on-primary-soft)",
-        )}
-      >
-        <Icon className="size-3.5 sm:size-[17px]" />
-      </span>
-    </article>
+      <p className="mt-1 font-heading text-2xl font-semibold tabular-nums sm:text-3xl">{value.toLocaleString()}</p>
+      {/* Phones show stats two to a row, so the note stays for wider screens. */}
+      <p className="mt-1 hidden text-[13px] text-(--text-muted) sm:block">{note}</p>
+    </>
+  );
+  // With a link, the tile opens the page behind its number.
+  return href ? (
+    <Link className={cn(className, "card-interactive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--primary-solid)")} href={href}>{content}</Link>
+  ) : (
+    <article className={className}>{content}</article>
   );
 }
 
@@ -84,7 +85,7 @@ export function Avatar({ url, initials, size = "md" }: { url: string | null; ini
   return (
     <span
       className={cn(
-        "relative grid shrink-0 place-items-center overflow-hidden rounded-lg bg-(--primary-soft) font-bold text-(--on-primary-soft)",
+        "relative grid shrink-0 place-items-center overflow-hidden rounded-lg bg-(--primary-soft) font-semibold text-(--on-primary-soft)",
         size === "lg" ? "size-16 text-lg" : size === "sm" ? "size-8 text-[11px]" : "size-9 text-xs",
       )}
     >
@@ -97,8 +98,8 @@ export function EmptyState({ icon: Icon, title, text }: { icon: LucideIcon; titl
   return (
     <div className="grid animate-in justify-items-center gap-1 px-4 py-12 text-center duration-200 fade-in">
       <Icon className="mb-1.5 text-(--text-subtle)" size={22} />
-      <strong className="text-[15px] font-bold">{title}</strong>
-      <p className="text-[13.5px] text-(--text-muted)">{text}</p>
+      <strong className="text-base font-semibold">{title}</strong>
+      <p className="text-sm text-(--text-muted)">{text}</p>
     </div>
   );
 }
@@ -115,7 +116,7 @@ export function RowsSkeleton({ rows = 5, label }: { rows?: number; label: string
 
 export function ErrorNote({ message }: { message: string }) {
   return (
-    <p className="m-4 animate-in rounded-lg border border-(--danger-line) bg-(--danger-soft) px-3.5 py-3 text-[13.5px] text-(--danger) duration-200 fade-in" role="alert">
+    <p className="m-4 animate-in rounded-lg border border-(--danger-line) bg-(--danger-soft) px-3.5 py-3 text-sm text-(--danger) duration-200 fade-in" role="alert">
       {message}
     </p>
   );
@@ -124,7 +125,7 @@ export function ErrorNote({ message }: { message: string }) {
 /** Marks a page that shows example records until its backend is connected. */
 export function SampleNote({ children }: { children?: ReactNode }) {
   return (
-    <p className="mb-4 flex items-center gap-2.5 rounded-lg border border-(--warning-line) bg-(--warning-soft) px-3.5 py-2.5 text-[13.5px] text-(--warning)">
+    <p className="mb-4 flex items-center gap-2.5 rounded-lg border border-(--warning-line) bg-(--warning-soft) px-3.5 py-2.5 text-sm text-(--warning)">
       <FlaskConical className="shrink-0" size={16} />
       <span>
         <strong className="font-semibold">Sample data.</strong> {children ?? "Real records will appear here once this page's backend is connected."}
@@ -134,40 +135,32 @@ export function SampleNote({ children }: { children?: ReactNode }) {
 }
 
 export function SegmentedTabs<T extends string>({
-  id,
   tabs,
   value,
   onChange,
   label,
 }: {
-  id: string;
+  id?: string;
   tabs: readonly T[] | T[];
   value: T;
   onChange: (value: T) => void;
   label: string;
 }) {
   return (
-    <div aria-label={label} className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-(--surface-2) p-1" role="tablist">
+    <div aria-label={label} className="inline-flex max-w-full gap-1.5 overflow-x-auto [scrollbar-width:none]" role="tablist">
       {tabs.map((tab) => (
         <button
           aria-selected={value === tab}
           className={cn(
-            "relative h-8 shrink-0 rounded-md px-3 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--primary-solid)",
-            value === tab ? "text-(--text)" : "text-(--text-muted) hover:text-(--text)",
+            "h-9 shrink-0 rounded-lg border px-3.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--primary-solid)",
+            value === tab ? "border-(--primary-solid) bg-(--primary-solid) text-(--on-primary) shadow-(--shadow-sm)" : "border-(--line) bg-(--surface) text-(--text-muted) hover:border-(--line-strong) hover:text-(--text)",
           )}
           key={tab}
           onClick={() => onChange(tab)}
           role="tab"
           type="button"
         >
-          {value === tab && (
-            <motion.span
-              className="absolute inset-0 rounded-md bg-(--surface) shadow-(--shadow-sm)"
-              layoutId={`tabs-${id}`}
-              transition={{ type: "spring", stiffness: 420, damping: 36 }}
-            />
-          )}
-          <span className="relative">{tab}</span>
+          {tab}
         </button>
       ))}
     </div>

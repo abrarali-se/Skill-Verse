@@ -40,7 +40,7 @@ function WarnForm({ name, onClose, onSubmit }: { name: string; onClose: () => vo
 
   return (
     <form className="grid gap-4" onSubmit={(event) => void handleSubmit(event)}>
-      <label className="grid gap-1 text-[12.5px] font-semibold text-(--text-muted)">
+      <label className="grid gap-1 text-[13px] font-semibold text-(--text-muted)">
         Message to {name}
         <textarea autoFocus className="w-full resize-y rounded-lg border border-(--line-strong) bg-(--surface) px-3 py-2.5 text-sm font-normal text-(--text) transition duration-150 outline-none focus-visible:border-(--primary-solid) focus-visible:ring-4 focus-visible:ring-(--glow)" maxLength={500} minLength={10} onChange={(event) => setMessage(event.target.value)} placeholder="Explain what was wrong and what happens if it continues." required rows={4} value={message} />
       </label>
@@ -131,7 +131,7 @@ function ReportDetail({ reportId, canEdit, onChanged }: { reportId: string; canE
           <Badge tone={STATUS_TONES[detail.status]}>{REPORT_STATUS_LABELS[detail.status]}</Badge>
           <Badge tone="danger">{reasonLabel(detail.reason)}</Badge>
         </div>
-        <h2 className="mt-2 font-heading text-lg font-extrabold">Report about {detail.reported.name}</h2>
+        <h2 className="mt-2 font-heading text-lg font-semibold">Report about {detail.reported.name}</h2>
         <p className="text-[13px] text-(--text-muted)">Filed by {detail.reporter.name} on {formatDateTime(detail.createdAt)}</p>
       </div>
 
@@ -170,7 +170,7 @@ function ReportDetail({ reportId, canEdit, onChanged }: { reportId: string; canE
 
       {detail.conversation && (
         <section>
-          <h3 className="mb-1 flex items-center gap-2 text-sm font-bold"><ShieldCheck className="text-(--primary-text)" size={15} /> Reported conversation</h3>
+          <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="text-(--primary-text)" size={15} /> Reported conversation</h3>
           <p className="mb-3 text-xs text-(--text-subtle)">Opening this was written to the audit log. The flagged message is highlighted.</p>
           {detail.conversation.messages.length === 0 && <p className="text-sm text-(--text-muted)">There are no messages in this chat.</p>}
           <ol className="grid gap-2">
@@ -181,7 +181,7 @@ function ReportDetail({ reportId, canEdit, onChanged }: { reportId: string; canE
               return (
                 <li className={cn("group rounded-lg border px-3 py-2", highlighted ? "border-(--danger-line) bg-(--danger-soft)" : "border-(--line)")} key={message.id}>
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className={cn("font-bold", isReported && "text-(--danger)")}>{nameOf(message.senderId)}</span>
+                    <span className={cn("font-semibold", isReported && "text-(--danger)")}>{nameOf(message.senderId)}</span>
                     <span className="flex items-center gap-1.5 text-(--text-subtle)">
                       {formatDateTime(message.createdAt)}
                       {canEdit && !message.deleted && (
@@ -196,7 +196,7 @@ function ReportDetail({ reportId, canEdit, onChanged }: { reportId: string; canE
                   ) : message.type === "image" && message.mediaUrl ? (
                     <a className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-(--primary-text) underline" href={message.mediaUrl} rel="noopener noreferrer" target="_blank"><ImageIcon size={14} /> Open photo{message.content ? `: ${message.content}` : ""}</a>
                   ) : (
-                    <p className={cn("mt-0.5 text-sm wrap-anywhere whitespace-pre-wrap", message.type === "code" && "font-mono text-[12.5px]")}>{message.content}</p>
+                    <p className={cn("mt-0.5 text-sm wrap-anywhere whitespace-pre-wrap", message.type === "code" && "font-mono text-[13px]")}>{message.content}</p>
                   )}
                 </li>
               );
@@ -260,12 +260,12 @@ export function ReportsView() {
                 <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--danger-soft) text-(--danger)">{row.conversationId ? <MessageSquareWarning size={16} /> : <Flag size={16} />}</span>
                 <span className="grid min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
-                    <strong className="text-sm font-bold">{row.reported.name}</strong>
+                    <strong className="text-sm font-semibold">{row.reported.name}</strong>
                     <Badge tone="danger">{reasonLabel(row.reason)}</Badge>
                     <Badge tone={STATUS_TONES[row.status]}>{REPORT_STATUS_LABELS[row.status]}</Badge>
                     {row.reportsAgainst > 1 && <Badge tone="warning">{row.reportsAgainst} reports in total</Badge>}
                   </span>
-                  <small className="truncate text-[12.5px] text-(--text-muted)">
+                  <small className="truncate text-[13px] text-(--text-muted)">
                     {row.conversationId ? (row.messageId ? "About a chat message" : "About a chat") : "About the member"} · by {row.reporter.name} · {formatDateTime(row.createdAt)}
                     {row.description ? ` · “${row.description}”` : ""}
                   </small>

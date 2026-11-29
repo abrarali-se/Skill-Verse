@@ -79,7 +79,7 @@ export function SwapTracksBar({ tracks, partnerFirstName, busy, onAction }: { tr
               {notice.actions.length > 0 && (
                 <span className="flex shrink-0 gap-1.5">
                   {notice.actions.map(({ label, action, primary, icon: ActionIcon }) => (
-                    <Button className="h-8 px-3 text-[12.5px]" disabled={busy === track.id} key={action} onClick={() => onAction(track, action)} size="sm" type="button" variant={primary ? "default" : "outline"}>
+                    <Button className="h-8 px-3 text-[13px]" disabled={busy === track.id} key={action} onClick={() => onAction(track, action)} size="sm" type="button" variant={primary ? "default" : "outline"}>
                       {ActionIcon && <ActionIcon size={13} />} {label}
                     </Button>
                   ))}
@@ -90,29 +90,5 @@ export function SwapTracksBar({ tracks, partnerFirstName, busy, onAction }: { tr
         );
       })}
     </AnimatePresence>
-  );
-}
-
-/** Tabs above the plan, one per skill swap with this person, so each journey keeps its own goals and sessions. */
-export function SwapTrackTabs({ tracks, current, onPick }: { tracks: SwapTrack[]; current: string; onPick: (id: string) => void }) {
-  const shown = tracks.filter((track) => track.state !== "pending");
-  if (shown.length < 2) return null;
-  return (
-    <div aria-label="Your swaps with this person" className="-mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="tablist">
-      {shown.map((track) => (
-        <button
-          aria-selected={track.id === current}
-          className={cn("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold transition-colors duration-150", track.id === current ? "border-(--primary-solid) bg-(--primary-solid) text-(--on-primary)" : "border-(--line) bg-(--surface) hover:border-(--primary-soft-line)")}
-          key={track.id}
-          onClick={() => onPick(track.id)}
-          role="tab"
-          type="button"
-        >
-          {track.state === "paused" && <Pause size={11} />}
-          {track.state === "ended" && <span className="size-1.5 rounded-full bg-current opacity-60" />}
-          {pair(track)}
-        </button>
-      ))}
-    </div>
   );
 }

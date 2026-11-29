@@ -36,7 +36,7 @@ export function CallLobby({ session, media, userName, userInitials, mirror, onMi
 
       <main className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-10 sm:px-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:pt-6">
         <section aria-label="Your camera preview">
-          <div className="relative aspect-video overflow-hidden rounded-3xl bg-(--call-surface) shadow-(--shadow-lg)">
+          <div className="relative aspect-video overflow-hidden rounded-xl bg-(--call-surface) shadow-(--shadow-lg)">
             {showVideo ? (
               <StreamVideo mirrored={mirror} stream={media.stream} />
             ) : (
@@ -45,7 +45,7 @@ export function CallLobby({ session, media, userName, userInitials, mirror, onMi
                   <span className="flex items-center gap-2 text-sm text-(--call-muted)"><Loader2 className="animate-spin" size={18} /> Starting your camera</span>
                 ) : (
                   <span className="grid justify-items-center gap-3">
-                    <span className="grid size-24 place-items-center rounded-full bg-(--primary-soft) font-heading text-3xl font-extrabold text-(--on-primary-soft)">{userInitials}</span>
+                    <span className="grid size-24 place-items-center rounded-full bg-(--primary-soft) font-heading text-3xl font-semibold text-(--on-primary-soft)">{userInitials}</span>
                     <span className="text-sm text-(--call-muted)">{media.camOn ? "No camera picture" : "Your camera is off"}</span>
                   </span>
                 )}
@@ -65,10 +65,10 @@ export function CallLobby({ session, media, userName, userInitials, mirror, onMi
           </div>
 
           {problem && (
-            <div className="mt-4 flex items-start gap-3 rounded-2xl border border-(--warning-line) bg-(--warning-soft) p-4 text-(--text)">
+            <div className="mt-4 flex items-start gap-3 rounded-xl border border-(--warning-line) bg-(--warning-soft) p-4 text-(--text)">
               <AlertTriangle className="mt-0.5 shrink-0 text-(--warning)" size={18} />
               <div className="min-w-0 flex-1">
-                <strong className="text-sm font-bold">{problem.title}</strong>
+                <strong className="text-sm font-semibold">{problem.title}</strong>
                 <p className="mt-0.5 text-[13px] text-(--text-muted)">{problem.text}</p>
               </div>
               <Button onClick={media.retry} size="sm" type="button" variant="outline"><RefreshCw size={14} /> Try again</Button>
@@ -78,29 +78,29 @@ export function CallLobby({ session, media, userName, userInitials, mirror, onMi
 
         <section className="grid gap-6">
           <div>
-            <p className="text-[13px] font-bold text-(--primary-text)">{session.youTeach === null ? "Swap call" : session.youTeach ? "You're teaching" : "You're learning"}</p>
-            <h1 className="mt-1 font-heading text-[clamp(1.6rem,3vw,2.2rem)] leading-tight font-extrabold">{session.topic}</h1>
+            <p className="text-[13px] font-semibold text-(--primary-text)">{session.youTeach === null ? "Swap call" : session.youTeach ? "You're teaching" : "You're learning"}</p>
+            <h1 className="mt-1 font-heading text-[clamp(1.6rem,3vw,2.2rem)] leading-tight font-semibold">{session.topic}</h1>
             <div className="mt-3 grid gap-1.5 text-sm text-(--call-muted)">
               {when ? <span className="flex items-center gap-2"><CalendarDays size={15} /> {when}</span> : <span>Started from your swap chat. {session.partner.name.split(" ")[0]} gets the link there.</span>}
               {session.minutes && <span className="flex items-center gap-2"><Clock3 size={15} /> {session.minutes} minutes</span>}
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl bg-(--call-surface) p-3.5">
-            <span className="relative grid size-11 place-items-center rounded-full bg-(--primary-soft) font-bold text-(--on-primary-soft)">
+          <div className="flex items-center gap-3 rounded-xl bg-(--call-surface) p-3.5">
+            <span className="relative grid size-11 place-items-center rounded-full bg-(--primary-soft) font-semibold text-(--on-primary-soft)">
               {session.partner.initials}
               <span className={cn("absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-2 border-(--call-surface)", partnerHere || session.partner.online ? "bg-(--success)" : "bg-(--call-muted)")} />
             </span>
             <span className="grid min-w-0">
-              <strong className="truncate text-sm font-bold">{session.partner.name}</strong>
-              <small className="text-[12.5px] text-(--call-muted)">{partnerHere ? <span className="font-semibold text-(--success)">{partnerFirst} is in the call, waiting for you</span> : session.partner.online ? `${partnerFirst} is online now` : `${partnerFirst} was last seen a while ago`}</small>
+              <strong className="truncate text-sm font-semibold">{session.partner.name}</strong>
+              <small className="text-[13px] text-(--call-muted)">{partnerHere ? <span className="font-semibold text-(--success)">{partnerFirst} is in the call, waiting for you</span> : session.partner.online ? `${partnerFirst} is online now` : `${partnerFirst} was last seen a while ago`}</small>
             </span>
           </div>
 
           {session.goals.length > 0 && (
-            <div className="rounded-2xl bg-(--call-surface) p-3.5">
-              <p className="mb-2 flex items-center gap-1.5 text-[12.5px] font-bold text-(--call-muted)"><Target size={13} /> Goals</p>
-              <ul className="grid gap-1 text-[13.5px]">
+            <div className="rounded-xl bg-(--call-surface) p-3.5">
+              <p className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-(--call-muted)"><Target size={13} /> Goals</p>
+              <ul className="grid gap-1 text-sm">
                 {session.goals.map((goal) => (
                   <li className={cn("flex items-center gap-2", goal.done && "text-(--call-muted) line-through")} key={goal.id}>
                     <span className={cn("size-1.5 shrink-0 rounded-full", goal.done ? "bg-(--call-muted)" : "bg-(--primary-solid)")} /> {goal.title}

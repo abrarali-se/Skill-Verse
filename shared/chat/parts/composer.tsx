@@ -17,7 +17,7 @@ export function ToolButton({ icon: Icon, label, active, disabled, badge, onClick
     <button
       aria-pressed={active}
       className={cn(
-        "inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[12.5px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--primary-solid) disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--primary-solid) disabled:cursor-not-allowed disabled:opacity-60",
         active ? "bg-(--primary-soft) text-(--on-primary-soft)" : "text-(--text-muted) enabled:hover:bg-(--surface-2) enabled:hover:text-(--text)",
       )}
       disabled={disabled}
@@ -27,7 +27,7 @@ export function ToolButton({ icon: Icon, label, active, disabled, badge, onClick
     >
       <Icon size={15} />
       <span className="hidden sm:inline">{label}</span>
-      {badge && <span className="rounded bg-(--surface-3) px-1 py-px text-[10px] leading-none font-bold">{badge}</span>}
+      {badge && <span className="rounded bg-(--surface-3) px-1 py-px text-[10px] leading-none font-semibold">{badge}</span>}
     </button>
   );
 }
@@ -154,8 +154,8 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
         <div className="mb-2 flex animate-in items-center gap-2.5 rounded-lg border-l-[3px] border-(--primary-solid) bg-(--surface-2) py-1.5 pr-1 pl-2.5 duration-200 fade-in slide-in-from-bottom-1">
           <banner.icon className="shrink-0 text-(--primary-text)" size={15} />
           <span className="grid min-w-0 flex-1">
-            <strong className="text-[12px] font-bold text-(--primary-text)">{banner.title}</strong>
-            <span className="truncate text-[12.5px] text-(--text-muted)">{banner.text}</span>
+            <strong className="text-xs font-semibold text-(--primary-text)">{banner.title}</strong>
+            <span className="truncate text-[13px] text-(--text-muted)">{banner.text}</span>
           </span>
           <Button aria-label={editing ? "Stop editing" : "Cancel reply"} onClick={banner.cancel} size="icon-xs" type="button" variant="ghost">
             <X size={14} />
@@ -179,13 +179,13 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
       )}
 
       {asksAi && (
-        <div className="mb-1.5 flex animate-in items-center gap-2 rounded-lg bg-(--primary-soft) px-2.5 py-1.5 text-[12.5px] text-(--on-primary-soft) duration-200 fade-in slide-in-from-bottom-1" role="status">
+        <div className="mb-1.5 flex animate-in items-center gap-2 rounded-lg bg-(--primary-soft) px-2.5 py-1.5 text-[13px] text-(--on-primary-soft) duration-200 fade-in slide-in-from-bottom-1" role="status">
           <Sparkles className="shrink-0" size={14} />
           <span className="min-w-0 flex-1"><strong className="font-semibold">Skill-Verse AI</strong> will answer this · {ai?.hint}</span>
         </div>
       )}
 
-      <div className={cn("flex items-end gap-1.5 rounded-2xl border border-(--line-strong) bg-(--surface) p-1.5 shadow-(--shadow-sm) transition duration-150 focus-within:border-(--primary-solid) focus-within:ring-4 focus-within:ring-(--glow) max-md:gap-1 max-md:rounded-3xl max-md:bg-(--surface-2) max-md:focus-within:ring-0", asksAi && "border-(--primary-solid)")}>
+      <div className={cn("flex items-end gap-1.5 rounded-xl border border-(--line-strong) bg-(--surface) p-1.5 shadow-(--shadow-sm) transition duration-150 focus-within:border-(--primary-solid) focus-within:ring-4 focus-within:ring-(--glow) max-md:gap-1 max-md:rounded-xl max-md:bg-(--surface-2) max-md:focus-within:ring-0", asksAi && "border-(--primary-solid)")}>
         {!editing && (
           <Button aria-expanded={toolsOpen} aria-label={toolsOpen ? "Hide tools" : "More tools"} className="rounded-full md:hidden" onClick={() => setToolsOpen((value) => !value)} size="icon-sm" type="button" variant="ghost">
             <Plus className={cn("transition-transform duration-200", toolsOpen && "rotate-45")} size={20} />
@@ -237,7 +237,7 @@ export function Composer({ name, onSend, onTyping, onSchedule, reply, onCancelRe
           <ToolButton active={isCode} disabled={Boolean(file)} icon={Code2} label="Code" onClick={() => setIsCode((value) => !value)} />
           {onSchedule && <ToolButton icon={CalendarPlus} label="Session" onClick={onSchedule} />}
           {ai && <ToolButton active={asksAi} disabled={!ai.enabled || Boolean(file)} icon={Sparkles} label="Ask AI" onClick={askAi} />}
-          <span className="ml-auto hidden text-[11.5px] text-(--text-subtle) sm:inline">{text.length > MAX_MESSAGE_LENGTH - 200 ? `${MAX_MESSAGE_LENGTH - text.length} characters left` : "Enter to send, Shift + Enter for a new line"}</span>
+          <span className="ml-auto hidden text-xs text-(--text-subtle) sm:inline">{text.length > MAX_MESSAGE_LENGTH - 200 ? `${MAX_MESSAGE_LENGTH - text.length} characters left` : "Enter to send, Shift + Enter for a new line"}</span>
         </div>
       )}
     </form>

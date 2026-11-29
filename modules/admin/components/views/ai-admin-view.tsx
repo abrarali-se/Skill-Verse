@@ -37,7 +37,7 @@ function DailyChart({ days }: { days: AdminAiOverview["daily"] }) {
 
   return (
     <div className="p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[13px]">
         <div className="flex items-center gap-3 text-(--text-muted)">
           <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-(--primary-solid)" /> Questions</span>
           <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-(--accent-2)" /> Notes</span>
@@ -104,23 +104,23 @@ function SettingsCard({ settings, canEdit, onSaved }: { settings: AdminAiSetting
         <label className={row}>
           <span className="grid">
             <strong className="text-sm">AI assistant in chats</strong>
-            <small className="text-[12.5px] text-(--text-muted)">Members can ask questions, privately or for both people.</small>
+            <small className="text-[13px] text-(--text-muted)">Members can ask questions, privately or for both people.</small>
           </span>
           <Switch checked={draft.assistantEnabled} disabled={!canEdit} onCheckedChange={(value) => setDraft({ ...draft, assistantEnabled: value })} />
         </label>
         <label className={row}>
           <span className="grid">
             <strong className="text-sm">AI notes</strong>
-            <small className="text-[12.5px] text-(--text-muted)">One-click study notes from a whole chat.</small>
+            <small className="text-[13px] text-(--text-muted)">One-click study notes from a whole chat.</small>
           </span>
           <Switch checked={draft.notesEnabled} disabled={!canEdit} onCheckedChange={(value) => setDraft({ ...draft, notesEnabled: value })} />
         </label>
         <div className="grid grid-cols-2 gap-3 py-3">
-          <label className="grid gap-1 text-[12.5px] font-semibold text-(--text-muted)">
+          <label className="grid gap-1 text-[13px] font-semibold text-(--text-muted)">
             Questions per member a day
             <Input className="h-10 font-normal text-(--text)" disabled={!canEdit} max={500} min={1} onChange={(event) => setDraft({ ...draft, dailyAsks: Number(event.target.value) })} type="number" value={draft.dailyAsks} />
           </label>
-          <label className="grid gap-1 text-[12.5px] font-semibold text-(--text-muted)">
+          <label className="grid gap-1 text-[13px] font-semibold text-(--text-muted)">
             Notes per member a day
             <Input className="h-10 font-normal text-(--text)" disabled={!canEdit} max={100} min={1} onChange={(event) => setDraft({ ...draft, dailyNotes: Number(event.target.value) })} type="number" value={draft.dailyNotes} />
           </label>
@@ -164,9 +164,9 @@ export function AiAdminView() {
             <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg", data.provider ? "bg-(--success-soft) text-(--success)" : "bg-(--warning-soft) text-(--warning)")}><Bot size={18} /></span>
             <span className="grid min-w-0 flex-1">
               <strong className="text-sm">{data.provider ? `Connected to ${data.provider.provider === "gemini" ? "Google Gemini" : data.provider.provider === "openrouter" ? "OpenRouter" : "a custom provider"}` : "No AI provider is set up"}</strong>
-              <small className="text-[12.5px] text-(--text-muted)">{data.provider ? `Model: ${data.provider.model}` : "Add GEMINI_API_KEY or OPENROUTER_API_KEY to the server environment, then redeploy."}</small>
+              <small className="text-[13px] text-(--text-muted)">{data.provider ? `Model: ${data.provider.model}` : "Add GEMINI_API_KEY or OPENROUTER_API_KEY to the server environment, then redeploy."}</small>
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-(--surface-2) px-2 py-1 text-[12px] text-(--text-muted)"><Lock size={12} /> Questions and answers stay private. Only usage is recorded.</span>
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-(--surface-2) px-2 py-1 text-xs text-(--text-muted)"><Lock size={12} /> Questions and answers stay private. Only usage is recorded.</span>
           </Card>
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -204,7 +204,7 @@ export function AiAdminView() {
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--line) px-5 py-4">
               <div className="min-w-0">
-                <h2 className="font-heading text-[15px] font-bold">Request log</h2>
+                <h2 className="font-heading text-base font-semibold">Request log</h2>
                 <p className="text-[13px] text-(--text-muted)">Newest first, up to 500 from the last 30 days.</p>
               </div>
               <SegmentedTabs id="ai-requests" label="Filter requests" onChange={setTab} tabs={TABS} value={tab} />
@@ -214,7 +214,7 @@ export function AiAdminView() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-left text-sm">
-                  <thead className="bg-(--surface-2) text-[12px] text-(--text-muted)">
+                  <thead className="bg-(--surface-2) text-xs text-(--text-muted)">
                     <tr>
                       <th className="px-5 py-2.5 font-semibold">Time</th>
                       <th className="px-3 py-2.5 font-semibold">Member</th>
@@ -233,7 +233,7 @@ export function AiAdminView() {
                         <td className="px-3 py-2.5 text-(--text-muted)">{row.visibility === "shared" ? "Both people" : "Only them"}</td>
                         <td className="px-3 py-2.5">
                           <Badge tone={STATUS[row.status].tone}>{STATUS[row.status].label}</Badge>
-                          {row.error && <p className="mt-1 max-w-xs truncate text-[11.5px] text-(--text-subtle)" title={row.error}>{row.error}</p>}
+                          {row.error && <p className="mt-1 max-w-xs truncate text-xs text-(--text-subtle)" title={row.error}>{row.error}</p>}
                         </td>
                         <td className="px-5 py-2.5 text-right whitespace-nowrap text-(--text-muted) tabular-nums">
                           {row.promptTokens !== null || row.completionTokens !== null ? (row.promptTokens ?? 0) + (row.completionTokens ?? 0) : "–"} · {row.latencyMs ? `${(row.latencyMs / 1000).toFixed(1)}s` : "–"}
@@ -242,7 +242,7 @@ export function AiAdminView() {
                     ))}
                   </tbody>
                 </table>
-                {rows.length > 200 && <p className="border-t border-(--line) px-5 py-2.5 text-[12.5px] text-(--text-muted)">Showing 200 of {rows.length}. Export to see them all.</p>}
+                {rows.length > 200 && <p className="border-t border-(--line) px-5 py-2.5 text-[13px] text-(--text-muted)">Showing 200 of {rows.length}. Export to see them all.</p>}
               </div>
             )}
           </Card>

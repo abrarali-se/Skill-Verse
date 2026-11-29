@@ -13,7 +13,7 @@ import { STATUS, canJoin, countdown, dayHeading, dayKey, endOf, first, lengthTex
 
 export function RoleTag({ youTeach }: { youTeach: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold", youTeach ? "bg-(--primary-soft) text-(--on-primary-soft)" : "bg-(--info-soft) text-(--info)")}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold", youTeach ? "bg-(--primary-soft) text-(--on-primary-soft)" : "bg-(--info-soft) text-(--info)")}>
       {youTeach ? <Sparkles size={11} /> : <GraduationCap size={11} />} {youTeach ? "You teach" : "You learn"}
     </span>
   );
@@ -33,14 +33,14 @@ export function NextSessionCard({ session, now, onOpen }: { session: SessionItem
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {live ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-(--danger-soft) px-2.5 py-0.5 text-[12px] font-bold text-(--danger)"><span className="size-2 animate-pulse rounded-full bg-(--danger)" /> Live now</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-(--danger-soft) px-2.5 py-0.5 text-xs font-semibold text-(--danger)"><span className="size-2 animate-pulse rounded-full bg-(--danger)" /> Live now</span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-(--surface-2) px-2.5 py-0.5 text-[12px] font-bold text-(--text-muted)"><Timer size={12} /> Next session</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-(--surface-2) px-2.5 py-0.5 text-xs font-semibold text-(--text-muted)"><Timer size={12} /> Next session</span>
             )}
             <RoleTag youTeach={session.youTeach} />
           </div>
-          <h2 className="mt-3 font-heading text-[clamp(1.35rem,2.4vw,1.75rem)] leading-tight font-extrabold">{session.topic}</h2>
-          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] text-(--text-muted)">
+          <h2 className="mt-3 font-heading text-[clamp(1.35rem,2.4vw,1.75rem)] leading-tight font-semibold">{session.topic}</h2>
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-(--text-muted)">
             <span className="flex items-center gap-2">
               <Avatar initials={session.partner.initials} size="sm" url={session.partner.avatarUrl} />
               <span>with <strong className="font-semibold text-(--text)">{session.partner.name}</strong></span>
@@ -56,7 +56,7 @@ export function NextSessionCard({ session, now, onOpen }: { session: SessionItem
         </div>
 
         <div className="grid justify-items-start gap-3 lg:justify-items-end">
-          <p className="font-heading text-3xl font-extrabold tabular-nums">{live ? "Started" : countdown(untilStart)}</p>
+          <p className="font-heading text-3xl font-semibold tabular-nums">{live ? "Started" : countdown(untilStart)}</p>
           <div className="flex flex-wrap gap-2">
             <Button onClick={onOpen} type="button" variant="outline">Details</Button>
             {joinable ? (
@@ -92,7 +92,7 @@ export function WeekStrip({ sessions, now, selected, onSelect }: { sessions: Ses
             type="button"
           >
             <span className="text-[11px] font-semibold text-(--text-subtle) uppercase">{date.toLocaleDateString("en-GB", { weekday: "short" })}</span>
-            <span className="font-heading text-lg leading-none font-extrabold tabular-nums">{date.getDate()}</span>
+            <span className="font-heading text-lg leading-none font-semibold tabular-nums">{date.getDate()}</span>
             <span className="flex h-1.5 gap-0.5">
               {Array.from({ length: Math.min(count, 3) }, (_, index) => <span className="size-1.5 rounded-full bg-(--primary-solid)" key={index} />)}
             </span>
@@ -111,16 +111,16 @@ export function SessionRow({ session, now, onOpen, onRespond }: { session: Sessi
     <motion.li animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} initial={{ opacity: 0, y: 6 }} layout="position" transition={{ duration: 0.2 }}>
       <div className="group flex flex-wrap items-center gap-4 rounded-xl border border-(--line) bg-(--surface) p-3.5 shadow-(--shadow-sm) transition duration-200 hover:border-(--line-strong) hover:shadow-(--shadow-md) sm:flex-nowrap">
         <button className="grid w-16 shrink-0 justify-items-center rounded-lg bg-(--surface-2) py-2" onClick={onOpen} type="button">
-          <span className="font-heading text-[15px] font-extrabold tabular-nums">{timeText(session.startsAt)}</span>
+          <span className="font-heading text-base font-semibold tabular-nums">{timeText(session.startsAt)}</span>
           <span className="text-[11px] text-(--text-subtle)">{lengthText(session.minutes)}</span>
         </button>
 
         <button className="grid min-w-0 flex-1 gap-1 text-left" onClick={onOpen} type="button">
           <span className="flex flex-wrap items-center gap-2">
-            <strong className="truncate text-[14.5px] font-bold group-hover:underline">{session.topic}</strong>
+            <strong className="truncate text-sm font-semibold group-hover:underline">{session.topic}</strong>
             <RoleTag youTeach={session.youTeach} />
           </span>
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-(--text-muted)">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-(--text-muted)">
             <span className="flex items-center gap-1.5"><Avatar initials={session.partner.initials} size="sm" url={session.partner.avatarUrl} /> {session.partner.name}</span>
             {session.goals.length > 0 && <span className="flex items-center gap-1"><Target size={12} /> {session.goals.filter((goal) => goal.done).length}/{session.goals.length} goals</span>}
           </span>

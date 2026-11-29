@@ -8,12 +8,12 @@ import { toast } from "sonner";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app-ui/confirm-dialog";
 import { Drawer } from "@/components/app-ui/drawer";
 import { Modal } from "@/components/app-ui/modal";
-import { EmptyState, ErrorNote, RowsSkeleton, SegmentedTabs } from "@/components/app-ui/primitives";
+import { EmptyState, ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";
 import { useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
 import { type SessionItem, type SessionsPayload } from "@/shared/video-call/types";
-import { Card, PageHeader, StatCard } from "@/shared/ui/page-parts";
+import { Card, FilterTabs, PageHeader, StatCard } from "@/shared/ui/page-parts";
 import { TABS, Tab, dayHeading, dayKey, endOf, first, roomUrl, startOf, useTicking } from "./session-helpers";
 import { NextSessionCard, SessionRow, WeekStrip } from "./session-cards";
 import { SessionDetails } from "./session-details";
@@ -132,13 +132,13 @@ export function SessionsView() {
 
         <Card className="p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-heading text-base font-extrabold">The next 7 days</h2>
+            <h2 className="font-heading text-lg font-semibold">The next 7 days</h2>
             {day && <Button onClick={() => setDay(null)} size="xs" type="button" variant="ghost">Show all days</Button>}
           </div>
           <WeekStrip now={now} onSelect={(value) => { setDay(value); setTab("Upcoming"); }} selected={day} sessions={upcoming} />
         </Card>
 
-        <SegmentedTabs id="sessions" label="Which sessions" onChange={(value) => setTab((value.startsWith("Needs reply") ? "Needs reply" : value) as Tab)} tabs={tabLabels} value={tabValue} />
+        <FilterTabs id="sessions" label="Which sessions" onChange={(value) => setTab((value.startsWith("Needs reply") ? "Needs reply" : value) as Tab)} tabs={tabLabels} value={tabValue} />
 
         {groups.length === 0 ? (
           <Card>
@@ -152,7 +152,7 @@ export function SessionsView() {
           <div className="grid gap-5">
             {groups.map((group) => (
               <section key={group.key}>
-                <h3 className="mb-2 text-[12.5px] font-bold tracking-wide text-(--text-subtle) uppercase">{group.label}</h3>
+                <h3 className="mb-2 text-[13px] font-semibold tracking-wide text-(--text-subtle) uppercase">{group.label}</h3>
                 <ul className="grid gap-2">
                   <AnimatePresence initial={false}>
                     {group.items.map((session) => (

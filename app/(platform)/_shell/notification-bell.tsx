@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellOff } from "lucide-react";
+import { Bell, BellOff, Clock } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -68,7 +68,7 @@ export function NotificationBell() {
       >
         <Bell size={17} />
         {unread > 0 && (
-          <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-(--primary-solid) px-1 text-[10px] leading-none font-bold text-(--on-primary)">
+          <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-(--primary-solid) px-1 text-[10px] leading-none font-semibold text-(--on-primary)">
             {unread}
           </span>
         )}
@@ -86,7 +86,7 @@ export function NotificationBell() {
             transition={{ duration: 0.16 }}
           >
             <header className="flex items-center justify-between gap-3 border-b border-(--line) px-4 py-3">
-              <strong className="font-heading text-[15px] font-extrabold">Notifications</strong>
+              <strong className="font-heading text-base font-semibold">Notifications</strong>
               {unread > 0 && (
                 <button className="rounded-md text-[13px] font-semibold text-(--primary-text) hover:underline" onClick={() => markRead()} type="button">
                   Mark all as read
@@ -97,7 +97,7 @@ export function NotificationBell() {
             {items.length === 0 ? (
               <div className="grid justify-items-center gap-1 px-4 py-10 text-center">
                 <BellOff className="mb-1 text-(--text-subtle)" size={20} />
-                <strong className="text-sm font-bold">Nothing yet</strong>
+                <strong className="text-sm font-semibold">Nothing yet</strong>
                 <p className="text-[13px] text-(--text-muted)">Swap requests and updates will appear here.</p>
               </div>
             ) : (
@@ -105,10 +105,13 @@ export function NotificationBell() {
                 {items.map((item) => {
                   const content = (
                     <>
-                      <span className="grid min-w-0 flex-1 gap-0.5">
-                        <strong className={cn("text-[13.5px]", item.read ? "font-medium text-(--text-muted)" : "font-bold")}>{item.title}</strong>
-                        <span className="text-[13px] text-(--text-muted)">{item.body}</span>
-                        <small className="text-xs text-(--text-subtle)">{formatDateTime(item.createdAt)}</small>
+                      <span className="grid min-w-0 flex-1 gap-1">
+                        <strong className={cn("text-sm leading-snug text-(--text)", item.read ? "font-medium" : "font-semibold")}>{item.title}</strong>
+                        <span className="text-[13px] leading-snug text-(--text-muted)">{item.body}</span>
+                        <small className="mt-0.5 inline-flex w-fit items-center gap-1 rounded-md bg-(--surface-2) px-1.5 py-0.5 text-[11px] font-medium text-(--text-subtle) tabular-nums">
+                          <Clock aria-hidden size={11} />
+                          {formatDateTime(item.createdAt)}
+                        </small>
                       </span>
                       {!item.read && <span aria-label="Unread" className="mt-1.5 size-2 shrink-0 rounded-full bg-(--primary-solid)" />}
                     </>

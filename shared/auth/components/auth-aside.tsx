@@ -28,10 +28,10 @@ export function AuthAside({ screen }: { screen: AuthScreen }) {
 
       <div className="relative flex items-center justify-between gap-4">
         <Link aria-label="Skill-Verse home" className="rounded-lg" href="/">
-          <Brand tile />
+          <Brand />
         </Link>
         <Link
-          className="group inline-flex items-center gap-1.5 rounded-md text-[13.5px] font-semibold text-(--text-muted) transition-colors duration-150 hover:text-(--text)"
+          className="group inline-flex items-center gap-1.5 rounded-md text-sm font-semibold text-(--text-muted) transition-colors duration-150 hover:text-(--text)"
           href="/"
         >
           <ArrowLeft className="transition-transform duration-200 group-hover:-translate-x-0.5" size={15} />

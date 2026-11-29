@@ -41,14 +41,14 @@ export function ReviewTab({ info, api }: { info: RoomInfo; api: SwapRoomApi }) {
       {room.myReview && !editing ? (
         <div className={cn(card, "grid animate-in justify-items-center gap-2 py-6 text-center duration-200 fade-in")}>
           <Stars size={20} value={room.myReview.stars} />
-          <strong className="text-sm font-bold">Your review of {partner}</strong>
+          <strong className="text-sm font-semibold">Your review of {partner}</strong>
           {room.myReview.body && <p className="text-[13px] wrap-anywhere text-(--text-muted)">&ldquo;{room.myReview.body}&rdquo;</p>}
           <Button onClick={() => { setStars(room.myReview!.stars); setText(room.myReview!.body ?? ""); setEditing(true); }} size="sm" type="button" variant="outline">Edit review</Button>
         </div>
       ) : (
         <form className={cn(card, "grid gap-4")} onSubmit={(event) => void submit(event)}>
           <div>
-            <h3 className="text-sm font-bold">How was learning with {partner}?</h3>
+            <h3 className="text-sm font-semibold">How was learning with {partner}?</h3>
             <p className="mt-0.5 text-xs text-(--text-muted)">{room.completedSessions} {room.completedSessions === 1 ? "session" : "sessions"} completed. Your rating shows on their profile.</p>
           </div>
           <div aria-label="Rating" className="flex gap-1" onMouseLeave={() => setHovered(0)} role="radiogroup">
@@ -67,7 +67,7 @@ export function ReviewTab({ info, api }: { info: RoomInfo; api: SwapRoomApi }) {
       )}
 
       <div className={card}>
-        <h3 className="mb-2 text-sm font-bold">{partner}&apos;s review of you</h3>
+        <h3 className="mb-2 text-sm font-semibold">{partner}&apos;s review of you</h3>
         {room.theirReview ? (
           <div className="grid gap-1.5"><Stars value={room.theirReview.stars} />{room.theirReview.body && <p className="text-[13px] wrap-anywhere text-(--text-muted)">&ldquo;{room.theirReview.body}&rdquo;</p>}</div>
         ) : (

@@ -50,17 +50,17 @@ export function CallFeedback({ session, summary, onRejoin }: { session: CallSess
 
   return (
     <div className="grid min-h-svh place-items-center bg-(--call-bg) p-5 text-(--call-text)">
-      <motion.div animate={{ opacity: 1, y: 0 }} className="w-full max-w-lg rounded-3xl bg-(--call-surface) p-6 shadow-(--shadow-lg) sm:p-8" initial={{ opacity: 0, y: 16 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
-        <p className="text-[13px] font-bold text-(--primary-text)">You left the call</p>
-        <h1 className="mt-1 font-heading text-2xl font-extrabold">How did it go with {partnerFirst}?</h1>
+      <motion.div animate={{ opacity: 1, y: 0 }} className="w-full max-w-lg rounded-xl bg-(--call-surface) p-6 shadow-(--shadow-lg) sm:p-8" initial={{ opacity: 0, y: 16 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
+        <p className="text-[13px] font-semibold text-(--primary-text)">You left the call</p>
+        <h1 className="mt-1 font-heading text-2xl font-semibold">How did it go with {partnerFirst}?</h1>
 
         <div className="mt-5 grid grid-cols-2 gap-2 text-sm">
-          <div className="flex items-center gap-2.5 rounded-2xl bg-(--call-surface-2) p-3"><Clock3 className="text-(--call-muted)" size={17} /><span><strong className="block tabular-nums">{formatClock(summary.durationMs)}</strong><small className="text-xs text-(--call-muted)">Time in call</small></span></div>
-          <div className="flex items-center gap-2.5 rounded-2xl bg-(--call-surface-2) p-3"><Target className="text-(--call-muted)" size={17} /><span><strong className="block tabular-nums">{goalsDone}/{summary.goals.length}</strong><small className="text-xs text-(--call-muted)">Goals done</small></span></div>
+          <div className="flex items-center gap-2.5 rounded-xl bg-(--call-surface-2) p-3"><Clock3 className="text-(--call-muted)" size={17} /><span><strong className="block tabular-nums">{formatClock(summary.durationMs)}</strong><small className="text-xs text-(--call-muted)">Time in call</small></span></div>
+          <div className="flex items-center gap-2.5 rounded-xl bg-(--call-surface-2) p-3"><Target className="text-(--call-muted)" size={17} /><span><strong className="block tabular-nums">{goalsDone}/{summary.goals.length}</strong><small className="text-xs text-(--call-muted)">Goals done</small></span></div>
         </div>
 
         {canComplete && (
-          <label className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-(--call-surface-2) p-3 text-sm">
+          <label className="mt-5 flex items-center justify-between gap-3 rounded-xl bg-(--call-surface-2) p-3 text-sm">
             <span className="flex items-center gap-2.5"><CheckCircle2 className="text-(--success)" size={18} /> Mark this session as complete</span>
             <Switch checked={complete} onCheckedChange={setComplete} />
           </label>

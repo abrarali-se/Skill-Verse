@@ -66,7 +66,7 @@ export function MatchesView() {
           <Select ariaLabel="Category" className="flex-1" onChange={setCategory} options={[{ value: "", label: "All categories" }, ...categories]} value={category} />
           <Select ariaLabel="Trust Score" className="w-48" onChange={setMinTrust} options={TRUST_OPTIONS} value={minTrust} />
           <Select ariaLabel="Sort" className="w-44" onChange={setSort} options={SORTS} value={sort} />
-          <label className="flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-[14px] font-medium">
+          <label className="flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium">
             <input checked={onlineOnly} className="size-4 accent-(--primary-solid)" onChange={(event) => setOnlineOnly(event.target.checked)} type="checkbox" /> Online now
           </label>
         </FilterBar>
@@ -101,11 +101,11 @@ export function MatchesView() {
         <div className="grid gap-8">
           <section>
             <div className="mb-3 flex flex-wrap items-baseline gap-x-2">
-              <h2 className="font-heading text-xl font-extrabold">Full matches</h2>
+              <h2 className="font-heading text-lg font-semibold">Full matches</h2>
               <span className="text-[13px] text-(--text-muted)">{full.length} · you each teach what the other wants</span>
             </div>
             {full.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-(--line-strong) p-6 text-center text-[14px] text-(--text-muted)">No full matches with these filters. Partial matches below can still become a swap.</p>
+              <p className="rounded-xl border border-dashed border-(--line-strong) p-6 text-center text-sm text-(--text-muted)">No full matches with these filters. Partial matches below can still become a swap.</p>
             ) : (
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{full.map((match) => <FullMatchCard key={match.person.id} match={match} onRequest={() => request(match)} />)}</div>
             )}
@@ -113,7 +113,7 @@ export function MatchesView() {
 
           <section>
             <div className="mb-3 flex flex-wrap items-baseline gap-x-2">
-              <h2 className="font-heading text-xl font-extrabold">Partial matches</h2>
+              <h2 className="font-heading text-lg font-semibold">Partial matches</h2>
               <span className="text-[13px] text-(--text-muted)">{partial.length} · only one direction fits so far</span>
             </div>
             {partial.length === 0 ? (

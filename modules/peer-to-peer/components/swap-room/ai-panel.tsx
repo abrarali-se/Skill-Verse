@@ -92,8 +92,8 @@ export function AiPanel({ ai, partnerName, open, inDrawer, onClose, onShared }: 
       <header className={cn("flex shrink-0 items-center gap-2.5 border-b border-(--line) bg-(--surface) px-3 py-2.5", inDrawer && "pr-12")}>
         <AiAvatar size={30} />
         <span className="grid min-w-0 flex-1">
-          <strong className="text-sm font-bold">Skill-Verse AI</strong>
-          <small className="truncate text-[12px] text-(--text-muted)">Private to you</small>
+          <strong className="text-sm font-semibold">Skill-Verse AI</strong>
+          <small className="truncate text-xs text-(--text-muted)">Private to you</small>
         </span>
         {limits && <span className="shrink-0 rounded-md bg-(--surface-3) px-1.5 py-0.5 text-[11px] font-semibold text-(--text-muted) tabular-nums" title="AI questions left today">{limits.asksLeft} left</span>}
         {!inDrawer && <Button aria-label="Close the AI panel" onClick={onClose} size="icon-sm" type="button" variant="ghost"><X size={16} /></Button>}
@@ -106,7 +106,7 @@ export function AiPanel({ ai, partnerName, open, inDrawer, onClose, onShared }: 
         {ai.data && entries.length === 0 && !busy && (
           <div className="grid justify-items-center gap-2 px-2 py-6 text-center">
             <AiAvatar size={40} />
-            <strong className="mt-1 text-[15px]">Ask about your chat with {partner}</strong>
+            <strong className="mt-1 text-base">Ask about your chat with {partner}</strong>
             <p className="text-[13px] text-(--text-muted)">I read only this conversation, so you can make notes, a working plan or a quick summary. I won&apos;t add anything that isn&apos;t in the chat.</p>
           </div>
         )}
@@ -115,13 +115,13 @@ export function AiPanel({ ai, partnerName, open, inDrawer, onClose, onShared }: 
           {entries.map((entry) =>
             entry.kind === "exchange" ? (
               <li className="grid gap-1.5" key={entry.item.id}>
-                <p className="ml-auto max-w-[90%] rounded-2xl rounded-tr-md bg-(--surface-3) px-3 py-1.5 text-[13px] wrap-anywhere whitespace-pre-wrap">{entry.item.question}</p>
+                <p className="ml-auto max-w-[90%] rounded-xl rounded-tr-md bg-(--surface-3) px-3 py-1.5 text-[13px] wrap-anywhere whitespace-pre-wrap">{entry.item.question}</p>
                 {!entry.item.pending && (
                   <div className="rounded-xl border border-(--line) bg-(--surface) p-3 shadow-(--shadow-sm)">
                     <AiText text={entry.item.answer} />
                     <div className="mt-2 flex items-center gap-0.5 border-t border-(--line) pt-1.5">
-                      <span className="mr-auto text-[10.5px] text-(--text-subtle)">{formatTime(entry.item.createdAt)}</span>
-                      {open && !entry.item.sharedMessageId && <Button className="h-7 px-2 text-[12px]" onClick={() => void share(entry.item)} size="xs" title={`Post this in the chat for ${partner} too`} type="button" variant="ghost"><Share2 size={12} /> Share</Button>}
+                      <span className="mr-auto text-[11px] text-(--text-subtle)">{formatTime(entry.item.createdAt)}</span>
+                      {open && !entry.item.sharedMessageId && <Button className="h-7 px-2 text-xs" onClick={() => void share(entry.item)} size="xs" title={`Post this in the chat for ${partner} too`} type="button" variant="ghost"><Share2 size={12} /> Share</Button>}
                       {entry.item.sharedMessageId && <span className="px-1.5 text-[11px] font-semibold text-(--success)">Shared</span>}
                       <Button aria-label="Copy" onClick={() => void copyText(entry.item.answer, "Copied.")} size="icon-xs" type="button" variant="ghost"><Copy size={13} /></Button>
                       <Button aria-label="Delete" onClick={() => void ai.remove(entry.item.id, "answer")} size="icon-xs" type="button" variant="ghost"><Trash2 size={13} /></Button>
@@ -131,12 +131,12 @@ export function AiPanel({ ai, partnerName, open, inDrawer, onClose, onShared }: 
               </li>
             ) : (
               <li className="rounded-xl border border-(--primary-soft-line) bg-(--surface) p-3 shadow-(--shadow-sm)" key={entry.item.id}>
-                <p className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-(--on-primary-soft)">
+                <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-(--on-primary-soft)">
                   <FileText size={13} /> {entry.item.mine ? "Notes" : `${entry.item.by}'s notes`} · from {entry.item.messageCount} messages
                 </p>
                 <AiText text={entry.item.content} />
                 <div className="mt-2 flex items-center gap-0.5 border-t border-(--line) pt-1.5">
-                  <span className="mr-auto text-[10.5px] text-(--text-subtle)">{formatTime(entry.item.createdAt)}</span>
+                  <span className="mr-auto text-[11px] text-(--text-subtle)">{formatTime(entry.item.createdAt)}</span>
                   <Button aria-label="Copy the notes" onClick={() => void copyText(entry.item.content, "Notes copied.")} size="icon-xs" type="button" variant="ghost"><Copy size={13} /></Button>
                   <Button aria-label="Download the notes" onClick={() => downloadNote(entry.item, partner)} size="icon-xs" type="button" variant="ghost"><Download size={13} /></Button>
                   {entry.item.mine && <Button aria-label="Delete the notes" onClick={() => void ai.remove(entry.item.id, "note")} size="icon-xs" type="button" variant="ghost"><Trash2 size={13} /></Button>}
@@ -155,7 +155,7 @@ export function AiPanel({ ai, partnerName, open, inDrawer, onClose, onShared }: 
           <>
             <div className="mb-2 flex flex-wrap gap-1.5">
               <button
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-(--primary-soft-line) bg-(--primary-soft) px-2.5 py-1 text-[12px] font-semibold text-(--on-primary-soft) transition-opacity duration-150 disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-(--primary-soft-line) bg-(--primary-soft) px-2.5 py-1 text-xs font-semibold text-(--on-primary-soft) transition-opacity duration-150 disabled:opacity-50"
                 disabled={busy || !limits?.notesEnabled || (limits?.notesLeft ?? 0) <= 0}
                 onClick={() => void ai.makeNotes()}
                 title={limits ? `${limits.notesLeft} of ${limits.dailyNotes} notes left today` : undefined}
@@ -164,7 +164,7 @@ export function AiPanel({ ai, partnerName, open, inDrawer, onClose, onShared }: 
                 <FileText size={12} /> Notes from this chat
               </button>
               {QUICK.map(({ label, icon: Icon, prompt }) => (
-                <button className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-(--line) bg-(--surface-2) px-2.5 py-1 text-[12px] font-medium text-(--text-muted) transition-colors duration-150 hover:border-(--primary-solid) hover:text-(--text) disabled:opacity-50" disabled={busy} key={label} onClick={() => void send(prompt)} type="button">
+                <button className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-(--line) bg-(--surface-2) px-2.5 py-1 text-xs font-medium text-(--text-muted) transition-colors duration-150 hover:border-(--primary-solid) hover:text-(--text) disabled:opacity-50" disabled={busy} key={label} onClick={() => void send(prompt)} type="button">
                   <Icon size={12} /> {label}
                 </button>
               ))}

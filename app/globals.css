@@ -94,6 +94,28 @@
   }
 }
 
+/* Cards you can open: they rise a little and their shadow deepens, slowly and smoothly. */
+@utility card-interactive {
+  transition-property: transform, box-shadow, border-color, background-color;
+  transition-duration: 280ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--line-strong);
+  }
+  &:active {
+    transform: translateY(0) scale(0.995);
+    transition-duration: 120ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:hover,
+    &:active {
+      transform: none;
+    }
+  }
+}
+
 /* "Reduce motion" in Preferences: near-instant changes, but loading spinners still turn. */
 html.reduce-motion *:not(.animate-spin),
 html.reduce-motion *::before,

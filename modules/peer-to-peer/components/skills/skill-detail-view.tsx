@@ -18,7 +18,7 @@ import { Card, CardHeader, StatCard } from "@/shared/ui/page-parts";
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[12.5px] font-medium text-(--text-subtle)">{label}</dt>
+      <dt className="text-[13px] font-medium text-(--text-subtle)">{label}</dt>
       <dd className="mt-0.5 text-sm font-semibold wrap-anywhere">{children}</dd>
     </div>
   );
@@ -62,7 +62,7 @@ export function SkillDetailView({ id }: { id: string }) {
 
   return (
     <>
-      <Link className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-(--text-muted) transition-colors duration-150 hover:text-(--text)" href="/skills">
+      <Link className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-(--text-muted) transition-colors duration-150 hover:text-(--text)" href="/skills">
         <ArrowLeft size={15} /> My skills
       </Link>
 
@@ -80,7 +80,7 @@ export function SkillDetailView({ id }: { id: string }) {
         return (
           <>
             {item.moderation.status === "removed" && (
-              <p className="mb-4 rounded-lg border border-(--danger-line) bg-(--danger-soft) px-4 py-3 text-[13.5px] text-(--danger)" role="alert">
+              <p className="mb-4 rounded-lg border border-(--danger-line) bg-(--danger-soft) px-4 py-3 text-sm text-(--danger)" role="alert">
                 An admin took this skill down, so others can&apos;t see it.{item.moderation.reason ? ` Reason: ${item.moderation.reason}` : ""}
               </p>
             )}
@@ -90,7 +90,7 @@ export function SkillDetailView({ id }: { id: string }) {
                   {teaching ? <Sparkles size={22} /> : <GraduationCap size={22} />}
                 </span>
                 <div className="min-w-0">
-                  <h1 className="font-heading text-xl font-extrabold tracking-[-0.01em] wrap-anywhere">{item.skillName}</h1>
+                  <h1 className="font-heading text-xl font-semibold tracking-[-0.01em] wrap-anywhere">{item.skillName}</h1>
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <Badge tone={teaching ? "primary" : "info"}>{teaching ? "Teaching" : "Learning"}</Badge>
                     <Badge>{item.category}</Badge>
@@ -140,15 +140,15 @@ export function SkillDetailView({ id }: { id: string }) {
                   <Fact label="Last updated">{formatDate(item.updatedAt)}</Fact>
                 </dl>
                 <div className="border-t border-(--line) p-5">
-                  <h3 className="text-[12.5px] font-medium text-(--text-subtle)">{teaching ? "What you can teach" : "Your goal"}</h3>
+                  <h3 className="text-[13px] font-medium text-(--text-subtle)">{teaching ? "What you can teach" : "Your goal"}</h3>
                   <p className="mt-1 text-sm leading-relaxed wrap-anywhere text-(--text-muted)">{item.description || "Nothing written yet."}</p>
                 </div>
               </Card>
 
               <Card className="p-5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="font-heading text-base font-extrabold">Listing strength</h2>
-                  <span className="font-heading text-xl font-extrabold tabular-nums">{score}%</span>
+                  <h2 className="font-heading text-base font-semibold">Listing strength</h2>
+                  <span className="font-heading text-xl font-semibold tabular-nums">{score}%</span>
                 </div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-(--surface-3)">
                   <span className="block h-full rounded-full bg-(--primary-solid) transition-[width] duration-700 ease-smooth" style={{ width: `${score}%` }} />
@@ -157,7 +157,7 @@ export function SkillDetailView({ id }: { id: string }) {
                   <>
                     <ul className="mt-4 grid gap-2.5">
                       {tips.map((tip) => (
-                        <li className="flex items-start gap-2 text-[13.5px] text-(--text-muted)" key={tip}>
+                        <li className="flex items-start gap-2 text-sm text-(--text-muted)" key={tip}>
                           <Lightbulb className="mt-0.5 shrink-0 text-(--text-subtle)" size={15} /> {tip}
                         </li>
                       ))}
@@ -167,7 +167,7 @@ export function SkillDetailView({ id }: { id: string }) {
                     </Button>
                   </>
                 ) : (
-                  <p className="mt-4 flex items-center gap-2 text-[13.5px] text-(--text-muted)">
+                  <p className="mt-4 flex items-center gap-2 text-sm text-(--text-muted)">
                     <Check className="text-(--primary-text)" size={15} strokeWidth={3} /> This listing is ready for matching.
                   </p>
                 )}

@@ -102,7 +102,7 @@ export function WhenPicker({ value, choice, onChange }: WhenPickerProps) {
           <button
             aria-checked={choice === item.value}
             className={cn(
-              "h-9 rounded-full border px-3.5 text-[13.5px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--primary-solid)",
+              "h-9 rounded-full border px-3.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--primary-solid)",
               choice === item.value ? "border-(--primary-solid) bg-(--primary-solid) text-(--on-primary)" : "border-(--line) bg-(--surface) hover:border-(--primary-soft-line) hover:bg-(--primary-soft)",
             )}
             key={item.value}
@@ -131,8 +131,8 @@ export function WhenPicker({ value, choice, onChange }: WhenPickerProps) {
                       type="button"
                     >
                       <span className={cn("text-[11px] font-semibold", active ? "opacity-90" : "text-(--text-muted)")}>{index === 0 ? "Today" : dayName.format(day)}</span>
-                      <span className="font-heading text-[15px] font-extrabold">{day.getDate()}</span>
-                      <span className={cn("text-[10.5px]", active ? "opacity-80" : "text-(--text-subtle)")}>{dayNumber.format(day).split(" ")[1]}</span>
+                      <span className="font-heading text-base font-semibold">{day.getDate()}</span>
+                      <span className={cn("text-[11px]", active ? "opacity-80" : "text-(--text-subtle)")}>{dayNumber.format(day).split(" ")[1]}</span>
                     </button>
                   );
                 })}
@@ -165,7 +165,7 @@ export function WhenPicker({ value, choice, onChange }: WhenPickerProps) {
         )}
       </AnimatePresence>
 
-      <p className="flex items-center gap-2 rounded-xl bg-(--primary-soft) px-3 py-2 text-[13.5px] text-(--on-primary-soft)">
+      <p className="flex items-center gap-2 rounded-xl bg-(--primary-soft) px-3 py-2 text-sm text-(--on-primary-soft)">
         <CalendarDays className="shrink-0" size={15} />
         <span><strong className="font-semibold">{fullTime.format(selected)}</strong> · {value > now ? fromNow(value, now) : "this time has passed"}</span>
       </p>
@@ -180,7 +180,7 @@ export function LengthChips({ options, value, onChange, format }: { options: rea
       {options.map((minutes) => (
         <button
           aria-checked={value === minutes}
-          className={cn("h-9 rounded-lg border px-3 text-[13.5px] font-semibold transition-colors duration-150", value === minutes ? "border-(--primary-solid) bg-(--primary-soft) text-(--on-primary-soft)" : "border-(--line) bg-(--surface) hover:border-(--primary-soft-line)")}
+          className={cn("h-9 rounded-lg border px-3 text-sm font-semibold transition-colors duration-150", value === minutes ? "border-(--primary-solid) bg-(--primary-soft) text-(--on-primary-soft)" : "border-(--line) bg-(--surface) hover:border-(--primary-soft-line)")}
           key={minutes}
           onClick={() => onChange(minutes)}
           role="radio"

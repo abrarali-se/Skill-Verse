@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { Brand } from "@/components/shared/brand";
-import { ThemeSelect } from "@/components/shared/theme-select";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { ACCESS_LABELS } from "@/modules/admin/lib/permissions";
@@ -27,18 +26,19 @@ function SidebarContent({ pathname, onNavigate, onSignOut }: { pathname: string;
   const active = activeNavItem(pathname);
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-(--line) px-5">
+    // The same navy sidebar as the member app, so both sides of Skill-Verse look like one product.
+    <div className="flex h-full flex-col bg-(--sidebar-bg) text-(--sidebar-text)">
+      <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-(--sidebar-line) px-5">
         <Link aria-label="Admin overview" className="rounded-lg" href="/admin" onClick={onNavigate}>
-          <Brand tile />
+          <Brand light />
         </Link>
-        <span className="rounded-md bg-(--primary-soft) px-1.5 py-0.5 text-[11px] font-bold text-(--on-primary-soft)">Admin</span>
+        <span className="rounded-md bg-(--sidebar-active) px-1.5 py-0.5 text-[11px] font-semibold text-(--sidebar-strong)">Admin</span>
       </div>
 
-      <nav aria-label="Administration" className="flex-1 overflow-y-auto p-3">
-        {NAV_SECTIONS.map((section, index) => (
-          <div className={cn(index > 0 && "mt-5")} key={section.title ?? "main"}>
-            {section.title && <p className="mb-1.5 px-2.5 text-xs font-semibold text-(--text-subtle)">{section.title}</p>}
+      <nav aria-label="Administration" className="flex-1 overflow-y-auto px-3 py-4">
+        {NAV_SECTIONS.map((section) => (
+          <div className="mb-5" key={section.title ?? "main"}>
+            {section.title && <p className="mb-1.5 px-3 text-xs font-semibold tracking-wider text-(--sidebar-heading) uppercase">{section.title}</p>}
             <ul className="grid gap-0.5">
               {section.items.map(({ href, label, icon: Icon }) => {
                 const current = active?.href === href;
@@ -48,21 +48,20 @@ function SidebarContent({ pathname, onNavigate, onSignOut }: { pathname: string;
                     <Link
                       aria-current={current ? "page" : undefined}
                       className={cn(
-                        "group/nav relative flex h-9.5 items-center gap-2.5 rounded-lg px-2.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--primary-solid)",
-                        current ? "text-(--on-primary-soft)" : "text-(--text-muted) hover:bg-(--surface-2) hover:text-(--text)",
+                        "relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--sidebar-strong)",
+                        current ? "font-semibold text-(--sidebar-strong)" : "hover:bg-(--sidebar-hover) hover:text-(--sidebar-strong)",
                       )}
                       href={href}
                       onClick={onNavigate}
                     >
                       {current && (
                         <motion.span
-                          className="absolute inset-0 rounded-lg bg-(--primary-soft)"
+                          className="absolute inset-0 rounded-lg bg-(--sidebar-active) shadow-(--shadow-sm)"
                           layoutId="admin-nav-active"
                           transition={{ type: "spring", stiffness: 420, damping: 38 }}
                         />
                       )}
-                      {current && <span aria-hidden="true" className="absolute top-2 bottom-2 left-0 w-0.75 rounded-full bg-(--primary-solid)" />}
-                      <Icon className={cn("relative shrink-0 transition-transform duration-200", !current && "group-hover/nav:translate-x-0.5")} size={16} />
+                      <Icon className="relative shrink-0" size={17} />
                       <span className="relative truncate">{label}</span>
                     </Link>
                   </li>
@@ -73,19 +72,19 @@ function SidebarContent({ pathname, onNavigate, onSignOut }: { pathname: string;
         ))}
       </nav>
 
-      <div className="flex shrink-0 items-center gap-2.5 border-t border-(--line) p-3">
+      <div className="flex shrink-0 items-center gap-2.5 border-t border-(--sidebar-line) p-3">
         <Link
-          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 transition-colors duration-150 hover:bg-(--surface-2)"
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 transition-colors duration-150 hover:bg-(--sidebar-hover)"
           href="/admin/account"
           onClick={onNavigate}
         >
           <Avatar initials={admin.initials} url={admin.avatarUrl} />
           <span className="grid min-w-0">
-            <strong className="truncate text-[13.5px] font-bold">{admin.name}</strong>
-            <small className="truncate text-xs text-(--text-subtle)">{ACCESS_LABELS[admin.access]}</small>
+            <strong className="truncate text-sm font-semibold text-(--sidebar-strong)">{admin.name}</strong>
+            <small className="truncate text-xs text-(--sidebar-heading)">{ACCESS_LABELS[admin.access]}</small>
           </span>
         </Link>
-        <Button aria-label="Sign out" onClick={onSignOut} size="icon-sm" title="Sign out" type="button" variant="ghost">
+        <Button aria-label="Sign out" className="text-(--sidebar-text) hover:bg-(--sidebar-hover) hover:text-(--sidebar-strong)" onClick={onSignOut} size="icon-sm" title="Sign out" type="button" variant="ghost">
           <LogOut size={16} />
         </Button>
       </div>
@@ -122,13 +121,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <NotificationsProvider>
-    <div className="relative isolate min-h-svh bg-(--bg) text-(--text)">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 lg:left-64">
-        <div className="absolute inset-0 bg-[radial-gradient(var(--line-strong)_1px,transparent_1px)] bg-size-[28px_28px] opacity-25" />
-        <div className="absolute inset-x-0 top-0 h-72 bg-linear-to-b from-(--primary-soft) to-transparent opacity-60 dark:hidden" />
-      </div>
+    <div className="relative isolate min-h-svh bg-(--page-cool) text-(--text)">
 
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-(--line) bg-(--surface) lg:block print:hidden">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 bg-(--sidebar-bg) lg:block print:hidden">
         <SidebarContent onNavigate={closeMenu} onSignOut={() => void signOut()} pathname={pathname} />
       </aside>
 
@@ -147,7 +142,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             />
             <motion.aside
               animate={{ x: 0 }}
-              className="absolute inset-y-0 left-0 w-[17rem] max-w-[85vw] border-r border-(--line) bg-(--surface) shadow-(--shadow-lg)"
+              className="absolute inset-y-0 left-0 w-[17rem] max-w-[85vw] bg-(--sidebar-bg) shadow-(--shadow-lg)"
               exit={{ x: "-100%" }}
               initial={{ x: "-100%" }}
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
@@ -159,7 +154,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </AnimatePresence>
 
       <div className="min-w-0 lg:pl-64">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-(--line) bg-(--surface-glass) px-4 backdrop-blur-xl sm:px-6 print:hidden">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-(--line) bg-(--surface) px-4 sm:px-6 print:hidden">
           <Button
             aria-expanded={menuOpen}
             aria-label={menuOpen ? "Close navigation" : "Open navigation"}
@@ -175,7 +170,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <RefreshButton />
             <NotificationBell />
-            <ThemeSelect labelClassName="hidden sm:inline" />
             <ThemeToggle />
           </div>
         </header>

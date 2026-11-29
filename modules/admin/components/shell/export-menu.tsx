@@ -86,8 +86,8 @@ export function ExportMenu<T>({ dataset, title, columns, rows, allRows, label = 
                 role="radio"
                 type="button"
               >
-                <span className="flex items-center gap-2 text-sm font-bold"><Icon size={16} /> {FORMAT_LABELS[value].label}</span>
-                <span className="text-[12px] leading-snug text-(--text-muted)">{FORMAT_LABELS[value].hint}</span>
+                <span className="flex items-center gap-2 text-sm font-semibold"><Icon size={16} /> {FORMAT_LABELS[value].label}</span>
+                <span className="text-xs leading-snug text-(--text-muted)">{FORMAT_LABELS[value].hint}</span>
               </button>
             ))}
           </div>
@@ -101,15 +101,15 @@ export function ExportMenu<T>({ dataset, title, columns, rows, allRows, label = 
                 <label className={cn("flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 transition-colors duration-150", scope === value ? "border-(--primary-solid) bg-(--primary-soft)" : "border-(--line)")} key={value}>
                   <input checked={scope === value} className="mt-1 accent-(--primary-solid)" name={`${dataset}-scope`} onChange={() => setScope(value)} type="radio" />
                   <span className="grid">
-                    <strong className="text-[13.5px]">{heading}</strong>
-                    <small className="text-[12px] text-(--text-muted)">{hint}</small>
+                    <strong className="text-sm">{heading}</strong>
+                    <small className="text-xs text-(--text-muted)">{hint}</small>
                   </span>
                 </label>
               ))}
             </div>
           )}
 
-          <p className="text-[12.5px] text-(--text-muted)">
+          <p className="text-[13px] text-(--text-muted)">
             {chosen.length} {chosen.length === 1 ? "row" : "rows"}, {columns.length} columns. Handle the file with care: it can contain personal details.
           </p>
 

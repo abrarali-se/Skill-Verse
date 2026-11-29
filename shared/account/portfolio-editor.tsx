@@ -113,7 +113,7 @@ function Editor({ initial }: { initial: PortfolioData }) {
 
         {/* Banner */}
         <section className="grid gap-2">
-          <Label className="text-[13.5px] font-semibold">Banner</Label>
+          <Label className="text-sm font-semibold">Banner</Label>
           <div className="group relative aspect-[4/1] overflow-hidden rounded-xl border border-(--line) bg-(--surface-2)">
             {banner ? (
               <Image alt="Your profile banner" className="object-cover" fill sizes="(min-width: 1024px) 60vw, 100vw" src={banner} unoptimized={isLocalImage(banner)} />
@@ -139,7 +139,7 @@ function Editor({ initial }: { initial: PortfolioData }) {
             <span className="flex items-start gap-3">
               <Globe className="mt-0.5 shrink-0 text-(--primary-text)" size={18} />
               <span>
-                <strong className="block text-sm font-bold">Public portfolio page</strong>
+                <strong className="block text-sm font-semibold">Public portfolio page</strong>
                 <small className="text-[13px] text-(--text-muted)">Anyone with the link can view your portfolio, skills and reviews, even without an account. They can&apos;t message you.</small>
               </span>
             </span>
@@ -154,7 +154,7 @@ function Editor({ initial }: { initial: PortfolioData }) {
           )}
         </section>
 
-        <p className="flex items-center justify-end gap-1.5 text-[12.5px] text-(--text-subtle)">{saving ? <><Loader2 className="animate-spin" size={13} /> Saving</> : <><Check size={13} /> Changes save as you make them</>}</p>
+        <p className="flex items-center justify-end gap-1.5 text-[13px] text-(--text-subtle)">{saving ? <><Loader2 className="animate-spin" size={13} /> Saving</> : <><Check size={13} /> Changes save as you make them</>}</p>
       </div>
     </Card>
   );

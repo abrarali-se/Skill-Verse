@@ -63,7 +63,7 @@ export function FormInput<T extends FieldValues>({
   return (
     <Field className="gap-1.5" data-invalid={fieldState.invalid}>
       {label && (
-        <FieldLabel className="text-[13.5px] font-semibold text-(--text)" htmlFor={id}>{label}</FieldLabel>
+        <FieldLabel className="text-sm font-semibold text-(--text)" htmlFor={id}>{label}</FieldLabel>
       )}
 
       <div className="relative">
@@ -102,7 +102,7 @@ export function FormInput<T extends FieldValues>({
       )}
 
       {fieldState.error && (
-        <FieldError className="animate-in text-[12.5px] text-(--danger) duration-200 fade-in slide-in-from-top-1" errors={[fieldState.error]} />
+        <FieldError className="animate-in text-[13px] text-(--danger) duration-200 fade-in slide-in-from-top-1" errors={[fieldState.error]} />
       )}
     </Field>
   );

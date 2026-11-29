@@ -90,9 +90,9 @@ export function SwapsAdminView() {
               <li className="grid gap-2 px-4 py-3.5 transition-colors duration-150 hover:bg-(--surface-2) sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" key={row.id}>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <Link className="font-bold hover:underline" href={`/admin/users/${row.sender.id}`}>{row.sender.name}</Link>
+                    <Link className="font-semibold hover:underline" href={`/admin/users/${row.sender.id}`}>{row.sender.name}</Link>
                     <ArrowLeftRight className="text-(--text-subtle)" size={14} />
-                    <Link className="font-bold hover:underline" href={`/admin/users/${row.receiver.id}`}>{row.receiver.name}</Link>
+                    <Link className="font-semibold hover:underline" href={`/admin/users/${row.receiver.id}`}>{row.receiver.name}</Link>
                     <Badge tone={STATUS[row.status].tone}>{STATUS[row.status].label}</Badge>
                   </div>
                   <p className="mt-0.5 text-[13px] text-(--text-muted)">

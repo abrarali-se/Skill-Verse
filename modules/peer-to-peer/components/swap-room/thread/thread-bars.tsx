@@ -18,7 +18,7 @@ export function SelectionBar({ count, allStarred, canCopy, onCancel, onStar, onC
       <Button aria-label="Cancel selection" onClick={onCancel} size="icon-sm" type="button" variant="ghost">
         <X size={18} />
       </Button>
-      <strong className="flex-1 text-sm font-bold">{count} selected</strong>
+      <strong className="flex-1 text-sm font-semibold">{count} selected</strong>
       <Button onClick={onStar} size="sm" title={allStarred ? "Remove stars" : "Star"} type="button" variant="outline">
         {allStarred ? <StarOff size={15} /> : <Star size={15} />} <span className="hidden sm:inline">{allStarred ? "Unstar" : "Star"}</span>
       </Button>
@@ -116,7 +116,7 @@ export function SessionNotice({ needsReply, next, partnerFirstName, onOpen }: { 
   if (!meeting) return null;
 
   return (
-    <button className="flex shrink-0 items-center gap-2 border-b border-(--line) bg-(--surface-2) px-3 py-2 text-left text-[13px] transition-colors duration-150 hover:bg-(--surface-3) max-sm:text-[12.5px] sm:px-4" onClick={onOpen} type="button">
+    <button className="flex shrink-0 items-center gap-2 border-b border-(--line) bg-(--surface-2) px-3 py-2 text-left text-[13px] transition-colors duration-150 hover:bg-(--surface-3) max-sm:text-[13px] sm:px-4" onClick={onOpen} type="button">
       <CalendarClock className={cn("shrink-0", needsReply ? "text-(--warning)" : "text-(--primary-text)")} size={15} />
       <span className="min-w-0 flex-1 truncate">
         <strong className="font-semibold">{needsReply ? `${partnerFirstName} proposed a session:` : "Next session:"}</strong> {meeting.topic}, {formatWhen(meeting.startsAt)}

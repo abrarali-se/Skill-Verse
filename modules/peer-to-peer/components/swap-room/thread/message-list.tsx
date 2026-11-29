@@ -73,12 +73,12 @@ export function MessageList({ summary, avatar, timeline, hasMore, loadingOlder, 
           )}
         </div>
       )}
-      {!hasMore && timeline.length > 0 && <p className="mb-3 text-center text-[11.5px] text-(--text-subtle)">This is the start of your chat with {firstName}.</p>}
+      {!hasMore && timeline.length > 0 && <p className="mb-3 text-center text-xs text-(--text-subtle)">This is the start of your chat with {firstName}.</p>}
 
       {timeline.length === 0 && (
         <div className="mx-auto mt-6 grid max-w-sm animate-in justify-items-center rounded-xl border border-(--line) bg-(--surface) p-5 text-center duration-300 fade-in">
           <PersonAvatar person={person} size="lg" />
-          <h2 className="mt-3 font-heading text-lg font-extrabold">Say hello to {firstName}</h2>
+          <h2 className="mt-3 font-heading text-lg font-semibold">Say hello to {firstName}</h2>
           <p className="mt-1 text-sm text-(--text-muted)">Agree on goals in the plan, then schedule your first session. Share links, code or photos of your notes here.</p>
         </div>
       )}
@@ -95,7 +95,7 @@ export function MessageList({ summary, avatar, timeline, hasMore, loadingOlder, 
               <motion.li animate={{ opacity: 1, y: 0 }} className={cn("scroll-mt-24", !grouped && (message.type === "system" || previous?.type === "system" ? "mt-1.5" : "mt-2"))} id={`msg-${message.id}`} initial={{ opacity: 0, y: 6 }} key={message.id} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
                 {showDay && (
                   <div className="my-2 flex justify-center">
-                    <span className="rounded-full border border-(--line) bg-(--surface) px-3 py-1 text-[11.5px] font-semibold text-(--text-muted) shadow-(--shadow-sm)">{dayLabel(message.createdAt)}</span>
+                    <span className="rounded-full border border-(--line) bg-(--surface) px-3 py-1 text-xs font-semibold text-(--text-muted) shadow-(--shadow-sm)">{dayLabel(message.createdAt)}</span>
                   </div>
                 )}
                 {message.ai ? (

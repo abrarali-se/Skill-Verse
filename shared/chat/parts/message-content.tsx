@@ -39,7 +39,7 @@ export function renderText(text: string, term?: string): ReactNode[] {
 /** The @ai tag drawn as a small chip, so everyone can see the message is a question for the AI. */
 export function AiTagChip() {
   return (
-    <span className="mr-1.5 inline-flex translate-y-[-1px] items-center gap-0.5 rounded-md bg-(--primary-soft) px-1.5 py-px align-middle text-[11.5px] font-bold text-(--on-primary-soft)" title="A question for Skill-Verse AI">
+    <span className="mr-1.5 inline-flex translate-y-[-1px] items-center gap-0.5 rounded-md bg-(--primary-soft) px-1.5 py-px align-middle text-xs font-semibold text-(--on-primary-soft)" title="A question for Skill-Verse AI">
       <Sparkles size={11} /> @ai
     </span>
   );
