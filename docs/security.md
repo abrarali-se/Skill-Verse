@@ -47,6 +47,8 @@ How Skill-Verse protects accounts and data, and what to keep in mind when adding
 ## Admin actions
 
 - Three access levels; only root can manage other admins, and the root admin can't be changed.
+- An admin check is cached for 30 seconds per session (never when MFA is required), so removing an
+  admin role or ending their session takes effect within 30 seconds.
 - Every admin action, including opening a reported chat and exporting data, goes in the audit log.
 - See [admin-panel.md](admin-panel.md).
 
