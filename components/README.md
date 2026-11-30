@@ -35,7 +35,7 @@ Edit generated files only when you need to; keep changes small so later updates 
 Auth page pieces (`auth-alert`, `auth-button`, `auth-heading`, `auth-link`), form fields
 (`form-input`, `form-password`, `form-chip-input`, `password-rules`, `search-input`),
 branding and art (`brand`, `icons`, `google-icon`, `scribble`, `swap-illustration`),
-theme controls (`theme-select`, `theme-toggle`), `motion` helpers, `back-button` and `divider`.
+the theme switch (`theme-toggle`), `motion` helpers, `back-button` and `divider`.
 
 The form fields (`FormInput`, `FormPassword`, `FormChipInput`, `SearchInput`) can be imported
 together from `@/components/shared`; import the others from their own file.
