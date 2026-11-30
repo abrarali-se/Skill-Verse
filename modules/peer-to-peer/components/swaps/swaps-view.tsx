@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeftRight, History, Inbox, Search, Send } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
@@ -89,7 +89,7 @@ export function SwapsView({ initialTab }: { initialTab?: string }) {
         title="Swap requests"
       />
 
-      <div aria-label="Swap lists" className="mb-4 flex max-w-full gap-1 overflow-x-auto border-b border-(--line) [scrollbar-width:none]" role="tablist">
+      <div aria-label="Swap lists" className="mb-4 flex max-w-full gap-1.5 overflow-x-auto [scrollbar-width:none]" role="tablist">
         {TABS.map(({ id, label, icon: Icon }) => {
           const count = data?.[id].length ?? 0;
           const active = tab === id;
@@ -97,18 +97,17 @@ export function SwapsView({ initialTab }: { initialTab?: string }) {
           return (
             <button
               aria-selected={active}
-              className={cn("relative inline-flex h-11 shrink-0 items-center gap-2 px-3 text-sm font-semibold transition-colors duration-150", active ? "text-(--text)" : "text-(--text-muted) hover:text-(--text)")}
+              className={cn("relative inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--primary-solid)", active ? "border-(--primary-solid) bg-(--primary-solid) text-(--on-primary) shadow-(--shadow-sm)" : "border-(--line) bg-(--surface) text-(--text-muted) hover:border-(--line-strong) hover:text-(--text)")}
               key={id}
               onClick={() => setTab(id)}
               role="tab"
               type="button"
             >
-              <Icon className={cn(active && "text-(--primary-text)")} size={16} />
-              {label}
+              <Icon className="relative" size={16} />
+              <span className="relative">{label}</span>
               {count > 0 && id !== "history" && (
-                <span className={cn("grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold tabular-nums", id === "received" ? "bg-(--primary-solid) text-(--on-primary)" : "bg-(--surface-3) text-(--text-muted)")}>{count}</span>
+                <span className={cn("relative grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums", active ? "bg-white/20 text-(--on-primary)" : id === "received" ? "bg-(--primary-solid) text-(--on-primary)" : "bg-(--surface-3) text-(--text-muted)")}>{count}</span>
               )}
-              {active && <motion.span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-(--primary-solid)" layoutId="swap-tab" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
             </button>
           );
         })}
@@ -122,8 +121,8 @@ export function SwapsView({ initialTab }: { initialTab?: string }) {
       )}
 
       {items.length > 0 && (
-        <section className="overflow-hidden rounded-2xl border border-(--line) bg-(--surface) shadow-(--shadow-sm)">
-          <div className={cn("hidden bg-(--primary-soft) px-5 py-3 text-[12px] font-bold tracking-wider text-(--on-primary-soft) uppercase lg:grid lg:gap-6", SWAP_COLUMNS)}>
+        <section className="overflow-hidden rounded-xl border border-(--line) bg-(--surface) shadow-(--shadow-sm)">
+          <div className={cn("hidden bg-(--primary-soft) px-5 py-3 text-xs font-semibold tracking-wider text-(--on-primary-soft) uppercase lg:grid lg:gap-6", SWAP_COLUMNS)}>
             <span>Partner</span><span>Skill exchange</span><span>Status</span><span>Actions</span>
           </div>
           <ul>

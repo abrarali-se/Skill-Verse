@@ -58,7 +58,7 @@ function AnswerModal({ request, canEdit, onClose, onSaved }: { request: AdminSup
       {request && (
         <div className="grid gap-4">
           <div className="rounded-xl border border-(--line) bg-(--surface-2) p-3.5">
-            <p className="mb-1.5 text-[12.5px] font-semibold text-(--text-muted)">
+            <p className="mb-1.5 text-[13px] font-semibold text-(--text-muted)">
               From <Link className="text-(--text) hover:underline" href={`/admin/users/${request.user.id}`}>{request.user.name}</Link>
               {request.user.email && ` · ${request.user.email}`}
             </p>
@@ -67,7 +67,7 @@ function AnswerModal({ request, canEdit, onClose, onSaved }: { request: AdminSup
 
           {request.reply && (
             <div className="rounded-xl border border-(--primary-soft-line) bg-(--primary-soft) p-3.5">
-              <p className="mb-1.5 text-[12.5px] font-semibold text-(--on-primary-soft)">Answered by {request.repliedBy ?? "an admin"}{request.repliedAt && ` · ${formatDateTime(request.repliedAt)}`}</p>
+              <p className="mb-1.5 text-[13px] font-semibold text-(--on-primary-soft)">Answered by {request.repliedBy ?? "an admin"}{request.repliedAt && ` · ${formatDateTime(request.repliedAt)}`}</p>
               <p className="text-sm leading-relaxed whitespace-pre-wrap">{request.reply}</p>
             </div>
           )}
@@ -152,7 +152,7 @@ export function RequestsAdminView() {
                     {row.reply && <Badge tone="primary">Answered</Badge>}
                   </span>
                   <span className="mt-0.5 line-clamp-1 block text-[13px] text-(--text-muted)">{row.message}</span>
-                  <span className="mt-0.5 block truncate text-[12.5px] text-(--text-subtle)">{row.user.name} · {supportKindLabel(row.kind)}</span>
+                  <span className="mt-0.5 block truncate text-[13px] text-(--text-subtle)">{row.user.name} · {supportKindLabel(row.kind)}</span>
                 </span>
                 <small className="text-xs text-(--text-subtle)">{formatDateTime(row.createdAt)}</small>
               </button>

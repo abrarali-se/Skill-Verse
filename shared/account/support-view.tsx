@@ -76,12 +76,12 @@ export function SupportView() {
                   <strong className="text-sm font-semibold">{item.subject}</strong>
                   <Badge tone={TONES[item.status]}>{SUPPORT_STATUS_LABELS[item.status]}</Badge>
                 </div>
-                <p className="line-clamp-3 text-[13.5px] text-(--text-muted) whitespace-pre-wrap">{item.message}</p>
+                <p className="line-clamp-3 text-sm text-(--text-muted) whitespace-pre-wrap">{item.message}</p>
                 <small className="text-xs text-(--text-subtle)">{supportKindLabel(item.kind)} · sent {formatDateTime(item.createdAt)}</small>
                 {item.reply && (
                   <div className="rounded-xl border border-(--primary-soft-line) bg-(--primary-soft) p-3">
-                    <p className="mb-1 flex items-center gap-1.5 text-[12.5px] font-bold text-(--on-primary-soft)"><CheckCircle2 size={13} /> Skill-Verse team{item.repliedAt && ` · ${formatDateTime(item.repliedAt)}`}</p>
-                    <p className="text-[13.5px] leading-relaxed whitespace-pre-wrap">{item.reply}</p>
+                    <p className="mb-1 flex items-center gap-1.5 text-[13px] font-semibold text-(--on-primary-soft)"><CheckCircle2 size={13} /> Skill-Verse team{item.repliedAt && ` · ${formatDateTime(item.repliedAt)}`}</p>
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap">{item.reply}</p>
                   </div>
                 )}
               </li>

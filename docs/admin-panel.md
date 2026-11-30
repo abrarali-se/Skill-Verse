@@ -34,6 +34,17 @@ Extra rules for actions on another account:
 **The API routes enforce these rules** with `requireAdmin("viewer" | "editor" | "root")` in
 `modules/admin/server/admin-auth.ts`. The UI only hides buttons that would be refused.
 
+### How the check stays fast
+
+Each admin screen makes several API calls, and checking an admin needs two lookups (the session
+with the auth server and the role in `profiles`). So:
+
+- The session token's signature is checked locally first, at no cost.
+- The two lookups run at the same time.
+- A session that passed is trusted for **30 seconds**. Removing someone's admin role or ending their
+  session takes effect within that time.
+- With `ADMIN_REQUIRE_MFA=true` nothing is cached: every call checks two-factor sign-in again.
+
 ## Pages
 
 | Section | Page | URL |

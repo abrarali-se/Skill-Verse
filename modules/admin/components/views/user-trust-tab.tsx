@@ -100,7 +100,7 @@ export function UserTrustTab({ userId, canEdit, refusal }: { userId: string; can
               <Button aria-label="Take a point off" disabled={!editable || adjustment <= -limit} onClick={() => setDraft(Math.max(-limit, adjustment - 1))} size="icon" type="button" variant="outline"><Minus size={16} /></Button>
               <input
                 aria-label="Adjustment in points"
-                className="h-10 w-20 rounded-lg border border-(--line-strong) bg-(--surface) text-center font-heading text-lg font-bold tabular-nums outline-none focus-visible:border-(--primary-solid) focus-visible:ring-4 focus-visible:ring-(--glow) disabled:opacity-60"
+                className="h-10 w-20 rounded-lg border border-(--line-strong) bg-(--surface) text-center font-heading text-lg font-semibold tabular-nums outline-none focus-visible:border-(--primary-solid) focus-visible:ring-4 focus-visible:ring-(--glow) disabled:opacity-60"
                 disabled={!editable}
                 max={limit}
                 min={-limit}
@@ -116,7 +116,7 @@ export function UserTrustTab({ userId, canEdit, refusal }: { userId: string; can
               <input className="h-10 rounded-lg border border-(--line-strong) bg-(--surface) px-3 text-sm font-normal outline-none focus-visible:border-(--primary-solid) focus-visible:ring-4 focus-visible:ring-(--glow) disabled:opacity-60" disabled={!editable} maxLength={300} onChange={(event) => setReason(event.target.value)} placeholder="For example: verified teaching certificate" value={reason} />
             </label>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <small className="text-[12.5px] text-(--text-muted)">{refusal ?? (canEdit ? "The member sees the new score straight away." : "Your access level is view only.")}</small>
+              <small className="text-[13px] text-(--text-muted)">{refusal ?? (canEdit ? "The member sees the new score straight away." : "Your access level is view only.")}</small>
               <Button disabled={!editable || busy || !changed || reason.trim().length < 3} onClick={() => void send({ action: "adjust", adjustment, reason: reason.trim() }, "Adjustment saved.")} type="button">
                 Save adjustment
               </Button>
@@ -133,8 +133,8 @@ export function UserTrustTab({ userId, canEdit, refusal }: { userId: string; can
               {data.history.map((row) => (
                 <li className="flex items-start justify-between gap-3 px-5 py-3" key={row.id}>
                   <span className="grid min-w-0 gap-0.5">
-                    <strong className="text-[13.5px] font-semibold tabular-nums">{row.from} → {row.to}</strong>
-                    <span className="text-[12.5px] text-(--text-muted) wrap-anywhere">{SOURCES[row.source] ?? row.source}{row.reason && ` · ${row.reason}`}</span>
+                    <strong className="text-sm font-semibold tabular-nums">{row.from} → {row.to}</strong>
+                    <span className="text-[13px] text-(--text-muted) wrap-anywhere">{SOURCES[row.source] ?? row.source}{row.reason && ` · ${row.reason}`}</span>
                   </span>
                   <small className="shrink-0 text-xs text-(--text-subtle)">{formatDateTime(row.at)}</small>
                 </li>

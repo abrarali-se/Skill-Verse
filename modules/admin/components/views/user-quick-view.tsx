@@ -25,7 +25,7 @@ export function UserQuickView({ user, onClose }: { user: User | null; onClose: (
         <>
           <header className="border-b border-(--line) bg-linear-to-b from-(--primary-soft) to-transparent p-5 pr-14 dark:bg-none">
             <Avatar initials={user.initials} size="lg" url={user.avatarUrl} />
-            <h2 className="mt-3 font-heading text-xl font-extrabold tracking-[-0.01em] wrap-anywhere">{user.name}</h2>
+            <h2 className="mt-3 font-heading text-xl font-semibold tracking-[-0.01em] wrap-anywhere">{user.name}</h2>
             <p className="mt-0.5 flex items-center gap-1.5 text-sm text-(--text-muted)">
               <Mail className="shrink-0" size={14} />
               <span className="wrap-anywhere">{user.email}</span>

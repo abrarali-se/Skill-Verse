@@ -214,7 +214,7 @@ export function SignupForm() {
         {currentEmailCheck && (
           <p
             className={cn(
-              "-mt-2.5 animate-in text-[12.5px] duration-200 fade-in slide-in-from-top-1",
+              "-mt-2.5 animate-in text-[13px] duration-200 fade-in slide-in-from-top-1",
               currentEmailCheck.status === "available" ? "text-(--success)" : "text-(--danger)",
             )}
             role={currentEmailCheck.status === "available" ? undefined : "alert"}
@@ -250,7 +250,7 @@ export function SignupForm() {
       <Field>
         <div className="flex items-start gap-2.5">
           <Checkbox id="accept-terms" required />
-          <Label className="block text-[13.5px] leading-snug font-medium text-(--text-muted)" htmlFor="accept-terms">
+          <Label className="block text-sm leading-snug font-medium text-(--text-muted)" htmlFor="accept-terms">
             <span>
             I agree to the{" "}
             <Link

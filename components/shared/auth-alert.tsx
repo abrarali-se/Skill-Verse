@@ -24,7 +24,7 @@ export function AuthAlert({ tone, message, action }: AuthAlertProps) {
   return (
     <div
       className={cn(
-        "flex animate-in items-start gap-2.5 rounded-lg border px-3.5 py-3 text-[13.5px] leading-snug duration-200 fade-in slide-in-from-top-1",
+        "flex animate-in items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm leading-snug duration-200 fade-in slide-in-from-top-1",
         className,
       )}
       key={message}

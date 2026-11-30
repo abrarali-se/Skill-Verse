@@ -65,7 +65,7 @@ export function ConfirmDialog({ request, onClose }: { request: ConfirmRequest | 
       title={shown?.title ?? ""}
     >
       {shown?.reason && (
-        <label className="grid gap-1.5 text-[13.5px] font-semibold">
+        <label className="grid gap-1.5 text-sm font-semibold">
           Reason{shown.reason === "optional" && " (optional)"}
           <textarea
             autoFocus

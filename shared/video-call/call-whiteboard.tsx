@@ -139,7 +139,7 @@ export function CallWhiteboard({ board, partnerName, onClose }: { board: SharedB
   );
 
   return (
-    <div className="relative size-full overflow-hidden rounded-2xl bg-(--call-surface) bg-[radial-gradient(var(--call-line)_1px,transparent_1px)] bg-size-[24px_24px]" ref={boxRef}>
+    <div className="relative size-full overflow-hidden rounded-xl bg-(--call-surface) bg-[radial-gradient(var(--call-line)_1px,transparent_1px)] bg-size-[24px_24px]" ref={boxRef}>
       <canvas aria-label="Whiteboard. Draw with your mouse, pen or finger." className={cn("absolute inset-0 size-full touch-none", tool === "eraser" ? "cursor-cell" : "cursor-crosshair")} onPointerCancel={up} onPointerDown={down} onPointerMove={move} onPointerUp={up} ref={canvasRef} />
 
       <div className="absolute top-3 left-1/2 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-1 rounded-xl border border-(--call-line) bg-(--call-bg) p-1.5 shadow-(--shadow-lg)">

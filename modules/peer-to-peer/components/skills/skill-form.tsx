@@ -112,7 +112,7 @@ export function SkillForm({ listing, initialSkillId, initialWantId, catalog, min
           <div className="grid gap-3 sm:grid-cols-2">
             <Select label="Level" onChange={(value) => update("level", value as SkillDetails["level"])} options={SKILL_LEVELS} value={details.level} />
             {teaching && (
-              <label className="grid gap-1 text-[12.5px] font-semibold text-(--text-muted)">
+              <label className="grid gap-1 text-[13px] font-semibold text-(--text-muted)">
                 Years of experience
                 <Input className="h-10 font-normal" inputMode="numeric" max={50} min={0} onChange={(event) => update("years", event.target.value === "" ? null : Math.min(50, Math.max(0, Math.trunc(Number(event.target.value)))))} placeholder="Optional" type="number" value={details.years ?? ""} />
               </label>
@@ -131,8 +131,8 @@ export function SkillForm({ listing, initialSkillId, initialWantId, catalog, min
               {teaching && (
                 <label className="flex cursor-pointer items-center justify-between gap-4 rounded-lg bg-(--surface-2) px-3 py-2.5">
                   <span className="grid">
-                    <strong className="text-[13.5px] font-semibold">Open to learning anything</strong>
-                    <small className="text-[12.5px] text-(--text-muted)">You&apos;ll also match people who teach skills not on your list.</small>
+                    <strong className="text-sm font-semibold">Open to learning anything</strong>
+                    <small className="text-[13px] text-(--text-muted)">You&apos;ll also match people who teach skills not on your list.</small>
                   </span>
                   <Switch checked={details.openToAny} onCheckedChange={(checked) => update("openToAny", checked)} />
                 </label>
@@ -159,17 +159,17 @@ export function SkillForm({ listing, initialSkillId, initialWantId, catalog, min
         <Step number={next()} title="How do you want to meet?">
           <div className="grid gap-4">
             <div className="grid gap-1.5">
-              <p className="text-[12.5px] font-semibold text-(--text-muted)">When you&apos;re free</p>
+              <p className="text-[13px] font-semibold text-(--text-muted)">When you&apos;re free</p>
               <ChoiceChips label="Availability" onToggle={(value: SkillAvailability) => update("availability", toggleIn(details.availability, value))} options={SKILL_AVAILABILITY} selected={details.availability} />
             </div>
             <div className="grid gap-1.5">
-              <p className="text-[12.5px] font-semibold text-(--text-muted)">Format</p>
+              <p className="text-[13px] font-semibold text-(--text-muted)">Format</p>
               <ChoiceChips label="Session format" onToggle={(value) => update("format", value)} options={SESSION_FORMATS} selected={[details.format]} />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Select label="Session length" onChange={(value) => update("sessionMinutes", Number(value))} options={SESSION_LENGTHS} value={String(details.sessionMinutes)} />
               <div className="grid gap-1.5">
-                <p className="text-[12.5px] font-semibold text-(--text-muted)">Languages</p>
+                <p className="text-[13px] font-semibold text-(--text-muted)">Languages</p>
                 <ChoiceChips
                   label="Languages"
                   onToggle={(value: PostLanguage) => {
@@ -200,7 +200,7 @@ export function SkillForm({ listing, initialSkillId, initialWantId, catalog, min
         >
           <label className="flex cursor-pointer items-center justify-between gap-4">
             <span className="grid">
-              <strong className="text-[15px] font-semibold">Post it now</strong>
+              <strong className="text-base font-semibold">Post it now</strong>
               <small className="text-[13px] text-(--text-muted)">Turn this off to save it as paused. Paused posts aren&apos;t matched.</small>
             </span>
             <Switch checked={details.visibility === "public"} onCheckedChange={(checked) => update("visibility", checked ? "public" : "hidden")} />

@@ -133,10 +133,10 @@ export default function LoginForm() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <Checkbox id="remember" checked={remember} onCheckedChange={(value) => setRemember(value === true)} />
-          <Label className="text-[13.5px] font-medium text-(--text-muted)" htmlFor="remember">Remember me for 30 days</Label>
+          <Label className="text-sm font-medium text-(--text-muted)" htmlFor="remember">Remember me for 30 days</Label>
         </div>
 
-        <Link href="/forgot-password" className={`${authLinkClass} text-[13.5px]`}>
+        <Link href="/forgot-password" className={`${authLinkClass} text-sm`}>
           Forgot password?
         </Link>
       </div>

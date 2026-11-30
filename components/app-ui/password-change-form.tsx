@@ -44,11 +44,11 @@ export function PasswordChangeForm({ onSave, onCancel }: PasswordChangeFormProps
       {error && <AuthAlert message={error} tone="error" />}
 
       <div className="grid gap-1.5">
-        <Label className="text-[13.5px] font-semibold" htmlFor="password-current">Current password</Label>
+        <Label className="text-sm font-semibold" htmlFor="password-current">Current password</Label>
         <Input autoComplete="current-password" autoFocus id="password-current" onChange={(event) => setCurrent(event.target.value)} required type={show ? "text" : "password"} value={current} />
       </div>
       <div className="grid gap-1.5">
-        <Label className="text-[13.5px] font-semibold" htmlFor="password-new">New password</Label>
+        <Label className="text-sm font-semibold" htmlFor="password-new">New password</Label>
         <div className="relative">
           <Input autoComplete="new-password" className="pr-11" id="password-new" onChange={(event) => setNext(event.target.value)} required type={show ? "text" : "password"} value={next} />
           <Button aria-label={show ? "Hide passwords" : "Show passwords"} className="absolute top-1.5 right-1.5" onClick={() => setShow((value) => !value)} size="icon-sm" type="button" variant="ghost">

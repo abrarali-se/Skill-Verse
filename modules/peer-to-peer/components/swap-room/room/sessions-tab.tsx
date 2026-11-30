@@ -46,7 +46,7 @@ function MeetingRow({ meeting, info, api }: { meeting: RoomMeeting; info: RoomIn
           {joinable ? (
             <Button asChild size="xs"><Link href={`/call/${meeting.id}`}><Video size={13} /> Join call</Link></Button>
           ) : (
-            !started && <span className="inline-flex h-6 items-center gap-1 text-[11.5px] text-(--text-subtle)"><Video size={12} /> Call opens {Math.round(JOIN_EARLY_MS / 60_000)} min before</span>
+            !started && <span className="inline-flex h-6 items-center gap-1 text-xs text-(--text-subtle)"><Video size={12} /> Call opens {Math.round(JOIN_EARLY_MS / 60_000)} min before</span>
           )}
           {started ? (
             <Button onClick={() => void api.answerMeeting(meeting.id, "complete")} size="xs" type="button" variant="outline"><CheckCircle2 size={13} /> Mark complete</Button>
@@ -76,7 +76,7 @@ export function SessionsTab({ info, api, onSchedule }: { info: RoomInfo; api: Sw
       )}
 
       <Section icon={CalendarClock} meta={String(upcoming.length)} title="Upcoming">
-        {upcoming.length ? <ul className="grid gap-2">{upcoming.map((meeting) => <MeetingRow api={api} info={info} key={meeting.id} meeting={meeting} />)}</ul> : <p className="text-[13px] text-(--text-muted)">Nothing confirmed yet.</p>}
+        {upcoming.length ? <ul className="grid gap-2">{upcoming.map((meeting) => <MeetingRow api={api} info={info} key={meeting.id} meeting={meeting} />)}</ul> : <p className="text-[13px] text-(--text-muted)">None yet</p>}
       </Section>
 
       {past.length > 0 && (

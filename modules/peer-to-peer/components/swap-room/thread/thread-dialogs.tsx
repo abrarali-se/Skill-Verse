@@ -20,7 +20,7 @@ export function WallpaperSheet({ open, current, onClose }: { open: boolean; curr
         {CHAT_WALLPAPERS.map((item) => (
           <button
             aria-pressed={current === item.id}
-            className={cn("grid gap-1.5 rounded-xl border-2 p-1 text-[12.5px] font-semibold transition-colors duration-150", current === item.id ? "border-(--primary-solid)" : "border-transparent")}
+            className={cn("grid gap-1.5 rounded-xl border-2 p-1 text-[13px] font-semibold transition-colors duration-150", current === item.id ? "border-(--primary-solid)" : "border-transparent")}
             key={item.id}
             onClick={() => setChatWallpaper(item.id)}
             type="button"

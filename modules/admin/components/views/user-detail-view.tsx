@@ -23,7 +23,7 @@ type Tab = (typeof TABS)[number];
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[12.5px] font-medium text-(--text-subtle)">{label}</dt>
+      <dt className="text-[13px] font-medium text-(--text-subtle)">{label}</dt>
       <dd className="mt-0.5 text-sm font-semibold wrap-anywhere">{children}</dd>
     </div>
   );
@@ -42,7 +42,7 @@ function SkillList({ title, skills }: { title: string; skills: string[] }) {
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-[13.5px] text-(--text-subtle)">None added yet</p>
+        <p className="mt-2 text-sm text-(--text-subtle)">None added yet</p>
       )}
     </div>
   );
@@ -208,7 +208,7 @@ export function UserDetailView({ userId }: { userId: string }) {
 
   return (
     <>
-      <Link className="mb-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-(--text-muted) transition-colors duration-150 hover:text-(--text)" href="/admin/users">
+      <Link className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-(--text-muted) transition-colors duration-150 hover:text-(--text)" href="/admin/users">
         <ArrowLeft size={15} /> All users
       </Link>
 
@@ -225,7 +225,7 @@ export function UserDetailView({ userId }: { userId: string }) {
             <div className="flex min-w-0 items-center gap-4">
               <Avatar initials={user.initials} size="lg" url={user.avatarUrl} />
               <div className="min-w-0">
-                <h1 className="font-heading text-xl font-extrabold tracking-[-0.01em] wrap-anywhere">{user.name}</h1>
+                <h1 className="font-heading text-xl font-semibold tracking-[-0.01em] wrap-anywhere">{user.name}</h1>
                 <p className="mt-0.5 flex items-center gap-1.5 text-sm text-(--text-muted)">
                   <Mail className="shrink-0" size={14} />
                   <span className="wrap-anywhere">{user.email}</span>

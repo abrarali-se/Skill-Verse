@@ -72,10 +72,10 @@ function blocks(source: string): Block[] {
 
 export function AiText({ text, className }: { text: string; className?: string }) {
   return (
-    <div className={cn("grid gap-2 text-[13.5px] leading-relaxed wrap-break-word", className)}>
+    <div className={cn("grid gap-2 text-sm leading-relaxed wrap-break-word", className)}>
       {blocks(text).map((block, index) => {
         if (block.kind === "code") {
-          return <pre className="overflow-x-auto rounded-lg border border-(--line) bg-(--surface-2) p-2.5 font-mono text-[12px] leading-snug" key={index}><code>{block.text}</code></pre>;
+          return <pre className="overflow-x-auto rounded-lg border border-(--line) bg-(--surface-2) p-2.5 font-mono text-xs leading-snug" key={index}><code>{block.text}</code></pre>;
         }
         if (block.kind === "list") {
           const List = block.ordered ? "ol" : "ul";

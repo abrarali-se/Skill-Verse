@@ -41,16 +41,16 @@ export function BottomNav({ pathname, onMore, className }: { pathname: string; o
               <li key={href}>
                 <Link
                   aria-current={current ? "page" : undefined}
-                  className="relative flex h-13 flex-col items-center justify-center gap-1 rounded-[1.2rem] text-[10.5px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-(--primary-solid)"
+                  className="relative flex h-13 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-(--primary-solid)"
                   href={href}
                   onClick={() => setTapped({ href, from: pathname })}
                   {...prefetchProps(href)}
                 >
-                  {current && <motion.span className="absolute inset-0 rounded-[1.2rem] bg-(--primary-solid) shadow-(--shadow-md)" layoutId="tab-highlight" transition={SPRING} />}
+                  {current && <motion.span className="absolute inset-0 rounded-xl bg-(--primary-solid) shadow-(--shadow-md)" layoutId="tab-highlight" transition={SPRING} />}
                   <motion.span animate={{ y: current ? -1 : 0, scale: current ? 1.08 : 1 }} className="relative" transition={SPRING} whileTap={{ scale: 0.86 }}>
                     <Icon className={cn("transition-colors duration-200", current ? "text-(--on-primary)" : "text-(--text-muted)")} size={20} strokeWidth={current ? 2.4 : 2} />
                     {href === "/messages" && unreadTotal > 0 && (
-                      <span className="absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full border-2 border-(--surface) bg-(--danger) px-1 text-[9.5px] leading-none font-bold text-(--on-status)">
+                      <span className="absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full border-2 border-(--surface) bg-(--danger) px-1 text-[9.5px] leading-none font-semibold text-(--on-status)">
                         {unreadTotal > 99 ? "99+" : unreadTotal}
                       </span>
                     )}
@@ -61,7 +61,7 @@ export function BottomNav({ pathname, onMore, className }: { pathname: string; o
             );
           })}
           <li>
-            <motion.button className="flex h-13 w-full flex-col items-center justify-center gap-1 rounded-[1.2rem] text-[10.5px] font-semibold text-(--text-muted)" onClick={onMore} type="button" whileTap={{ scale: 0.9 }}>
+            <motion.button className="flex h-13 w-full flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold text-(--text-muted)" onClick={onMore} type="button" whileTap={{ scale: 0.9 }}>
               <Menu size={20} />
               <span>More</span>
             </motion.button>

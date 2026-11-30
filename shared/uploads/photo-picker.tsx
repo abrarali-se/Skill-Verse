@@ -76,7 +76,7 @@ export function PhotoPicker({ avatarUrl, initials, onSave, onCancel }: PhotoPick
 
       <div className="flex items-center gap-4">
         <Avatar initials={initials} size="lg" url={avatarUrl} />
-        <p className="text-[13.5px] text-(--text-muted)">PNG or JPG, up to 4 MB.</p>
+        <p className="text-sm text-(--text-muted)">PNG or JPG, up to 4 MB.</p>
       </div>
 
       <input accept="image/png,image/jpeg" className="sr-only" onChange={handleFile} ref={inputRef} tabIndex={-1} type="file" />

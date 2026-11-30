@@ -94,7 +94,7 @@ export function EmailUserDialog({ open, userId, name, status, onClose, onSent }:
         <Input aria-label="Subject" maxLength={120} onChange={(event) => setSubject(event.target.value)} placeholder="Subject" value={subject} />
         <label className="grid gap-1">
           <textarea aria-label="Message" className="min-h-40 w-full resize-y rounded-lg border border-(--line-strong) bg-(--surface) px-3 py-2 text-sm leading-relaxed outline-none focus-visible:border-(--primary-solid) focus-visible:ring-4 focus-visible:ring-(--glow)" maxLength={3000} onChange={(event) => setMessage(event.target.value)} placeholder="Write your message. A blank line starts a new paragraph." value={message} />
-          <span className="text-right text-[11.5px] text-(--text-subtle)">{message.length}/3000</span>
+          <span className="text-right text-xs text-(--text-subtle)">{message.length}/3000</span>
         </label>
         {error && <p className="text-[13px] text-(--danger)">{error}</p>}
         <div className="flex justify-end gap-2 border-t border-(--line) pt-4">

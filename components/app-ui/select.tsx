@@ -82,7 +82,7 @@ export function Select({ value, options, onChange, label, ariaLabel, size = "md"
   return (
     <div className={cn("relative grid min-w-0 gap-1", className)} ref={rootRef}>
       {label && (
-        <span className="text-[12.5px] font-semibold text-(--text-muted)" id={`${id}-label`}>
+        <span className="text-[13px] font-semibold text-(--text-muted)" id={`${id}-label`}>
           {label}
         </span>
       )}
@@ -126,7 +126,7 @@ export function Select({ value, options, onChange, label, ariaLabel, size = "md"
               <li
                 aria-selected={item.value === value}
                 className={cn(
-                  "flex h-8.5 cursor-pointer items-center justify-between gap-3 rounded-md px-2.5 text-[13.5px] font-medium whitespace-nowrap transition-colors duration-100",
+                  "flex h-8.5 cursor-pointer items-center justify-between gap-3 rounded-md px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-100",
                   index === activeIndex && "bg-(--surface-2)",
                 )}
                 id={`${id}-${index}`}
