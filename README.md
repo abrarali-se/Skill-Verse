@@ -73,9 +73,55 @@ Route groups like `(peer-to-peer)` only organise files; they don't change any UR
 
 ## Documentation
 
-- [Local setup](docs/setup.md): install, environment variables and scripts
-- [All docs](docs/README.md): architecture, database, API, skill swaps, AI, email, video calls and the admin panel
-- [Features](FEATURES.md) and [Contributing](CONTRIBUTING.md)
+This repository contains the following Markdown documentation and README files.
+
+### Documentation hub
+
+- [Documentation index](docs/README.md): entry point for all product and developer docs
+- [Setup](docs/setup.md): installation, environment variables and scripts
+- [User guide](docs/user-guide.md): using Skill Swap as a member
+- [Glossary](docs/glossary.md): terms used in the app, code and documentation
+- [Architecture](docs/architecture.md): layers, request flow and Supabase clients
+- [Database](docs/database.md): tables and security rules
+- [API reference](docs/api.md): API routes, methods and access requirements
+- [Skill swaps and chat](docs/skill-swaps.md): the complete swap lifecycle
+- [Realtime](docs/realtime.md): live channels, messages and online status
+- [AI assistant](docs/ai-assistant.md): AI panel, notes, limits and guard
+- [Email](docs/email.md): sent mail and scheduled reminders
+- [Video calls](docs/video-calls.md): rooms and signed passes
+- [Admin panel](docs/admin-panel.md): access levels, moderation and audit logs
+- [Security](docs/security.md): account, data and file protection
+
+### Folder READMEs
+
+- [App](app/README.md): routes, page map, app shell and adding pages
+- [Components](components/README.md): UI kit, shared building blocks and styling
+- [Library](lib/README.md): Supabase clients, data fetching, theme and helpers
+- [Admin module](modules/admin/README.md): admin screens, permissions and server logic
+- [AI Tutor module](modules/ai-tutor/README.md): AI Tutor module structure
+- [Mentoring module](modules/mentoring/README.md): mentoring and collaborative projects structure
+- [Peer-to-peer module](modules/peer-to-peer/README.md): Skill Swap screens, rules and server logic
+- [Swap room](modules/peer-to-peer/components/swap-room/README.md): chat, sessions, media and AI panel
+- [Account](shared/account/README.md): profile, preferences, security and onboarding
+- [Activity](shared/activity/README.md): member activity log
+- [AI](shared/ai/README.md): AI client, guard and limits
+- [Authentication](shared/auth/README.md): signed-in context, rate limits and auth forms
+- [Chat](shared/chat/README.md): chat components, limits and sending
+- [Email](shared/email/README.md): sending email and adding new messages
+- [Notifications](shared/notifications/README.md): in-app notifications and types
+- [Platform](shared/platform/README.md): module descriptions and shared platform behavior
+- [Support](shared/support/README.md): member help requests
+- [Trust](shared/trust/README.md): Trust Score calculation
+- [UI](shared/ui/README.md): shared page parts and phone bottom sheet
+- [Uploads](shared/uploads/README.md): UploadThing and Storage uploads
+- [Video call](shared/video-call/README.md): video call files
+- [Tests](tests/README.md): unit and browser tests
+
+### Project guides
+
+- [Features](FEATURES.md): complete feature list
+- [Contributing](CONTRIBUTING.md): Git workflow and team rules
+- [Repository instructions](AGENTS.md): agent and project-specific instructions
 
 ## Team
 
