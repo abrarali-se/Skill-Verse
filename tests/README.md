@@ -57,3 +57,18 @@ The tests use the real database, so they tidy up after themselves: posts they ma
 ## Adding a test
 
 Copy a nearby test and change it. Every test follows the same shape: **set up → do the action → check the result**. Put rules in `tests/unit/<area>.test.ts`, and anything that needs the browser in `tests/e2e/<public|member|admin>/`.
+
+## Troubleshooting failures
+
+- Run the failing unit file directly with Vitest before running the full suite.
+- For a browser failure, open the Playwright report and trace first; the screenshot usually shows
+	whether the failure is navigation, data or layout.
+- Confirm the test process is using the intended `.env.test.local` project before changing test
+	code. The browser suite uses real database data.
+- Remove stale test accounts or test posts only when the test cleanup did not complete. Do not use
+	production accounts for browser tests.
+- Rebuild with `pnpm build` after application changes before rerunning `pnpm test:e2e`.
+
+When adding coverage for a bug, keep the test focused on the behavior that failed and include the
+edge case that originally exposed it. Update the counts in this document only when the suite's
+actual coverage changes.
