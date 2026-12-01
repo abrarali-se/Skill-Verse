@@ -80,3 +80,18 @@ Ask the team lead for access to the database scripts when you set up a new Supab
 2. Start it with a comment that says what it does and why.
 3. Turn on row level security for new tables and add only the read policies the browser needs.
 4. Share the script with the team, run it on the shared database, and add the table to this page.
+
+### Migration checklist
+
+Before applying a schema change to the shared database:
+
+- Confirm the change is backward compatible with the currently deployed application.
+- Check existing rows and nullability before adding a required column or constraint.
+- Add indexes for columns used by frequent filters, joins or ordered pagination.
+- Review every policy with both a member session and a signed-out request.
+- Test service-role writes and browser reads separately; service-role access bypasses RLS.
+- Keep a rollback or repair script when the change modifies existing data.
+- Record the table, function or policy change in this document after the script succeeds.
+
+Never test destructive SQL against the shared database first. Use a disposable Supabase project
+or a transaction where the operation supports one, then verify the affected rows and policies.
