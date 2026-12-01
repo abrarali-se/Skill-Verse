@@ -107,6 +107,23 @@ Folders in brackets, like `app/(platform)/(peer-to-peer)/`, only organise files.
 appear in the URL, so `app/(platform)/(peer-to-peer)/swaps/page.tsx` is served at `/swaps`
 and `app/api/(peer-to-peer)/swaps/route.ts` at `/api/swaps`.
 
+## Adding a feature safely
+
+Use this order when adding a feature:
+
+1. Define shared types, limits and zod schemas in the owning module's `lib/` folder.
+2. Put database reads, writes and authorization-sensitive decisions in `server/`.
+3. Add a thin API route that authenticates, validates input and calls the server function.
+4. Render the feature from a module component through a thin page in `app/`.
+5. Add the route to [api.md](api.md), update the relevant folder README, and add focused tests.
+
+Keep imports pointed downward. A route may call a module or shared server function, but a module
+must not import another product module. If two modules need the same behavior, move the smallest
+shared part into `shared/` instead of creating a cross-module import.
+
+Before opening a pull request, run `pnpm lint`, `pnpm typecheck` and the tests for the changed
+area. The lint check is the quickest way to catch a layer-boundary violation.
+
 ## Related docs
 
 - [Setup](setup.md)

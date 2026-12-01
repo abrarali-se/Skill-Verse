@@ -83,3 +83,18 @@ The defaults are free-tier models. With no key set, the AI features show as unav
 | DELETE | `/api/chat/[id]/ai/[itemId]` | Deletes one of my answers, or a note with `?kind=note` |
 | POST | `/api/chat/[id]/ai/notes` | Writes study notes from the chat |
 | GET, PATCH | `/api/admin/ai` | Admin: settings and usage / change settings |
+
+## Troubleshooting
+
+- **AI is unavailable:** check that the assistant is enabled at `/admin/ai` and that at least one
+  provider key is configured on the server. Restart the dev server after changing environment
+  variables.
+- **A question is refused:** check whether it is about the skills in the swap and whether it asks
+  for a prohibited long-form task. Guard refusals do not consume the daily question limit.
+- **A shared answer cannot be posted:** the chat may be paused, read only or no longer shared by
+  the two members. Private answers can still be deleted by the member who created them.
+- **The answer is incomplete:** provider output is intentionally limited and checked by
+  `checkAnswer`; ask for a shorter, specific explanation rather than requesting a whole project.
+
+When changing the AI guard or provider fallback, update the unit tests for both refusal and success
+paths. Do not log API keys, full prompts or private answers while diagnosing a provider failure.

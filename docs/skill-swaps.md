@@ -87,6 +87,18 @@ Each swap keeps its own goals, sessions and review, and they all share **one cha
 active, and becomes read only when none is left. Changes such as "Abrar paused Python ⇄ Android"
 are posted in the chat.
 
+### Edge cases
+
+- A request can become unavailable between opening a card and submitting it. Refresh the data
+  and show the server's current state instead of creating a duplicate request.
+- A member cannot request a post from someone who is blocked, suspended, private or no longer
+  offering that post.
+- Accepting a request is idempotent from the member's point of view: retrying after a network
+  timeout must not create a second swap room or chat.
+- Cancelling or pausing a swap does not erase its history. The reason and related sessions remain
+  available to the member and to authorized admins.
+- When several swaps share one chat, close the chat only after every related swap is inactive.
+
 ## 4. The swap room
 
 Every accepted swap gets a room (`/messages`), with the chat on one side and the plan on the other.

@@ -85,6 +85,18 @@ Browser tests need test accounts in `.env.test.local`. See [tests/README.md](../
 Before opening a pull request, run `pnpm lint`, `pnpm typecheck` and `pnpm test`.
 The team's git workflow is in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
+## Resetting local development
+
+When local data or dependencies become stale, use the smallest reset that fixes the problem:
+
+1. Stop the dev server and start `pnpm dev` again after changing `.env.local`.
+2. Remove `.next/` and run `pnpm dev` again if a page keeps showing an old build.
+3. Run `pnpm install` if the lockfile or `package.json` changed.
+4. Sign out and back in after changing the Supabase project or switching between test accounts.
+
+Do not delete the lockfile or commit `.env.local` as a way to repair a local setup. Database
+changes must be applied through the team's SQL scripts; see [database.md](database.md).
+
 ## Common problems
 
 - **"Invalid API key" on sign in:** check the Supabase URL and publishable key in `.env.local`, then restart `pnpm dev`.
@@ -95,3 +107,7 @@ The team's git workflow is in [CONTRIBUTING.md](../CONTRIBUTING.md).
 - **AI says it's unavailable:** no AI key is set, or an admin turned it off on `/admin/ai`.
 - **Admin panel says you have no access:** the account's `role` in the `profiles` table must be `admin`.
   To get full (root) access, its email must also match `ROOT_ADMIN_EMAIL`.
+- **Port 3000 is already in use:** stop the other Next.js process, or run `pnpm dev -- -p 3001`
+  and update the Supabase local redirect URLs for that port.
+- **The app shows an empty list:** confirm the browser is using the expected Supabase project and
+  check the browser Network panel for a `401`, `403` or `500` response.

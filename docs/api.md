@@ -12,6 +12,27 @@ All API routes live in `app/api/`. Folders in brackets don't appear in the URL, 
 - Busy routes are rate limited and return `429` when the limit is hit.
 - Database writes happen on the server with the service role client.
 
+### Status and error responses
+
+Routes use these status codes consistently:
+
+| Status | Meaning | Typical response |
+|---|---|---|
+| `200` | A read or update succeeded | JSON result or updated resource |
+| `201` | A new resource was created | The created resource or its id |
+| `204` | A delete or empty update succeeded | No response body |
+| `400` | The request body or query string is invalid | A safe validation message |
+| `401` | No valid member session exists | The client should send the user to sign in |
+| `403` | The session exists but lacks permission | Do not retry without changing permissions |
+| `404` | The resource is missing or not visible to this member | Treat it as unavailable |
+| `409` | The request conflicts with current state | Refresh the resource before retrying |
+| `429` | A rate limit was reached | Wait for the limit window to pass |
+| `500` | An unexpected server failure | Show a generic error and log the request context server-side |
+
+Error responses must not expose service-role keys, database error details, or whether another
+person's private resource exists. Client code should use the shared fetch helpers in `lib/api/`
+so session expiry and common error handling stay consistent.
+
 ## Auth
 
 | Method | Path | What it does |
@@ -144,3 +165,7 @@ Every admin route calls `requireAdmin(level)`. The level is the minimum needed.
 3. Validate the body with a zod schema from the module's `lib/schemas.ts`.
 4. Put the database logic in `modules/<module>/server/`, not in the route.
 5. Add the route to this page.
+
+Before merging, check the signed-out response, a valid member response, an unauthorized member
+response where relevant, malformed input, and the success response. For admin routes, test both
+the minimum required level and a lower level. Do not rely on hidden UI buttons as authorization.
