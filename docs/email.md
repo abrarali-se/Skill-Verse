@@ -58,3 +58,19 @@ The sending domain must be verified in Resend.
 
 Admins can open the **email status** check (`GET /api/admin/email-status`) to see whether this
 deployment can send email. It shows what's configured without revealing any secret.
+
+## Local verification checklist
+
+When testing email locally:
+
+1. Set `RESEND_API_KEY` and verify the sending domain in Resend, or leave the key unset to confirm
+  that the app skips mail without blocking the triggering action.
+2. Set `NEXT_PUBLIC_SITE_URL` to the local origin used by the browser.
+3. Trigger one account or swap action and check the server logs for the delivery result.
+4. Use the admin email-status check to confirm configuration without printing secrets.
+5. Test a reminder with the exact `Authorization: Bearer <CRON_SECRET>` header before scheduling
+  the job.
+
+Email delivery is asynchronous from the member's point of view. A failed message should be
+investigated through logs and the provider dashboard; it should not be retried by repeating a
+state-changing action such as accepting a swap.
