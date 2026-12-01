@@ -39,3 +39,20 @@ they were seen in the last 5 minutes (`ONLINE_WINDOW_MS`), and only if they allo
 - For a new table, add it to the Supabase Realtime publication and give it a read policy, or no
   changes will arrive.
 - Don't trust broadcast data for anything that matters: the server must still check and save it.
+
+## Troubleshooting live updates
+
+When a screen is stale, check the problem in this order:
+
+1. Confirm the browser session is still valid. A signed-out tab cannot receive member updates.
+2. Check the browser console for a channel subscription error or a failed API request.
+3. Reload the page. If the new state appears after reload, the write succeeded and the live
+  subscription is the likely problem.
+4. Check that the row is covered by a readable RLS policy and that the table is in the Realtime
+  publication.
+5. Check that the component removes and recreates its channel when the user, chat or swap id
+  changes.
+
+Broadcast events are delivery hints, not the source of truth. A missed event must be repaired by
+the next database read or refresh; never mark a message, goal or session complete from an
+unverified broadcast alone.
