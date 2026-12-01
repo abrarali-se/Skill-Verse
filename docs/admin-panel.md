@@ -86,6 +86,19 @@ To add a page, add one line to `NAV_SECTIONS` in `modules/admin/components/shell
 | Export a table to a file | viewer |
 | Add, change or remove administrators | root |
 
+## Recommended moderation workflow
+
+1. Open the member, listing, report or chat from the relevant queue and review its history.
+2. Confirm the action is supported by the report details and the minimum access level.
+3. Apply the smallest action that resolves the issue: warn, remove content, pause a chat or
+  suspend the account.
+4. Add a clear reason when the action supports one, so another administrator can understand it.
+5. Confirm the action appears in the audit log and check any resulting notification or email.
+
+Avoid deleting records when a supported archive, pause or status change preserves useful history.
+Do not copy private chat content into external notes. Opening a reported conversation is itself
+audited.
+
 ## Exports
 
 Tables in the admin panel can be exported as **CSV, Excel (.xlsx), PDF or JSON** from the export menu. The file is made **in the
