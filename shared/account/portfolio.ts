@@ -89,15 +89,17 @@ export function linkKind(url: string): LinkKind {
       return "";
     }
   })();
-  if (host.endsWith("github.com")) return "github";
-  if (host.endsWith("linkedin.com")) return "linkedin";
-  if (host.endsWith("behance.net")) return "behance";
-  if (host.endsWith("dribbble.com")) return "dribbble";
-  if (host.endsWith("youtube.com") || host === "youtu.be") return "youtube";
-  if (host === "x.com" || host.endsWith("twitter.com")) return "x";
-  if (host.endsWith("medium.com")) return "medium";
-  if (host.endsWith("stackoverflow.com")) return "stackoverflow";
-  if (host.endsWith("figma.com")) return "figma";
+  // The site itself or a subdomain, so "notgithub.com" isn't labelled GitHub.
+  const on = (domain: string) => host === domain || host.endsWith(`.${domain}`);
+  if (on("github.com")) return "github";
+  if (on("linkedin.com")) return "linkedin";
+  if (on("behance.net")) return "behance";
+  if (on("dribbble.com")) return "dribbble";
+  if (on("youtube.com") || host === "youtu.be") return "youtube";
+  if (host === "x.com" || on("twitter.com")) return "x";
+  if (on("medium.com")) return "medium";
+  if (on("stackoverflow.com")) return "stackoverflow";
+  if (on("figma.com")) return "figma";
   return "website";
 }
 
