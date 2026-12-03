@@ -3,7 +3,6 @@
 import { Ban, CheckCircle2, CircleAlert, KeyRound, LifeBuoy, Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
 
 import { Avatar, Badge, ErrorNote, RowsSkeleton } from "@/components/app-ui/primitives";
 import { Button } from "@/components/ui/button";

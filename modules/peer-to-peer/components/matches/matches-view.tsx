@@ -9,7 +9,6 @@ import { Select } from "@/components/app-ui/select";
 import { Button } from "@/components/ui/button";
 import { refreshData, useApiData } from "@/lib/api-client";
 import { appFetch } from "@/lib/app-api";
-import { cn } from "@/lib/utils";
 import { RequestModal, type RequestTarget } from "@/modules/peer-to-peer/components/swaps/request-modal";
 import type { SwapMatch } from "@/modules/peer-to-peer/lib/swaps";
 import { BottomSheet, ChoiceRow, PillButton } from "@/shared/ui/bottom-sheet";
